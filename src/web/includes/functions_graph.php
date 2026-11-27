@@ -104,14 +104,14 @@ For support and installation notes visit http://www.hlxcommunity.com
 		else if ($val < 10000)
 		    $max_pos_y[$max_index] = $val + ($val * 0.3);
 		else
-		    $max_pos_y[$max_index] = $val - ($val % 50000) + 100000;
+		    $max_pos_y[$max_index] = $val - ((int)$val % 50000) + 100000;
 
 
 		if ($make_grid > 0) {
-		    if ($max_pos_y[$max_index] % 2 != 0)
+		    if ((int)$max_pos_y[$max_index] % 2 != 0)
 			$max_pos_y[$max_index]++;
 		    $i = 0;
-		    while (($i < 10) && ($max_pos_y[$max_index] % 4 != 0)) {
+		    while (($i < 10) && ((int)$max_pos_y[$max_index] % 4 != 0)) {
 			$max_pos_y[$max_index]++;
 			$i++;
 		    }
@@ -193,11 +193,12 @@ For support and installation notes visit http://www.hlxcommunity.com
         
 	if ($make_grid > 0) {
 	        $step_diff  = 0;
-	        $step_width = 0;
+                $step_width = 0;
+                $steps      = 0;
 	        $avail_height = max(1, (int)($bounds['height'] - $bounds['indent_y'][0] - $bounds['indent_y'][1]));
 	        while ($step_diff < 15 && $step_width < 1000) {
 		$step_width++;
-		if ($max_pos_y[$max_index] % $step_width == 0) {
+		if ((int)$max_pos_y[$max_index] % $step_width == 0) {
 		    $steps = $max_pos_y[$max_index] / $step_width;
 		    if ($steps > 0)
 		    $step_diff = $avail_height / $steps;
@@ -282,7 +283,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 
 
 // TSGK
-	    $maptext = imagecolorallocate($image, 96, 96, 96);
+	    $maptext = hlx_color($image, 96, 96, 96);
 	    if(!isset($entry['map']))
 		$entry['map']="";
 	    if (($first_entry == 2) && ($server_load_type == 1)) {

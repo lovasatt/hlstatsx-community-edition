@@ -43,11 +43,11 @@ For support and installation notes visit http://www.hlxcommunity.com
     }
     foreach ($_SERVER as $key => $entry) {
       // Process strings and preserve URL encoding
-      if ($key !== 'HTTP_COOKIE' && is_string($entry)) {
+      if ($key !== 'HTTP_COOKIE' && $key !== 'HTTP_IF_MODIFIED_SINCE' && is_string($entry)) {
           // Allow percent sign (%) to preserve valid URL-encoded query parameters
           $search_pattern  = array('/<script>/i', '/<\/script>/i', '/[^A-Za-z0-9.\-\/=:;_?#&~%]/');
           $replace_pattern = array('', '', '');
-          $entry = preg_replace($search_pattern, $replace_pattern, $entry);
+          $entry = (string)preg_replace($search_pattern, $replace_pattern, $entry);
 
           if ($key === 'PHP_SELF') {
               $last_segment = strrchr($entry, '/');
@@ -67,7 +67,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                       ($entry !== '')) {
                       // Resolve client host and protocol across reverse proxies, Cloudflare and Docker
                       $raw_host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
-                      $host = preg_replace('/[^a-zA-Z0-9.:-]/', '', trim(explode(',', (string)$raw_host)[0]));
+                      $host = (string)preg_replace('/[^a-zA-Z0-9.:-]/', '', trim(explode(',', (string)$raw_host)[0]));
                       if ($host === '') {
                           $host = 'localhost';
                       }
@@ -76,7 +76,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                           || ($f_proto === 'https')
                           || (!empty($_SERVER['HTTP_CF_VISITOR']) && strpos((string)$_SERVER['HTTP_CF_VISITOR'], '"scheme":"https"') !== false);
                       $proto = $is_ssl ? 'https' : 'http';
-                      $base_dir = rtrim(str_replace('\\', '/', dirname($_SERVER['PHP_SELF'] ?? '')), '/');
+                      $base_dir = rtrim(str_replace('\\', '/', dirname($entry)), '/');
                       header('Location: ' . $proto . '://' . $host . $base_dir . '/hlstats.php');
                       exit;
                   }
@@ -104,28 +104,28 @@ For support and installation notes visit http://www.hlxcommunity.com
     $g_options = getOptions();
 
     $width = 500;
-    if (isset($_GET['width']) && is_numeric($_GET['width'])) {
+    if (isset($_GET['width']) && is_scalar($_GET['width']) && is_numeric((string)$_GET['width'])) {
         $width = max(100, min(2000, (int)$_GET['width']));
     }
 
     $server_id = 1;
-    if (isset($_GET['server_id']) && is_numeric($_GET['server_id'])) {
+    if (isset($_GET['server_id']) && is_scalar($_GET['server_id']) && is_numeric((string)$_GET['server_id'])) {
         $server_id = valid_request((int)$_GET['server_id'], true);
     }
 
     $height = 125;
-    if (isset($_GET['height']) && is_numeric($_GET['height'])) {
+    if (isset($_GET['height']) && is_scalar($_GET['height']) && is_numeric((string)$_GET['height'])) {
         $height = max(50, min(1000, (int)$_GET['height']));
     }
 
     $player = 1;
-    if (isset($_GET['player']) && is_numeric($_GET['player'])) {
-	$player = valid_request((int)$_GET['player'], true);
+    if (isset($_GET['player']) && is_scalar($_GET['player']) && is_numeric((string)$_GET['player'])) {
+        $player = valid_request((int)$_GET['player'], true);
     }
 
     $game = "unset";
-    if (isset($_GET['game'])) {
-	$game = valid_request((string)$_GET['game'], false);
+    if (isset($_GET['game']) && is_string($_GET['game'])) {
+        $game = valid_request($_GET['game'], false);
     }
 
     $game_escaped = $db->escape($game);
@@ -135,8 +135,8 @@ For support and installation notes visit http://www.hlxcommunity.com
     // 2 == player trend history
     // 3 == masterserver load
 
-    if (isset($_GET['type']) && is_numeric($_GET['type'])) {
-	$bar_type = valid_request((int)$_GET['type'], true);
+    if (isset($_GET['type']) && is_scalar($_GET['type']) && is_numeric((string)$_GET['type'])) {
+        $bar_type = valid_request((int)$_GET['type'], true);
     }
 
     if (!in_array((int)$bar_type, array(0, 1, 2), true)) {
@@ -150,9 +150,9 @@ For support and installation notes visit http://www.hlxcommunity.com
         $clean_game_file = 'x';
     }
 
-    $selectedStyle = (isset($_COOKIE['style']) && $_COOKIE['style']) ? $_COOKIE['style'] : $g_options['style'];
+    $selectedStyle = (isset($_COOKIE['style']) && is_string($_COOKIE['style']) && $_COOKIE['style'] !== '') ? $_COOKIE['style'] : (string)($g_options['style'] ?? '');
 
-    $selectedStyle = preg_replace('/[^a-zA-Z0-9_\-]/', '', preg_replace('/\.css$/i', '', $selectedStyle));
+    $selectedStyle = (string)preg_replace('/[^a-zA-Z0-9_\-]/', '', (string)preg_replace('/\.css$/i', '', $selectedStyle));
 
     $iconpath = IMAGE_PATH . "/icons";
     if (!empty($selectedStyle) && file_exists($iconpath . "/" . $selectedStyle)) {
@@ -175,10 +175,10 @@ For support and installation notes visit http://www.hlxcommunity.com
         }
     }
 
-    $bg_id = $bg_color['red'] + $bg_color['green'] + $bg_color['blue'];
+    $bg_id = sprintf('%02x%02x%02x_%02x%02x%02x', $bg_color['red'], $bg_color['green'], $bg_color['blue'], $color['red'], $color['green'], $color['blue']);
 
     $server_load_type = 1;
-    if (isset($_GET['range']) && is_numeric($_GET['range'])) {
+    if (isset($_GET['range']) && is_scalar($_GET['range']) && is_numeric((string)$_GET['range'])) {
 	$server_load_type = valid_request((int)$_GET['range'], true);
     }
 
@@ -273,22 +273,22 @@ For support and installation notes visit http://www.hlxcommunity.com
     // load bgimage if exists...
     $drawbg = true;
 
-    $normal_color = imagecolorallocate($image, 0xEF, 0xEF, 0xEF);
-    $light_color = imagecolorallocate($image, 0xFF, 0xFF, 0xFF);
-    $dark_color = imagecolorallocate($image, 0x99, 0xAA, 0xAA);
+    $normal_color = hlx_color($image, 0xEF, 0xEF, 0xEF);
+    $light_color = hlx_color($image, 0xFF, 0xFF, 0xFF);
+    $dark_color = hlx_color($image, 0x99, 0xAA, 0xAA);
 
-    $font_color = imagecolorallocate($image, $color['red'], $color['green'], $color['blue']);
-    $main_color = imagecolorallocate($image, $bg_color['red'], $bg_color['green'], $bg_color['blue']);
+    $font_color = hlx_color($image, $color['red'], $color['green'], $color['blue']);
+    $main_color = hlx_color($image, $bg_color['red'], $bg_color['green'], $bg_color['blue']);
 
-    $blue = imagecolorallocate($image, 0, 0, 255);
-    $black = imagecolorallocate($image, 0, 0, 0);
-    $red = imagecolorallocate($image, 255, 0, 0);
-    $white = imagecolorallocate($image, 255, 255, 255);
-    $orange = imagecolorallocate($image, 255, 165, 0);
-    $gray = imagecolorallocate($image, 105, 105, 105);
-    $light_gray = imagecolorallocate($image, 0xEF, 0xEF, 0xEF);
-    $green = imagecolorallocate($image, 255, 0, 255);
-    $gray_border = imagecolorallocate($image, 0xE0, 0xE0, 0xE0);
+    $blue = hlx_color($image, 0, 0, 255);
+    $black = hlx_color($image, 0, 0, 0);
+    $red = hlx_color($image, 255, 0, 0);
+    $white = hlx_color($image, 255, 255, 255);
+    $orange = hlx_color($image, 255, 165, 0);
+    $gray = hlx_color($image, 105, 105, 105);
+    $light_gray = hlx_color($image, 0xEF, 0xEF, 0xEF);
+    $green = hlx_color($image, 255, 0, 255);
+    $gray_border = hlx_color($image, 0xE0, 0xE0, 0xE0);
 
     if ($bar_type == 0)
     {
@@ -321,7 +321,7 @@ For support and installation notes visit http://www.hlxcommunity.com
             if ($i == $avg_step)
             {
                 $insert_values = array();
-                $insert_values['timestamp'] = $avg_values[ceil($avg_step / 2) - 1]['timestamp'];
+                $insert_values['timestamp'] = $avg_values[(int)(ceil($avg_step / 2) - 1)]['timestamp'];
                 $insert_values['act_players'] = 0;
                 $insert_values['min_players'] = 0;
                 $insert_values['max_players'] = 0;
@@ -469,7 +469,7 @@ For support and installation notes visit http://www.hlxcommunity.com
             $background_img = @imagecreatefrompng($trendgraph_bg);
             if ($background_img) {
                 imagecopy($image, $background_img, 0, 0, 0, 0, 400, 152);
-                imagedestroy($background_img);
+                $background_img = null;
                 $drawbg = false;
             }
         }
@@ -488,7 +488,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 	    $deletedays = 14;
 
 	// define first day's timestamp range
-	$ts = strtotime(date('Y-m-d'));
+	$ts = (int)strtotime(date('Y-m-d'));
         $data_array = array();
         $arcount = 0;
         $player_esc = (int)$player;
@@ -551,11 +551,11 @@ For support and installation notes visit http://www.hlxcommunity.com
       header('Last-Modified: ' . $mod_date);
       header('Cache-Control: public, max-age=' . $update_interval);
       imagepng($image);
-      imagedestroy($image);
+      $image = null;
   }
   else
   {
       imagepng($image);
-      imagedestroy($image);
+      $image = null;
   }
   exit();

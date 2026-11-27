@@ -93,7 +93,7 @@ defineVar("INCLUDE_PATH", './includes');
 defineVar("PAGE_PATH", './pages');
 
 
-// PAGE_PATH - Filesystem path to the hlstatsimg directory, relative to hlstats.php. This must be specified
+// IMAGE_PATH - Filesystem path to the hlstatsimg directory, relative to hlstats.php. This must be specified
 //		as a relative path.
 //
 //                Under Windows, make sure you use forward slash (/) instead
@@ -109,6 +109,10 @@ defineVar('GOOGLE_MAPS_API_KEY', "");
 
 // HLX_TRUSTED_PROXIES - Comma-separated list of localhost, trusted reverse proxy, Cloudflare, or Docker gateway IPs.
 defineVar("HLX_TRUSTED_PROXIES", '127.0.0.1,::1');
+
+// HLX_MIST_INSECURE_TLS - Set to true only if your MistServer uses a self-signed HTTPS certificate.
+//                         Default false = TLS certificates are verified.
+defineVar("HLX_MIST_INSECURE_TLS", false);
 
 defineVar("DB_DEBUG", false);
 

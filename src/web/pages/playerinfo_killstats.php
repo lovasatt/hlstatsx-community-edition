@@ -40,11 +40,16 @@ For support and installation notes visit http://www.hlxcommunity.com
         die('Do not access this file directly.');
     }
 
+    /** @var DB_mysql $db */
+    global $db, $g_options, $player, $realkills, $realdeaths, $killLimit;
+
     // Initialize variables to prevent notices/errors
     $player = isset($player) ? (int)$player : 0;
     $realkills = isset($realkills) ? (int)$realkills : 0;
     $realdeaths = isset($realdeaths) ? (int)$realdeaths : 0;
-    $killLimit = isset($killLimit) ? (int)$killLimit : 5;
+    $killLimit = (isset($_GET['killLimit']) && is_scalar($_GET['killLimit']) && is_numeric((string)$_GET['killLimit']))
+        ? max(0, (int)$_GET['killLimit'])
+        : (isset($killLimit) ? max(0, (int)$killLimit) : 5);
 
     // Prevent division by zero in SQL
     $realkills_sql = ($realkills > 0) ? $realkills : 1;
@@ -196,6 +201,29 @@ For support and installation notes visit http://www.hlxcommunity.com
         WHERE
             hlstats_Events_Frags.victimId = $player
     ");
+
+    // If the limit is the default (5) and no victim has been killed that often,
+    // step it down to the highest kill count any single victim actually has
+    // (5 -> 4 -> ... -> 0). The tabbed (AJAX) view sends killLimit=5 on its own,
+    // so a default cannot be told apart from a manual choice by its value.
+    if ($killLimit == 5) {
+        $checkResult = $db->query("
+            SELECT COUNT(kills) AS victim_kills
+            FROM hlstats_Frags_Kills
+            GROUP BY playerId
+            ORDER BY victim_kills DESC
+            LIMIT 1
+        ");
+
+        if ($checkResult) {
+            $checkRow = $db->fetch_array($checkResult);
+            if (is_array($checkRow) && (int)$checkRow['victim_kills'] < 5) {
+                $killLimit = (int)$checkRow['victim_kills'];
+            }
+            $db->free_result($checkResult);
+        }
+    }
+
     $result = $db->query
     ("
             SELECT
@@ -269,18 +297,33 @@ For support and installation notes visit http://www.hlxcommunity.com
             $tblPlayerKillStats->sort2 $tblPlayerKillStats->sortorder
         LIMIT $tblPlayerKillStats->startitem,$tblPlayerKillStats->numperpage
     ");
-    if ($numitems > 0)
+    if ($numitems > 0 || $killLimit !== 5 || $realkills > 0)
     {
         printSectionTitle('Player Kill Statistics *');
-        $tblPlayerKillStats->draw($result, $numitems, 95);
+        if ($numitems > 0) {
+            $tblPlayerKillStats->draw($result, $numitems, 95);
+            echo "\n    <br /><br />\n";
+        } else {
+            echo '<div class="subblock"><em>No victims found with ' . (int)$killLimit . ' or more kills.</em></div><br />';
+        }
         ?>
-    <br /><br />
     <div class="subblock">
-    <form method="get" action="<?php echo htmlspecialchars((string)($g_options['scripturl'] ?? 'hlstats.php'), ENT_QUOTES, 'UTF-8'); ?>">
+    <form method="get" action="<?php echo htmlspecialchars((string)($g_options['scripturl'] ?? 'hlstats.php'), ENT_QUOTES, 'UTF-8'); ?>#tabkills">
+        <?php
+            if (!$tblPlayerKillStats->ajax) {
+                foreach ($_GET as $gk => $gv) {
+                    if (!is_string($gk) || !is_scalar($gv) || $gk === 'killLimit' || $gk === 'playerkills_page') {
+                        continue;
+                    }
+                    echo '<input type="hidden" name="' . htmlspecialchars($gk, ENT_QUOTES, 'UTF-8') . '" value="' . htmlspecialchars((string)$gv, ENT_QUOTES, 'UTF-8') . '" />';
+                }
+                echo '<input type="hidden" name="playerkills_page" value="1" />';
+            }
+        ?>
         <strong>&#8226;</strong> Show only victims this person has killed
-        <select name="killLimit" onchange="Tabs.refreshTab({'killLimit': this.options[this.selectedIndex].value, 'playerkills_page': 1})">
+        <select name="killLimit" onchange="<?php echo $tblPlayerKillStats->ajax ? "Tabs.refreshTab({'killLimit': this.value, 'playerkills_page': 1})" : 'this.form.submit()'; ?>">
             <?php
-                for($j = 0; $j < 16; $j++)
+                for ($j = 0; $j < 16; $j++)
                 {
                     echo "<option value=\"$j\"";
                     if ($killLimit == $j)

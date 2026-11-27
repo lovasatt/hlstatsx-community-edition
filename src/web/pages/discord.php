@@ -51,8 +51,7 @@ $request_success = $dc->Request($guild_id, $fallback_invite);
 $raw_server_name = trim((string)$s['name']);
 $display_server_name = ($raw_server_name !== '') ? $raw_server_name : (!empty($dc->m_name) ? $dc->m_name : 'Discord Server');
 $safe_name   = htmlspecialchars($display_server_name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$safe_descr  = htmlspecialchars($s['descr'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$safe_invite = htmlspecialchars($dc->m_invite, ENT_QUOTES, 'UTF-8');
+$safe_descr  = htmlspecialchars((string)($s['descr'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 $is_online = ($request_success === true && empty($dc->m_error));
 
@@ -123,6 +122,10 @@ if ($test_mode) {
 }
 // --- VISUAL TEST MODE END ---
 
+$safe_invite = preg_match('~^https://~i', (string)$dc->m_invite)
+    ? htmlspecialchars((string)$dc->m_invite, ENT_QUOTES, 'UTF-8')
+    : '';
+
 // Fetch supported games from HLstatsX for automatic icon resolution
 $hlx_games = [];
 $g_res = $db->query("SELECT code, name FROM hlstats_Games");
@@ -164,7 +167,7 @@ if (!function_exists('getGameBadgeHtml')) {
 
         if (!$matched_code && strlen($act_lower) >= 4) {
             uksort($hlx_games, function($a, $b) {
-                return strlen($b) <=> strlen($a);
+                return strlen((string)$b) <=> strlen((string)$a);
             });
             foreach ($hlx_games as $g_name => $g_code) {
                 if ($g_name !== '' && strpos($act_lower, $g_name) !== false) {
@@ -379,7 +382,7 @@ if (!function_exists('getGameBadgeHtml')) {
                 <form method="get" action="<?php echo $script_url_clean; ?>" style="display:inline; margin:0;">
                   <input type="hidden" name="mode" value="discord" />
                   <?php if (!empty($game)): ?>
-                  <input type="hidden" name="game" value="<?php echo htmlspecialchars((string)($game ?? ''), ENT_QUOTES, 'UTF-8'); ?>" />
+                  <input type="hidden" name="game" value="<?php echo htmlspecialchars((string)$game, ENT_QUOTES, 'UTF-8'); ?>" />
                   <?php endif; ?>
                   <input type="hidden" name="dcId" value="<?php echo $dcId; ?>" />
                   <label for="per_page_select" style="color:inherit; opacity:0.8; margin-right:4px;">Members per page:</label>

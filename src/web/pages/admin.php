@@ -180,10 +180,13 @@ function hlstats_ip_rate_limit(bool $record_failure = false, bool $reset = false
 
         $data['attempts'] = (int)$data['attempts'] + 1;
 
-        ftruncate($handle, 0);
-        rewind($handle);
-        fwrite($handle, json_encode($data));
-        fflush($handle);
+        $encoded = json_encode($data);
+        if (is_string($encoded)) {
+            ftruncate($handle, 0);
+            rewind($handle);
+            fwrite($handle, $encoded);
+            fflush($handle);
+        }
         }
 
         flock($handle, LOCK_UN);
@@ -196,7 +199,7 @@ function hlstats_verify_csrf(): bool
 {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $token = $_POST['csrf_token'] ?? '';
-        if (empty($token) || empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        if (!is_string($token) || $token === '' || empty($_SESSION['csrf_token']) || !hash_equals((string)$_SESSION['csrf_token'], $token)) {
             return false;
         }
     }
@@ -436,11 +439,11 @@ class Auth
             'httponly' => true,
             'samesite' => 'Lax'
         );
-        setcookie('authusername', $this->username, $cookie_options);
+        setcookie('authusername', (string)$this->username, $cookie_options);
         $save_options = $cookie_options;
         $save_options['expires'] = $this->savepass ? (time() + 31536000) : 0;
-        setcookie('authsavepass', $this->savepass, $save_options);
-        setcookie('authsessionStart', time(), $save_options);
+        setcookie('authsavepass', (string)$this->savepass, $save_options);
+        setcookie('authsessionStart', (string)time(), $save_options);
         setcookie('authpassword', '', time() - 3600, '/');
     }
 
@@ -562,7 +565,8 @@ class EditList
                 continue;
             }
             $post_key = "new_$col->name";
-            $val = trim((string)($_POST[$post_key] ?? ''));
+            $raw_check = $_POST[$post_key] ?? '';
+            $val = is_scalar($raw_check) ? trim((string)$raw_check) : '';
             // If any text/number field has user input differing from default datasource, a new row is intended
             if ($val !== '' && $val !== (string)$col->datasource) {
                 $has_new_input = true;
@@ -575,7 +579,7 @@ class EditList
             foreach ($this->columns as $col) {
                 $post_key = "new_$col->name";
                 $raw_value = $_POST[$post_key] ?? null;
-                $value = ($raw_value !== null && $raw_value !== '') ? trim($raw_value) : '';
+                $value = (is_scalar($raw_value) && (string)$raw_value !== '') ? trim((string)$raw_value) : '';
 
                 // MySQL Strict Mode Fix: default empty numeric columns to '0'
                 if ($value === '' && in_array($col->name, $int_columns)) {
@@ -676,20 +680,20 @@ class EditList
             $post_key = $row . "_" . $col->name;
             $raw_value = $_POST[$post_key] ?? null;
 
-            if ($raw_value !== null && $raw_value !== '') {
-                $value = $raw_value;
+            if (is_scalar($raw_value) && (string)$raw_value !== '') {
+                $value = (string)$raw_value;
             } else {
-                $value = null;
+                $value = '';
             }
 
-        if ($col->type == 'checkbox' && $value === null)
+        if ($col->type == 'checkbox' && $value === '')
         {
             $value = '0';
         }
 
         if ($col->type == 'password')
         {
-            if ($this->table == 'hlstats_Users' && ($value === null || $value === '' || $value === '(encrypted)'))
+            if ($this->table == 'hlstats_Users' && ($value === '' || $value === '(encrypted)'))
             {
                 continue;
             }
@@ -700,11 +704,11 @@ class EditList
         }
 
         // MySQL Strict Mode Fix
-        if (($value === null || $value === '') && in_array($col->name, $int_columns)) {
+        if ($value === '' && in_array($col->name, $int_columns)) {
             $value = '0';
         }
 
-        if (($value === null || $value === '') && $col->required)
+        if ($value === '' && $col->required)
         {
         $this->errors[] = "Required column '$col->title' must have a value for row '$row'";
         $rowerror = true;
@@ -723,7 +727,7 @@ class EditList
         if ($col->type == 'password' && $this->table == 'hlstats_Users')
         {
             // Modern password hashing: use the configured password algorithm
-            $hashed_val = password_hash((string)$value, hlstats_password_algo());
+            $hashed_val = password_hash($value, hlstats_password_algo());
             $query .= $col->name . "='" . $db->escape($hashed_val) . "'";
         }
         else
@@ -873,6 +877,9 @@ class EditList
 
         }
 
+        $keyval_safe = htmlspecialchars((string)$keyval, ENT_QUOTES, 'UTF-8');
+        $colname_safe = htmlspecialchars((string)$col->name, ENT_QUOTES, 'UTF-8');
+
         if ($col->type != 'hidden')
         {
     echo '<td>';
@@ -946,7 +953,7 @@ class EditList
         $width = '';
         }
 
-        echo "<select name=\"" . $keyval . "_$col->name\"$width>\n";
+        echo "<select name=\"" . $keyval_safe . "_$colname_safe\"$width>\n";
 
         if (!$col->required)
         {
@@ -994,11 +1001,11 @@ class EditList
         $selected = '';
         }
 
-        echo '<center><input type="checkbox" name="' . $keyval . "_$col->name\" value=\"$selectedval\"$selected /></center>";
+        echo '<center><input type="checkbox" name="' . $keyval_safe . "_$colname_safe\" value=\"$selectedval\"$selected /></center>";
         break;
 
     case 'hidden':
-        echo '<input type="hidden" name="' . $keyval . "_$col->name\" value=\"" . htmlspecialchars((string)$col->datasource) . '" />';
+        echo '<input type="hidden" name="' . $keyval_safe . "_$colname_safe\" value=\"" . htmlspecialchars((string)$col->datasource, ENT_QUOTES, 'UTF-8') . '" />';
         break;
 
     case 'readonly':
@@ -1037,20 +1044,22 @@ class EditList
         if ($col->type == 'password')
         {
             $field_id = 'pwd_' . $keyval . '_' . $col->name;
+            $field_id_safe = htmlspecialchars($field_id, ENT_QUOTES, 'UTF-8');
+            $field_id_js = htmlspecialchars((string)json_encode($field_id, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8');
             echo "<span style=\"white-space: nowrap;\">";
-            echo "<input id=\"$field_id\" $onClick type=\"password\" name=\"" . $keyval . "_$col->name\" size=\"$col->width\" value=\"" . $input_value . "\" class=\"textbox\" maxlength=\"$col->maxlength\"$onclick /> ";
+            echo "<input id=\"$field_id_safe\" $onClick type=\"password\" name=\"" . $keyval_safe . "_$colname_safe\" size=\"$col->width\" value=\"" . $input_value . "\" class=\"textbox\" maxlength=\"$col->maxlength\"$onclick /> ";
             echo "<button type=\"button\" style=\"background:none;border:none;cursor:pointer;font-size:14px;padding:0 2px;vertical-align:middle;user-select:none;\" "
-                . "onmousedown=\"document.getElementById('$field_id').type='text';\" "
-                . "onmouseup=\"document.getElementById('$field_id').type='password';\" "
-                . "onmouseleave=\"document.getElementById('$field_id').type='password';\" "
-                . "ontouchstart=\"document.getElementById('$field_id').type='text';\" "
-                . "ontouchend=\"document.getElementById('$field_id').type='password';\" "
+                . "onmousedown=\"document.getElementById($field_id_js).type='text';\" "
+                . "onmouseup=\"document.getElementById($field_id_js).type='password';\" "
+                . "onmouseleave=\"document.getElementById($field_id_js).type='password';\" "
+                . "ontouchstart=\"document.getElementById($field_id_js).type='text';\" "
+                . "ontouchend=\"document.getElementById($field_id_js).type='password';\" "
                 . "title=\"Hold to reveal password\">👁</button>";
             echo "</span>";
         }
         else
         {
-            echo "<input $onClick type=\"text\" name=\"" . $keyval . "_$col->name\" size=\"$col->width\" value=\"" . $input_value . "\" class=\"textbox\" maxlength=\"$col->maxlength\"$onclick />";
+            echo "<input $onClick type=\"text\" name=\"" . $keyval_safe . "_$colname_safe\" size=\"$col->width\" value=\"" . $input_value . "\" class=\"textbox\" maxlength=\"$col->maxlength\"$onclick />";
         }
         }
         if ($col->type != 'hidden')
@@ -1133,7 +1142,7 @@ class PropertyPage
             {
                 if ($prop->type == 'password')
                 {
-                    $raw_pwd = (string)($_POST[$prop->name] ?? '');
+                    $raw_pwd = (isset($_POST[$prop->name]) && is_string($_POST[$prop->name])) ? $_POST[$prop->name] : '';
                     if ($raw_pwd === '') {
                         continue;
                     }
@@ -1146,13 +1155,13 @@ class PropertyPage
                 }
                 elseif ($prop->name == 'name')
                 {
-                    $value = isset($_POST[$prop->name]) ? $_POST[$prop->name] : '';
+                    $value = (isset($_POST[$prop->name]) && is_scalar($_POST[$prop->name])) ? (string)$_POST[$prop->name] : '';
                     $setstrings[] = $prop->name . "='" . $db->escape($value) . "'";
                 }
                 else
                 {
-                    $val = isset($_POST[$prop->name]) ? $_POST[$prop->name] : '';
-                    $setstrings[] = $prop->name . "='" . $db->escape(valid_request($val, 0)) . "'";
+                    $val = (isset($_POST[$prop->name]) && is_scalar($_POST[$prop->name])) ? (string)$_POST[$prop->name] : '';
+                    $setstrings[] = $prop->name . "='" . $db->escape((string)valid_request($val, 0)) . "'";
                 }
             }
         }
@@ -1428,10 +1437,10 @@ if (!empty($selTask) && !empty($admintasks[$selTask]) && ($admintasks[$selTask]-
     // Automatically inject CSRF token into daemon control and other tool forms
     ob_start();
     include (PAGE_PATH . "/admintasks/$code.php");
-    $tool_html = ob_get_clean();
+    $tool_html = (string)ob_get_clean();
 
     $csrf_input = '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(hlstats_csrf_token(), ENT_QUOTES, 'UTF-8') . '" />';
-    $tool_html = preg_replace('/(<form\b[^>]*>)/i', '$1' . "\n" . $csrf_input, $tool_html);
+    $tool_html = preg_replace('/(<form\b[^>]*>)/i', '$1' . "\n" . $csrf_input, $tool_html) ?? $tool_html;
 
     echo $tool_html;
 }

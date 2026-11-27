@@ -119,7 +119,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     $fname = array();
     while ($rowdata = $db->fetch_row($result))
     {
-        $code = preg_replace("/[ \r\n\t]+/", '', (string)$rowdata[0]);
+        $code = (string)preg_replace("/[ \r\n\t]+/", '', (string)$rowdata[0]);
         $fname[strtolower($code)] = htmlspecialchars((string)$rowdata[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
     $db->free_result($result);
@@ -143,6 +143,7 @@ For support and installation notes visit http://www.hlxcommunity.com
         WHERE
             hlstats_Players.clan = $clan
             AND hlstats_Players.game = '$game_esc'
+            AND hlstats_Players.hideranking = 0
         GROUP BY
             hlstats_Events_ChangeTeam.team,
             hlstats_Teams.name
@@ -331,6 +332,7 @@ For support and installation notes visit http://www.hlxcommunity.com
         WHERE
             hlstats_Players.clan=$clan
             AND hlstats_Players.game='$game_esc'
+            AND hlstats_Players.hideranking = 0
     ");
 
     // PHP 8 Fix: Replace list()

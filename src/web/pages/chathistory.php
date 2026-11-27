@@ -166,7 +166,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     if (!empty($filter))
     {
-        $clean_filter = trim(preg_replace('/[()<>~"@]/', ' ', $filter));
+        $clean_filter = trim((string)preg_replace('/[()<>~"@]/', ' ', $filter));
         if ($clean_filter !== '') {
             $whereclause .= "AND MATCH (hlstats_Events_Chat.message) AGAINST ('" . $db->escape($clean_filter) . "' in BOOLEAN MODE)";
         }

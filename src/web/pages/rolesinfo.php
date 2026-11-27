@@ -52,7 +52,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     $game = isset($game) ? (string)$game : '';
     $game_esc = $db->escape($game);
     $game_url = urlencode($game);
-    $role_esc = $db->escape((string)$role);
+    $role_esc = $db->escape(htmlspecialchars_decode((string)$role, ENT_QUOTES));
     $scripturl = htmlspecialchars((string)($g_options['scripturl'] ?? 'hlstats.php'), ENT_QUOTES, 'UTF-8');
     $deletedays = (int)($g_options['DeleteDays'] ?? 28);
 
@@ -106,7 +106,7 @@ For support and installation notes visit http://www.hlxcommunity.com
             ),
 	    new TableColumn(
 		'frags',
-		ucfirst($role_name) . ' kills',
+		htmlspecialchars(ucfirst($role_name), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ' kills',
 		'width=35&align=right'
 	    ),
 	),

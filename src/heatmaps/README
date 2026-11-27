@@ -202,14 +202,14 @@ sudo chmod 644 /etc/cron.d/hlstatsx-heatmaps
 * **Sign error:** Verify that `xoffset` is positive when `pos_x` is negative.
 
 ### `imagecolorat(): X, Y is out of bounds`
-* Caused by players dying outside the radar bounding box (void falls, out-of-bounds spectator kills). The engine includes automated coordinate boundary clamping (`0 <= x < 1024`, `0 <= y < 1024`) to discard invalid coordinates cleanly.
+* Caused by players dying outside the radar bounding box (void falls, out-of-bounds spectator kills). The engine checks the coordinate bounds (`0 <= x < width`, `0 <= y < height`) and silently skips events outside the radar image.
 
-### `Couldn't create outputfolder`
-* Ensure the target directory `/hlstatsimg/games/<game>/heatmaps` is writable by the executing user (`www-data`). Verify that recursive directory creation is enabled (`@mkdir($path, 0775, true)`).
+### `Output directory not writable`
+* Ensure the target directory `/hlstatsimg/games/<game>/heatmaps` is writable by the executing user (`www-data`). The engine tries to create it recursively (`@mkdir($path, 0775, true)`), so the parent directory must be writable as well.
 
-### `Game: cs2 doesn't exists, escaping` or script silently finishes
+### `Unknown game: cs2` or no maps are processed
 * Verify that Counter-Strike 2 is present and visible in the `hlstats_Games` database table:
   ```sql
   SELECT code, realgame, hidden FROM hlstats_Games WHERE code = 'cs2';
   ```
-Ensure realgame is set to 'cs2' and hidden is set to '0'.
+Ensure `realgame` is set to `cs2` and `hidden` is set to `0`. Also make sure `hlstats_Heatmap_Config` contains rows for your maps (run `php heatmapper.php` for new maps), otherwise the game is skipped.

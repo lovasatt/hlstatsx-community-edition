@@ -19,7 +19,8 @@ Counter-Strike 2 is natively supported: the updated hlstats.pl daemon handles bo
 
 | Date | Description / Feature | Support Status / Additional Information |
 | :--- | :--- | :--- |
-| 2026-11-12 | **MistServer Live Streams, Cache Hardening & Proxy Security** | **feat(voice): MistServer HLS/WebRTC player, stampede-proof atomic cache & proxy fix** |
+| 2026-11-24 | **Team Handling for All Games, PHPStan Level 8 & PHP 9.0 Readiness** | **fix(daemon,rcon,db,web): team self-healing and map-change team retention for all games, ghost-player protection, CS2 bot RCON fix; XSS/escaping hardening; web code passes PHPStan Level 8: no new errors (legacy findings baselined)** |
+| 2026-11-12 | MistServer Live Streams, Cache Hardening & Proxy Security | feat(voice): MistServer HLS/WebRTC player, stampede-proof atomic cache & proxy fix |
 | 2026-10-20 | Modernized Heatmap Engine & Multi-Level CS2 Radars | feat(heatmaps)!: ground-up rewrite, multi-level Z radar, GLightbox carousel, reverse-proxy hardening (v1.12.7 / DB 99) |
 | 2026-09-22 | Steam Cache, Optimize Profile tabs | perf(core): modernize steam cache, optimize profile tabs, and harden database schema (v1.12.6 / DB 98) |
 | 2026-09-08 | Native Discord Integration & Voice Server Modernization | feat(discord): Widget API, live rooms & game badges; feat(ts3): ServerQuery & ts3server://; fix(admin): Strict validation, ports 0 & deletion |

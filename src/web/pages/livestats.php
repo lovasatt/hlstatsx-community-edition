@@ -167,7 +167,6 @@ function printserverstats($server_id)
     </tr>
 
 <?php
-        unset($team_colors);
         $statsdata = $db->query("
             SELECT
                 team,

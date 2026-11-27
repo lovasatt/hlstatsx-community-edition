@@ -97,7 +97,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     if ($sr_query !== '') {
         $search_pattern  = array("/<script\b[^>]*>(.*?)<\/script>/is", "/<script/i", "/;/");
         $replace_pattern = array("", "", "");
-        $sr_query = preg_replace($search_pattern, $replace_pattern, $sr_query);
+        $sr_query = (string)preg_replace($search_pattern, $replace_pattern, $sr_query);
     }
 
     // PHP 8 Fix: Handle input keys safely

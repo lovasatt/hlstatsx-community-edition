@@ -281,10 +281,27 @@ sub getPlayers
         $port     = 0;
 
         # ---------------------------------------------------------------------
+        # Game Mode: Counter-Strike 2 (Source 2 Engine - Bots)
+        # Format: 1      BOT    0    0     active      0 "Han"
+        # ---------------------------------------------------------------------
+        if ($line =~ /^\s*#?\s*(\d+)\s+BOT\s+(\d+)\s+(\d+)\s+(\S+)\s+\d+\s+[\x22\x27]?(.*?)[\x22\x27]?$/)
+        {
+            $match    = 1;
+            $userid   = $1;
+            $time     = "00:00";
+            $ping     = int($2);
+            $loss     = int($3);
+            $state    = $4;
+            $address  = "127.0.0.1";
+            $port     = 0;
+            $name     = $5;
+            $uniqueid = "BOT";
+        }
+        # ---------------------------------------------------------------------
         # Game Mode: Counter-Strike 2 (Source 2 Engine - Humans)
         # Format: 0    00:09    0    0     active 786432 192.168.2.105:50231 "Player"
         # ---------------------------------------------------------------------
-        if ($line =~ /^#?\s*(\d+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.*?)\s*['"](.+?)['"]\s*$/i)
+        elsif ($line =~ /^#?\s*(\d+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.*?)\s*['"](.+?)['"]\s*$/i)
         {
             $match  = 1;
             $userid = $1;
@@ -300,23 +317,6 @@ sub getPlayers
                 $port    = int($2 || 0);
             }
             $uniqueid = ($::g_mode eq "LAN") ? $address : "";
-        }
-        # ---------------------------------------------------------------------
-        # Game Mode: Counter-Strike 2 (Source 2 Engine - Bots)
-        # Format: 1      BOT    0    0     active      0 "Han"
-        # ---------------------------------------------------------------------
-        elsif ($line =~ /^\s*(\d+)\s+BOT\s+(\d+)\s+(\d+)\s+(\S+)\s+\d+\s+["']?(.*?)["']?$/)
-        {
-            $match    = 1;
-            $userid   = $1;
-            $time     = "00:00";
-            $ping     = int($2);
-            $loss     = int($3);
-            $state    = $4;
-            $address  = "127.0.0.1";
-            $port     = 0;
-            $name     = $5;
-            $uniqueid = "BOT";
         }
         # ---------------------------------------------------------------------
         # Game Mode: Source 1 Engine (TF2, CS:GO, CS:S, L4D, L4D2, DoD:S, etc.)

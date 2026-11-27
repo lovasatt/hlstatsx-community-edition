@@ -227,7 +227,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                 echo "ERROR</li>\n";
             }
         }
-        if (isset($_POST['clear_events_admin']) || $clearAll || $clearAllDelete)
+        if (isset($_POST['clear_events_admin']) || $clearAll || $clearAllDelete || $clearAllEvents)
         {
             echo "<li>Deleting Admin Events ... ";
             if ($gamefilter == '')
@@ -247,7 +247,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                 echo "ERROR</li>\n";
             }
         }
-        if (isset($_POST['clear_events_changename']) || $clearAll || $clearAllDelete)
+        if (isset($_POST['clear_events_changename']) || $clearAll || $clearAllDelete || $clearAllEvents)
         {
             echo "<li>Deleting Name Change Events ... ";
             if ($gamefilter == '')

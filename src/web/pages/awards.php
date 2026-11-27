@@ -71,7 +71,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     {
         $allowed_tabs = array('daily', 'global', 'ranks', 'ribbons');
         // PHP 8 Fix: Correct regex syntax delimiters and allow pipe separator
-        $tabs = explode('|', preg_replace('/[^a-z|]/', '', strtolower((string)$tab)));
+        $tabs = explode('|', (string)preg_replace('/[^a-z|]/', '', strtolower((string)$tab)));
 
         foreach ( $tabs as $t )
         {

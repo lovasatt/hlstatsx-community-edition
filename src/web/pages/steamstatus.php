@@ -41,33 +41,32 @@ class CSteamGroupStatus
 
     private function fetchUrl($url)
     {
-        $ch = curl_init($url);
-        $curl_opts = [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 4,
-            CURLOPT_CONNECTTIMEOUT => 3,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS      => 3,
-            CURLOPT_ENCODING       => "",
-            CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; HLstatsX-SteamEngine/2.0)',
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2
-        ];
-
-        // PHP 8.2+ compatibility: use string protocols to avoid deprecation notices
-        if (defined('CURLOPT_PROTOCOLS_STR')) {
-            $curl_opts[CURLOPT_PROTOCOLS_STR] = 'https';
-            $curl_opts[CURLOPT_REDIR_PROTOCOLS_STR] = 'https';
-        } else {
-            $curl_opts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
-            $curl_opts[CURLOPT_REDIR_PROTOCOLS] = CURLPROTO_HTTPS;
+        if (!function_exists('curl_init')) {
+            return false;
         }
+        $ch = curl_init($url);
+        if ($ch === false) {
+            return false;
+        }
+        $curl_opts = [
+            CURLOPT_RETURNTRANSFER       => true,
+            CURLOPT_TIMEOUT              => 4,
+            CURLOPT_CONNECTTIMEOUT       => 3,
+            CURLOPT_FOLLOWLOCATION       => true,
+            CURLOPT_MAXREDIRS            => 3,
+            CURLOPT_ENCODING             => "",
+            CURLOPT_USERAGENT            => 'Mozilla/5.0 (compatible; HLstatsX-SteamEngine/2.0)',
+            CURLOPT_SSL_VERIFYPEER       => true,
+            CURLOPT_SSL_VERIFYHOST       => 2,
+            CURLOPT_PROTOCOLS_STR        => 'https',
+            CURLOPT_REDIR_PROTOCOLS_STR  => 'https'
+        ];
 
         curl_setopt_array($ch, $curl_opts);
         $res = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-        curl_close($ch);
+        $ch = null;
 
         if ($code === 200 && is_string($res) && $res !== '') {
             return $res;
@@ -78,11 +77,11 @@ class CSteamGroupStatus
     private function sanitizeExcerpt($html, $max_len = 160)
     {
         // Remove BBCode style tags
-        $clean = preg_replace('/\[[^\]]+\]/', '', (string)$html);
+        $clean = (string)preg_replace('/\[[^\]]+\]/', '', (string)$html);
         // Strip HTML tags and entities
         $clean = strip_tags($clean);
         $clean = html_entity_decode($clean, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $clean = preg_replace('/\s+/', ' ', $clean);
+        $clean = (string)preg_replace('/\s+/', ' ', $clean);
         $clean = trim($clean);
 
         if (mb_strlen($clean, 'UTF-8') > $max_len) {
@@ -110,8 +109,8 @@ class CSteamGroupStatus
         $cache_file = rtrim($cache_dir, '/\\') . '/steam_group_' . md5($ident) . '.json';
         $cached_data = null;
 
-        if (file_exists($cache_file)) {
-            $age = time() - filemtime($cache_file);
+        if (is_file($cache_file)) {
+            $age = time() - (int)@filemtime($cache_file);
             $raw = @file_get_contents($cache_file);
             if ($raw) {
                 $decoded = json_decode($raw, true);
@@ -157,9 +156,12 @@ class CSteamGroupStatus
         }
 
         // Safe XML parsing without memory leaks or PHP warnings
-        libxml_use_internal_errors(true);
-        $xml = simplexml_load_string($xml_raw, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET | LIBXML_NOERROR);
-        libxml_clear_errors();
+        $xml = false;
+        if (stripos($xml_raw, '<!DOCTYPE') === false) {
+            libxml_use_internal_errors(true);
+            $xml = simplexml_load_string($xml_raw, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET | LIBXML_NOERROR);
+            libxml_clear_errors();
+        }
 
         if (!$xml || !isset($xml->groupDetails)) {
             $this->m_error = 'Failed to parse Steam Group data.';

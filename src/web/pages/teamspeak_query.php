@@ -649,16 +649,12 @@ function setCPrivText($str)
     return $str;
 }
 
-function indexOf($str,$strChar)
+function indexOf($str, $strChar)
 {
     $str = (string)$str;
     $strChar = (string)$strChar;
-    if(strlen(strchr($str,$strChar))>0) {
-        $position_num = strpos($str,$strChar) + strlen($strChar);
-        return $position_num;
-    } else {
-        return -1;
-    }
+    $pos = strpos($str, $strChar);
+    return ($pos !== false) ? ($pos + strlen($strChar)) : -1;
 }
 
 function getChannelName($cid,$ip,$port,$tPort)
@@ -691,9 +687,7 @@ function getChannels($ip,$port,$tPort)
     if($fp) {
         fputs($fp, "cl ".$port."\n");
         fputs($fp, "quit\n");
-        while(!feof($fp)) {
-            $out .= fgets($fp, 1024);
-        }
+        while (!feof($fp) && ($line = fgets($fp, 1024)) !== false) { $out .= $line; }
         $out   = str_replace('[TS]', '', $out);
         $out   = str_replace("\n", "\t", $out);
         $data   = explode("\t", $out);
@@ -734,9 +728,7 @@ function getTSChannelUsers($ip,$port,$tPort)
     if($fp) {
         fputs($fp, "pl ".$port."\n");
         fputs($fp, "quit\n");
-        while(!feof($fp)) {
-            $out .= fgets($fp, 1024);
-        }
+        while (!feof($fp) && ($line = fgets($fp, 1024)) !== false) { $out .= $line; }
         $out = (string)$out;
         $out   = str_replace("[TS]", "", $out);
         $out   = str_replace("loginname", "loginname\t", $out);
@@ -784,9 +776,7 @@ function defaultInfo($ip,$tPort,$port)
         fputs($fp, "sel ".$port."\n");
         fputs($fp, "si\n");
         fputs($fp, "quit\n");
-        while(!feof($fp)) {
-            $out .= fgets($fp, 1024);
-        }
+        while (!feof($fp) && ($line = fgets($fp, 1024)) !== false) { $out .= $line; }
 
         $out = (string)$out;
 
@@ -874,8 +864,8 @@ function getTSVersion($ip,$tPort,$port)
         fputs($fp, "sel ".$port."\n");
         fputs($fp, "ver\n");
         fputs($fp, "quit\n");
-        while(!feof($fp)) {
-            $out .= fgets($fp, 1024);
+        while (!feof($fp) && ($line = fgets($fp, 1024)) !== false) {
+            $out .= $line;
         }
         $out = (string)$out;
         $out    = str_replace("[TS]", "", $out);

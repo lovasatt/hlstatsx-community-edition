@@ -7,7 +7,7 @@ if ( !defined('IN_UPDATER') )
 $dbversion = 99;
 $version = "1.12.7";
 
-echo "Executing update script 99 (CS2 Core Stock Maps Heatmap Provisioning & Radar Asset Integration)...<br />";
+echo "Executing update script 99 (CS2 Core Stock Maps Heatmap Provisioning, Radar Asset Integration & Multi-Game Team Fixes)...<br />";
 flush();
 
 // 1. Provision and synchronize official Counter-Strike 2 core stock maps in hlstats_Heatmap_Config
@@ -41,7 +41,46 @@ $db->query("
 echo "OK.<br />";
 flush();
 
-// 2. Update system version
+// 2. Provision missing Fistful of Frags 4-team mode teams (Bandidos, Rangers) in hlstats_Teams
+echo "Provisioning missing Fistful of Frags teams into hlstats_Teams... ";
+flush();
+
+$db->query("
+    INSERT IGNORE INTO `hlstats_Teams` (`game`, `code`, `name`, `hidden`, `playerlist_bgcolor`, `playerlist_color`, `playerlist_index`) VALUES
+    ('fof', 'Bandidos', 'Bandidos', '0', '#93FF89', '#4B8246', 3),
+    ('fof', 'Rangers', 'Rangers', '0', '#F7FF89', '#808700', 4);
+");
+echo "OK.<br />";
+flush();
+
+// 2b. Align Counter-Strike: Promod (csp) team codes with the codes logged by the game (TERRORIST, CT)
+echo "Aligning CSPromod team codes in hlstats_Teams... ";
+flush();
+
+$db->query("UPDATE IGNORE `hlstats_Teams` SET `code` = 'TERRORIST' WHERE `game` = 'csp' AND `code` = 'Terrorists'");
+$db->query("UPDATE IGNORE `hlstats_Teams` SET `code` = 'CT' WHERE `game` = 'csp' AND `code` = 'Counter-Terrorists'");
+echo "OK.<br />";
+flush();
+
+// 3. Fix copy-pasted Nuclear Dawn (nd) structure destroyer award names in hlstats_Awards
+echo "Fixing Nuclear Dawn award names in hlstats_Awards... ";
+flush();
+
+$db->query("UPDATE `hlstats_Awards` SET `name` = 'Artillery Destroyer' WHERE `game` = 'nd' AND `awardType` = 'O' AND `code` = 'artillery_destroyed' AND `name` = 'Armoury Destroyer'");
+$db->query("UPDATE `hlstats_Awards` SET `name` = 'Assembler Destroyer' WHERE `game` = 'nd' AND `awardType` = 'O' AND `code` = 'assembler_destroyed' AND `name` = 'Armoury Destroyer'");
+$db->query("UPDATE `hlstats_Awards` SET `name` = 'Wireless Repeater Destroyer' WHERE `game` = 'nd' AND `awardType` = 'O' AND `code` = 'wirelessrepeater_destroyed' AND `name` = 'Armoury Destroyer'");
+$db->query("UPDATE `hlstats_Awards` SET `name` = 'Power Station Destroyer' WHERE `game` = 'nd' AND `awardType` = 'O' AND `code` = 'powerstation_destroyed' AND `name` = 'Armoury Destroyer'");
+$db->query("UPDATE `hlstats_Awards` SET `name` = 'Radar Destroyer' WHERE `game` = 'nd' AND `awardType` = 'O' AND `code` = 'radar_destroyed' AND `name` = 'Armoury Destroyer'");
+$db->query("UPDATE `hlstats_Awards` SET `name` = 'Rocket Turret Destroyer' WHERE `game` = 'nd' AND `awardType` = 'O' AND `code` = 'rocketturret_destroyed' AND `name` = 'Armoury Destroyer'");
+$db->query("UPDATE `hlstats_Awards` SET `name` = 'Sonic Turret Destroyer' WHERE `game` = 'nd' AND `awardType` = 'O' AND `code` = 'sonicturret_destroyed' AND `name` = 'Armoury Destroyer'");
+$db->query("UPDATE `hlstats_Awards` SET `name` = 'Supply Station Destroyer' WHERE `game` = 'nd' AND `awardType` = 'O' AND `code` = 'supply_destroyed' AND `name` = 'Armoury Destroyer'");
+$db->query("UPDATE `hlstats_Awards` SET `name` = 'Transport Gate Destroyer' WHERE `game` = 'nd' AND `awardType` = 'O' AND `code` = 'transportgate_destroyed' AND `name` = 'Armoury Destroyer'");
+$db->query("UPDATE `hlstats_Awards` SET `name` = 'Machinegun Turret Destroyer' WHERE `game` = 'nd' AND `awardType` = 'O' AND `code` = 'machineguneturret_destroyed' AND `name` = 'Armoury Destroyer'");
+
+echo "OK.<br />";
+flush();
+
+// 4. Update system version
 $db->query("UPDATE `hlstats_Options` SET `value` = '$version' WHERE `keyname` = 'version'");
 $db->query("UPDATE `hlstats_Options` SET `value` = '$dbversion' WHERE `keyname` = 'dbversion'");
 
@@ -50,6 +89,9 @@ echo "<br /><b>Update 99 Technical Summary:</b><br />";
 echo "- <b>CS2 Core Stock Heatmap Integration:</b> Pre-configured 14 official Counter-Strike 2 stock maps (`de_dust2`, `de_mirage`, `de_inferno`, `de_nuke`, `de_overpass`, `de_ancient`, `de_anubis`, `de_vertigo`, `de_train`, `cs_office`, `cs_italy`, `ar_baggage`, `ar_shoots`, `rush_001`) in `hlstats_Heatmap_Config`.<br />";
 echo "- <b>Rush Mode Provisioning:</b> Fully provisioned the official Valve 3v3 Rush arena map (`rush_001`) with native scale and offset matrices.<br />";
 echo "- <b>Zero-Configuration Out-of-the-Box Operation:</b> Heatmap generation engine and web frontend can immediately render 2D kill coordinates and radar overlays upon map rotation without manual admin calibration.<br />";
+echo "- <b>Fistful of Frags 4-Team Support:</b> Added missing `Bandidos` and `Rangers` team definitions to `hlstats_Teams` so players in 4-team modes no longer appear under Unknown team.<br />";
+echo "- <b>CSPromod Team Codes:</b> Aligned the `csp` team codes in `hlstats_Teams` with the codes logged by the game (`TERRORIST`, `CT`).<br />";
+echo "- <b>Nuclear Dawn Award Cleanup:</b> Corrected duplicated `Armoury Destroyer` award titles for structure destruction awards in `hlstats_Awards`.<br />";
 echo "- <b>Multi-Level Z Radar Architecture:</b> Full integration ready for layered maps (`de_nuke`, `de_vertigo`, `ar_baggage`) utilizing sections manifest dispatching.<br />";
 echo "<br />Update completed successfully.<br />";
 ?>

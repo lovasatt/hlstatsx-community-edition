@@ -44,7 +44,7 @@ foreach ($_SERVER as $key => $entry) {
         // Allow percent sign (%) to preserve valid URL-encoded query parameters
         $search_pattern  = array('/<script>/i', '/<\/script>/i', '/[^A-Za-z0-9.\-\/=:;_?#&~%]/');
         $replace_pattern = array('', '', '');
-        $entry = preg_replace($search_pattern, $replace_pattern, $entry);
+        $entry = (string)preg_replace($search_pattern, $replace_pattern, $entry);
 
         if ($key === 'PHP_SELF') {
             $last_segment = strrchr($entry, '/');
@@ -136,10 +136,10 @@ $g_options = getOptions();
 
 if (!isset($g_options['scripturl'])) {
     $php_self = $_SERVER['PHP_SELF'] ?? '';
-    $g_options['scripturl'] = $php_self ?: getenv('PHP_SELF');
+    $g_options['scripturl'] = (string)($php_self ?: getenv('PHP_SELF') ?: 'hlstats.php');
 }
 
-$g_options['scriptbase'] = rtrim(preg_replace('/\/[a-zA-Z0-9_\-]+\.php.*$/i', '', (string)$g_options['scripturl']), '/');
+$g_options['scriptbase'] = rtrim((string)preg_replace('/\/[a-zA-Z0-9_\-]+\.php.*$/i', '', (string)$g_options['scripturl']), '/');
 
 ////
 //// Main Config
@@ -167,7 +167,7 @@ if (isset($_GET['width']) && is_numeric($_GET['width'])) {
 
 $body_color = 'ECF8FF';
 if (!empty($_GET['body_color']) && is_string($_GET['body_color'])) {
-    $clean_hex = preg_replace('/[^a-fA-F0-9]/', '', $_GET['body_color']);
+    $clean_hex = (string)preg_replace('/[^a-fA-F0-9]/', '', $_GET['body_color']);
     if (strlen($clean_hex) === 3 || strlen($clean_hex) === 6) {
         $body_color = $clean_hex;
     }
@@ -175,7 +175,7 @@ if (!empty($_GET['body_color']) && is_string($_GET['body_color'])) {
 
 $background_color = 'ABCCD6';
 if (!empty($_GET['bg_color']) && is_string($_GET['bg_color'])) {
-    $clean_hex = preg_replace('/[^a-fA-F0-9]/', '', $_GET['bg_color']);
+    $clean_hex = (string)preg_replace('/[^a-fA-F0-9]/', '', $_GET['bg_color']);
     if (strlen($clean_hex) === 3 || strlen($clean_hex) === 6) {
         $background_color = $clean_hex;
     }
@@ -183,7 +183,7 @@ if (!empty($_GET['bg_color']) && is_string($_GET['bg_color'])) {
 
 $color = '000000';
 if (!empty($_GET['color']) && is_string($_GET['color'])) {
-    $clean_hex = preg_replace('/[^a-fA-F0-9]/', '', $_GET['color']);
+    $clean_hex = (string)preg_replace('/[^a-fA-F0-9]/', '', $_GET['color']);
     if (strlen($clean_hex) === 3 || strlen($clean_hex) === 6) {
         $color = $clean_hex;
     }
@@ -196,7 +196,7 @@ if (isset($_GET['border_width']) && is_numeric($_GET['border_width'])) {
 
 $border_color = 'ABCCD6';
 if (!empty($_GET['border_color']) && is_string($_GET['border_color'])) {
-    $clean_hex = preg_replace('/[^a-fA-F0-9]/', '', $_GET['border_color']);
+    $clean_hex = (string)preg_replace('/[^a-fA-F0-9]/', '', $_GET['border_color']);
     if (strlen($clean_hex) === 3 || strlen($clean_hex) === 6) {
         $border_color = $clean_hex;
     }

@@ -67,7 +67,7 @@ foreach ($_SERVER as $key => $entry) {
                     ($last_segment !== '/') &&
                     ($entry !== '')) {
                     $raw_host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
-                    $host = preg_replace('/[^a-zA-Z0-9.:-]/', '', trim(explode(',', (string)$raw_host)[0]));
+                    $host = (string)preg_replace('/[^a-zA-Z0-9.:-]/', '', trim(explode(',', (string)$raw_host)[0]));
                     if ($host === '') {
                         $host = 'localhost';
                     }
@@ -76,7 +76,7 @@ foreach ($_SERVER as $key => $entry) {
                         || ($f_proto === 'https')
                         || (!empty($_SERVER['HTTP_CF_VISITOR']) && strpos((string)$_SERVER['HTTP_CF_VISITOR'], '"scheme":"https"') !== false);
                     $proto = $is_ssl ? 'https' : 'http';
-                    $base_dir = rtrim(str_replace('\\', '/', dirname($_SERVER['PHP_SELF'] ?? '')), '/');
+                    $base_dir = rtrim(str_replace('\\', '/', dirname($entry)), '/');
                     header('Location: ' . $proto . '://' . $host . $base_dir . '/hlstats.php');
                     exit;
                 }
@@ -92,6 +92,7 @@ require(INCLUDE_PATH . '/functions.php');
 
 $db_classname = 'DB_' . DB_TYPE;
 if (class_exists($db_classname)) {
+    /** @var DB_mysql $db */
     $db = new $db_classname(DB_ADDR, DB_USER, DB_PASS, DB_NAME, DB_PCONNECT);
 } else {
     http_response_code(500);
@@ -107,7 +108,7 @@ function hlxav_clean_buffers(): void
     }
 }
 
-function hlxav_fail(int $code): void
+function hlxav_fail(int $code): never
 {
     hlxav_clean_buffers();
     http_response_code($code);
@@ -212,12 +213,23 @@ function hlxav_trusted_cdn_url(string $url): bool
     return (bool)preg_match('/(^|\.)(steamstatic\.com|steampowered\.com|steamcommunity\.com)$/', $host);
 }
 
+/**
+ * @return array{0: int, 1: string|null}
+ */
 function hlxav_http_get(string $url, int $max_bytes, int $connect_timeout = 2, int $timeout = 3): array
 {
+    if (!function_exists('curl_init')) {
+        return array(0, null);
+    }
+
     $body = '';
     $too_big = false;
 
     $ch = curl_init();
+    if ($ch === false) {
+        return array(0, null);
+    }
+
     $opts = array(
         CURLOPT_URL            => $url,
         CURLOPT_RETURNTRANSFER => false,
@@ -230,6 +242,7 @@ function hlxav_http_get(string $url, int $max_bytes, int $connect_timeout = 2, i
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_MAXFILESIZE    => $max_bytes,
+        CURLOPT_PROTOCOLS_STR  => 'https',
         CURLOPT_WRITEFUNCTION  => function ($c, $data) use (&$body, &$too_big, $max_bytes) {
             if (strlen($body) + strlen($data) > $max_bytes) {
                 $too_big = true;
@@ -239,15 +252,10 @@ function hlxav_http_get(string $url, int $max_bytes, int $connect_timeout = 2, i
             return strlen($data);
         },
     );
-    if (defined('CURLOPT_PROTOCOLS_STR')) {
-        $opts[CURLOPT_PROTOCOLS_STR] = 'https';
-    } else {
-        $opts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
-    }
     curl_setopt_array($ch, $opts);
     $ok = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+    $ch = null;
 
     if ($ok === false || $too_big) {
         return array($code, null);
@@ -255,7 +263,7 @@ function hlxav_http_get(string $url, int $max_bytes, int $connect_timeout = 2, i
     return array($code, $body);
 }
 
-function hlxav_clean_text($s, int $max = 32): string
+function hlxav_clean_text(mixed $s, int $max = 32): string
 {
     $s = (string)$s;
     if (!preg_match('//u', $s)) {
@@ -269,7 +277,7 @@ function hlxav_clean_text($s, int $max = 32): string
     return ($s === '') ? 'Unknown' : $s;
 }
 
-function hlxav_text($img, int $size, int $x, int $y, int $color, string $font, string $text, int $gdfont = 3): void
+function hlxav_text(\GdImage $img, int $size, int $x, int $y, int $color, string $font, string $text, int $gdfont = 3): void
 {
     if ($font !== '' && function_exists('imagettftext')) {
         $r = @imagettftext($img, $size, 0, $x, $y, $color, $font, $text);
@@ -281,7 +289,7 @@ function hlxav_text($img, int $size, int $x, int $y, int $color, string $font, s
     imagestring($img, $gdfont, $x, max(0, $y - $size), (string)$ascii, $color);
 }
 
-function hlxav_box($img, int $x, int $y, int $w, int $h, int $fill, int $border): void
+function hlxav_box(\GdImage $img, int $x, int $y, int $w, int $h, int $fill, int $border): void
 {
     imagefilledrectangle($img, $x, $y, $x + $w - 1, $y + $h - 1, $fill);
     imagerectangle($img, $x, $y, $x + $w - 1, $y + $h - 1, $border);
@@ -300,7 +308,7 @@ function hlxav_safe_image(string $path): string
     return $real;
 }
 
-function hlxav_load_image_file(string $path)
+function hlxav_load_image_file(string $path): ?\GdImage
 {
     $path = hlxav_safe_image($path);
     if ($path === '') {
@@ -316,17 +324,17 @@ function hlxav_load_image_file(string $path)
         case IMAGETYPE_JPEG: $im = @imagecreatefromjpeg($path); break;
         default: $im = false;
     }
-    return $im ? $im : null;
+    return ($im instanceof \GdImage) ? $im : null;
 }
 
-function hlxav_draw_file($img, string $path, int $x, int $y, int $w, int $h): bool
+function hlxav_draw_file(\GdImage $img, string $path, int $x, int $y, int $w, int $h): bool
 {
     $im = hlxav_load_image_file($path);
     if (!$im) {
         return false;
     }
     imagecopyresampled($img, $im, $x, $y, 0, 0, $w, $h, imagesx($im), imagesy($im));
-    imagedestroy($im);
+    $im = null;
     return true;
 }
 
@@ -349,13 +357,13 @@ function hlxav_steam_community_id(string $uid): string
     return '';
 }
 
-function hlxav_ensure_steamcache($db, array &$g_options): void
+function hlxav_ensure_steamcache(DB_mysql $db, array &$g_options): void
 {
     if (!empty($g_options['steamcache_installed'])) {
         return;
     }
     $chk = $db->query("SHOW TABLES LIKE 'hlstats_SteamCache'");
-    if ($db->num_rows($chk) == 0) {
+    if ($chk && $db->num_rows($chk) == 0) {
         $db->query("
             CREATE TABLE IF NOT EXISTS `hlstats_SteamCache` (
                 `communityId` varchar(32) NOT NULL DEFAULT '',
@@ -376,7 +384,10 @@ function hlxav_ensure_steamcache($db, array &$g_options): void
     $g_options['steamcache_installed'] = '1';
 }
 
-function hlxav_steam_profile($db, string $coid, array &$g_options, string $ua, int $now): array
+/**
+ * @return array{0: string, 1: string}
+ */
+function hlxav_steam_profile(DB_mysql $db, string $coid, array &$g_options, string $ua, int $now): array
 {
     hlxav_ensure_steamcache($db, $g_options);
 
@@ -458,7 +469,7 @@ function hlxav_steam_profile($db, string $coid, array &$g_options, string $ua, i
     return array($avatar, $status);
 }
 
-function hlxav_avatar_image(string $url, string $cache_dir, bool $cache_ok, int $now)
+function hlxav_avatar_image(string $url, string $cache_dir, bool $cache_ok, int $now): ?\GdImage
 {
     if (!hlxav_trusted_cdn_url($url)) {
         return null;
@@ -467,7 +478,7 @@ function hlxav_avatar_image(string $url, string $cache_dir, bool $cache_ok, int 
 
     if ($cache_ok && is_file($file) && ($now - (int)@filemtime($file)) < 259200) {
         $im = @imagecreatefrompng($file);
-        if ($im) {
+        if ($im instanceof \GdImage) {
             return $im;
         }
     }
@@ -483,18 +494,22 @@ function hlxav_avatar_image(string $url, string $cache_dir, bool $cache_ok, int 
         return null;
     }
     $src = @imagecreatefromstring($raw);
-    if (!$src) {
+    if (!($src instanceof \GdImage)) {
         return null;
     }
     $thumb = imagecreatetruecolor(100, 100);
+    if (!($thumb instanceof \GdImage)) {
+        $src = null;
+        return null;
+    }
     imagealphablending($thumb, false);
     imagesavealpha($thumb, true);
-    $trans_color = imagecolorallocatealpha($thumb, 0, 0, 0, 127);
+    $trans_color = hlx_color_alpha($thumb, 0, 0, 0, 127);
     imagefilledrectangle($thumb, 0, 0, 99, 99, $trans_color);
     imagealphablending($thumb, true);
 
     imagecopyresampled($thumb, $src, 0, 0, 0, 0, 100, 100, imagesx($src), imagesy($src));
-    imagedestroy($src);
+    $src = null;
 
     if ($cache_ok) {
         ob_start();
@@ -509,18 +524,21 @@ function hlxav_avatar_image(string $url, string $cache_dir, bool $cache_ok, int 
     return $thumb;
 }
 
-function hlxav_placeholder_avatar(string $font)
+function hlxav_placeholder_avatar(string $font): \GdImage
 {
     $im = hlxav_load_image_file(IMAGE_PATH . '/unknown.jpg');
-    if ($im) {
+    if ($im instanceof \GdImage) {
         return $im;
     }
-    $im = imagecreatetruecolor(100, 100);
-    $bg = imagecolorallocate($im, 56, 58, 64);
-    $fg = imagecolorallocate($im, 148, 155, 164);
-    imagefilledrectangle($im, 0, 0, 100, 100, $bg);
-    hlxav_text($im, 36, 36, 66, $fg, $font, '?', 5);
-    return $im;
+    $fallback = imagecreatetruecolor(100, 100);
+    if (!($fallback instanceof \GdImage)) {
+        hlxav_fail(500);
+    }
+    $bg = hlx_color($fallback, 56, 58, 64);
+    $fg = hlx_color($fallback, 148, 155, 164);
+    imagefilledrectangle($fallback, 0, 0, 100, 100, $bg);
+    hlxav_text($fallback, 36, 36, 66, $fg, $font, '?', 5);
+    return $fallback;
 }
 
 $player_id = 0;
@@ -641,7 +659,7 @@ if ($cache_ok) {
 $resP = $db->query("
     SELECT
         playerId, game, lastName, flag, country, kills, deaths, skill, mmrank, headshots, blockavatar,
-        IFNULL(ROUND(kills / IF(deaths = 0, 1, deaths), 2), '-') AS kpd,
+        IFNULL(ROUND(kills / NULLIF(deaths, 0), 2), '-') AS kpd,
         IFNULL(ROUND(headshots / NULLIF(kills, 0) * 100, 1), 0.0) AS hpk,
         activity, hideranking
     FROM hlstats_Players
@@ -654,11 +672,14 @@ if (!$resP || $db->num_rows($resP) !== 1) {
 }
 $playerdata = $db->fetch_array($resP);
 $db->free_result($resP);
+if (!is_array($playerdata)) {
+    hlxav_fail(404);
+}
 
 $game = (string)$playerdata['game'];
 $game_esc = $db->escape($game);
 
-$resTotal = $db->query("SELECT COUNT(*) FROM hlstats_Players WHERE game = '$game_esc' AND hideranking = 0");
+$resTotal = $db->query("SELECT COUNT(*) FROM hlstats_Players WHERE game = '$game_esc' AND hideranking = 0 AND kills >= 1");
 $total_players = 0;
 if ($resTotal && ($rT = $db->fetch_row($resTotal))) {
     $total_players = (int)$rT[0];
@@ -722,7 +743,7 @@ $resMilRank = $db->query("
 if ($resMilRank) {
     if ($rM = $db->fetch_array($resMilRank)) {
         $mil_rank_name = hlxav_clean_text($rM['rankName'], 30);
-        $img_obj = getImage('/ranks/' . ($rM['image'] ?? ''));
+        $img_obj = getImage('/ranks/' . (string)($rM['image'] ?? ''));
         if (is_array($img_obj) && !empty($img_obj['path'])) {
             $mil_rank_img = (string)$img_obj['path'];
         }
@@ -733,19 +754,22 @@ if ($resMilRank) {
 $w = 512;
 $h = 512;
 $img = imagecreatetruecolor($w, $h);
+if (!($img instanceof \GdImage)) {
+    hlxav_fail(500);
+}
 imagealphablending($img, true);
 imagesavealpha($img, true);
 
-$col_bg     = imagecolorallocate($img, 30, 31, 34);
-$col_card   = imagecolorallocate($img, 43, 45, 49);
-$col_inner  = imagecolorallocate($img, 35, 36, 40);
-$col_border = imagecolorallocate($img, 56, 58, 64);
-$col_blurple = imagecolorallocate($img, 88, 101, 242);
-$col_gold   = imagecolorallocate($img, 241, 196, 15);
-$col_white  = imagecolorallocate($img, 255, 255, 255);
-$col_gray   = imagecolorallocate($img, 148, 155, 164);
-$col_online = imagecolorallocate($img, 35, 165, 90);
-$col_offline = imagecolorallocate($img, 128, 132, 142);
+$col_bg     = hlx_color($img, 30, 31, 34);
+$col_card   = hlx_color($img, 43, 45, 49);
+$col_inner  = hlx_color($img, 35, 36, 40);
+$col_border = hlx_color($img, 56, 58, 64);
+$col_blurple = hlx_color($img, 88, 101, 242);
+$col_gold   = hlx_color($img, 241, 196, 15);
+$col_white  = hlx_color($img, 255, 255, 255);
+$col_gray   = hlx_color($img, 148, 155, 164);
+$col_online = hlx_color($img, 35, 165, 90);
+$col_offline = hlx_color($img, 128, 132, 142);
 
 imagefilledrectangle($img, 0, 0, $w, $h, $col_bg);
 hlxav_box($img, 16, 16, $w - 32, $h - 32, $col_card, $col_border);
@@ -754,7 +778,7 @@ imagefilledrectangle($img, 17, 17, $w - 17, 22, $col_blurple);
 $av_x = 36; $av_y = 42; $av_s = 100;
 imagefilledrectangle($img, $av_x, $av_y, $av_x + $av_s - 1, $av_y + $av_s - 1, $col_inner);
 imagecopyresampled($img, $avatar_im, $av_x, $av_y, 0, 0, $av_s, $av_s, imagesx($avatar_im), imagesy($avatar_im));
-imagedestroy($avatar_im);
+$avatar_im = null;
 imagerectangle($img, $av_x - 1, $av_y - 1, $av_x + $av_s, $av_y + $av_s, $col_border);
 
 $is_online = (stripos((string)$status, 'online') !== false || stripos((string)$status, 'in-game') !== false);
@@ -787,7 +811,7 @@ $stats = array(
     array('KILLS',     number_format((int)$playerdata['kills'])),
     array('DEATHS',    number_format((int)$playerdata['deaths'])),
     array('K/D RATIO', (string)$playerdata['kpd']),
-    array('HEADSHOTS', number_format((int)$playerdata['headshots']) . ' (' . $playerdata['hpk'] . '%)'),
+    array('HEADSHOTS', number_format((int)$playerdata['headshots']) . ' (' . (string)$playerdata['hpk'] . '%)'),
 );
 $box_w = 214;
 $box_h = 66;
@@ -832,7 +856,7 @@ hlxav_text($img, 9, 36, $h - 26, $col_gray, $font_file, $brand, 2);
 ob_start();
 imagepng($img, null, 6);
 $png = (string)ob_get_clean();
-imagedestroy($img);
+$img = null;
 
 if ($png === '') {
     hlxav_fail(500);

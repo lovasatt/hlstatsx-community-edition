@@ -63,7 +63,7 @@
    /* Error management */
    public $ErrorReporting = FALSE;
    public $ErrorInterface = "CLI";
-   public $Errors         = NULL;
+   public $Errors         = array();
    public $ErrorFontName  = "Fonts/pf_arma_five.ttf";
    public $ErrorFontSize  = 6;
 
@@ -182,6 +182,8 @@
    /* Create a color palette shading from one color to another */
    public function createColorGradientPalette($R1,$G1,$B1,$R2,$G2,$B2,$Shades)
     {
+     if ( $Shades <= 0 ) { return; }
+
      $RFactor = ($R2-$R1)/$Shades;
      $GFactor = ($G2-$G1)/$Shades;
      $BFactor = ($B2-$B1)/$Shades;
@@ -250,8 +252,8 @@
      if ( $Stripe )
       {
        $R2 = $R-15; if ( $R2 < 0 ) { $R2 = 0; }
-       $G2 = $R-15; if ( $G2 < 0 ) { $G2 = 0; }
-       $B2 = $R-15; if ( $B2 < 0 ) { $B2 = 0; }
+       $G2 = $G-15; if ( $G2 < 0 ) { $G2 = 0; }
+       $B2 = $B-15; if ( $B2 < 0 ) { $B2 = 0; }
 
        $LineColor =$this->AllocateColor($this->Picture,$R2,$G2,$B2);
        $SkewWidth = $this->GArea_Y2-$this->GArea_Y1-1;
@@ -367,8 +369,9 @@
           }
         }
 
-       if ( $this->VMax > preg_replace('/\.[0-9]+/','',$this->VMax) )
-        $this->VMax = preg_replace('/\.[0-9]+/','',$this->VMax)+1;
+       $VMaxInt = (int)preg_replace('/\.[0-9]+/','',(string)$this->VMax);
+       if ( $this->VMax > $VMaxInt )
+        $this->VMax = $VMaxInt+1;
 
        /* If all values are the same */
        if ( $this->VMax == $this->VMin )
@@ -381,7 +384,7 @@
        if ( $DataRange == 0 ) { $DataRange = .1; }
 
        /* Compute automatic scaling */
-       $ScaleOk = FALSE; $Factor = 1;
+       $ScaleOk = FALSE; $Factor = 1; $Scale = 1;
        $MinDivHeight = 25; $MaxDivs = ($this->GArea_Y2 - $this->GArea_Y1) / $MinDivHeight;
 
        if ( $this->VMin == 0 && $this->VMax == 0 )
@@ -485,12 +488,12 @@
 
        if ( $RightScale )
         {
-         imagettftext($this->Picture,$this->FontSize,0,$this->GArea_X2+10,$YPos+($this->FontSize/2),$C_TextColor,$this->FontName,$Value);
+         imagettftext($this->Picture,$this->FontSize,0,(int)round($this->GArea_X2+10),(int)round($YPos+($this->FontSize/2)),$C_TextColor,$this->FontName,(string)$Value);
          if ( $XMin < $this->GArea_X2+15+$TextWidth || $XMin == NULL ) { $XMin = $this->GArea_X2+15+$TextWidth; }
         }
        else
         {
-         imagettftext($this->Picture,$this->FontSize,0,$this->GArea_X1-10-$TextWidth,$YPos+($this->FontSize/2),$C_TextColor,$this->FontName,$Value);
+         imagettftext($this->Picture,$this->FontSize,0,(int)round($this->GArea_X1-10-$TextWidth),(int)round($YPos+($this->FontSize/2)),$C_TextColor,$this->FontName,(string)$Value);
          if ( $XMin > $this->GArea_X1-10-$TextWidth || $XMin == NULL ) { $XMin = $this->GArea_X1-10-$TextWidth; }
         }
 
@@ -505,9 +508,9 @@
        $TextTop    = (($this->GArea_Y2 - $this->GArea_Y1) / 2) + $this->GArea_Y1 + ($TextHeight/2);
 
        if ( $RightScale )
-        imagettftext($this->Picture,$this->FontSize,90,$XMin+$this->FontSize,$TextTop,$C_TextColor,$this->FontName,$DataDescription["Axis"]["Y"]);
+        imagettftext($this->Picture,$this->FontSize,90,(int)round($XMin+$this->FontSize),(int)round($TextTop),$C_TextColor,$this->FontName,$DataDescription["Axis"]["Y"]);
        else
-        imagettftext($this->Picture,$this->FontSize,90,$XMin-$this->FontSize,$TextTop,$C_TextColor,$this->FontName,$DataDescription["Axis"]["Y"]);
+        imagettftext($this->Picture,$this->FontSize,90,(int)round($XMin-$this->FontSize),(int)round($TextTop),$C_TextColor,$this->FontName,$DataDescription["Axis"]["Y"]);
       }
 
      /* Horizontal Axis */
@@ -537,15 +540,15 @@
          if ( $Angle == 0 )
           {
            $YPos = $this->GArea_Y2+18;
-           imagettftext($this->Picture,$this->FontSize,$Angle,floor($XPos)-floor($TextWidth/2),$YPos,$C_TextColor,$this->FontName,$Value);
+           imagettftext($this->Picture,$this->FontSize,$Angle,(int)(floor($XPos)-floor($TextWidth/2)),(int)round($YPos),$C_TextColor,$this->FontName,(string)$Value);
           }
          else
           {
            $YPos = $this->GArea_Y2+10+$TextHeight;
            if ( $Angle <= 90 )
-            imagettftext($this->Picture,$this->FontSize,$Angle,floor($XPos)-$TextWidth+5,$YPos,$C_TextColor,$this->FontName,$Value);
+            imagettftext($this->Picture,$this->FontSize,$Angle,(int)round(floor($XPos)-$TextWidth+5),(int)round($YPos),$C_TextColor,$this->FontName,(string)$Value);
            else
-            imagettftext($this->Picture,$this->FontSize,$Angle,floor($XPos)+$TextWidth+5,$YPos,$C_TextColor,$this->FontName,$Value);
+            imagettftext($this->Picture,$this->FontSize,$Angle,(int)round(floor($XPos)+$TextWidth+5),(int)round($YPos),$C_TextColor,$this->FontName,(string)$Value);
           }
          if ( $YMax < $YPos || $YMax == NULL ) { $YMax = $YPos; }
         }
@@ -560,7 +563,7 @@
        $Position   = imageftbbox($this->FontSize,90,$this->FontName,$DataDescription["Axis"]["X"]);
        $TextWidth  = abs($Position[2])+abs($Position[0]);
        $TextLeft   = (($this->GArea_X2 - $this->GArea_X1) / 2) + $this->GArea_X1 + ($TextWidth/2);
-       imagettftext($this->Picture,$this->FontSize,0,$TextLeft,$YMax+$this->FontSize+5,$C_TextColor,$this->FontName,$DataDescription["Axis"]["X"]);
+       imagettftext($this->Picture,$this->FontSize,0,(int)round($TextLeft),(int)round($YMax+$this->FontSize+5),$C_TextColor,$this->FontName,$DataDescription["Axis"]["X"]);
       }
     }
 
@@ -591,14 +594,15 @@
           }
         }
 
-       if ( $this->VMax > preg_replace('/\.[0-9]+/','',$this->VMax) )
-        $this->VMax = preg_replace('/\.[0-9]+/','',$this->VMax)+1;
+       $VMaxInt = (int)preg_replace('/\.[0-9]+/','',(string)$this->VMax);
+       if ( $this->VMax > $VMaxInt )
+        $this->VMax = $VMaxInt+1;
 
        $DataRange = $this->VMax - $this->VMin;
        if ( $DataRange == 0 ) { $DataRange = .1; }
 
        /* Compute automatic scaling */
-       $ScaleOk = FALSE; $Factor = 1;
+       $ScaleOk = FALSE; $Factor = 1; $Scale = 1;
        $MinDivHeight = 25; $MaxDivs = ($this->GArea_Y2 - $this->GArea_Y1) / $MinDivHeight;
 
        if ( $this->VMin == 0 && $this->VMax == 0 )
@@ -675,7 +679,7 @@
 
        $Position  = imageftbbox($this->FontSize,0,$this->FontName,$Value);
        $TextWidth = $Position[2]-$Position[0];
-       imagettftext($this->Picture,$this->FontSize,0,$this->GArea_X1-10-$TextWidth,$YPos+($this->FontSize/2),$C_TextColor,$this->FontName,$Value);
+       imagettftext($this->Picture,$this->FontSize,0,(int)round($this->GArea_X1-10-$TextWidth),(int)round($YPos+($this->FontSize/2)),$C_TextColor,$this->FontName,(string)$Value);
 
        if ( $XMin > $this->GArea_X1-10-$TextWidth || $XMin == NULL ) { $XMin = $this->GArea_X1-10-$TextWidth; }
 
@@ -698,14 +702,15 @@
           }
         }
 
-       if ( $this->VXMax > preg_replace('/\.[0-9]+/','',$this->VXMax) )
-        $this->VXMax = preg_replace('/\.[0-9]+/','',$this->VXMax)+1;
+       $VXMaxInt = (int)preg_replace('/\.[0-9]+/','',(string)$this->VXMax);
+       if ( $this->VXMax > $VXMaxInt )
+        $this->VXMax = $VXMaxInt+1;
 
        $DataRange = $this->VMax - $this->VMin;
        if ( $DataRange == 0 ) { $DataRange = .1; }
 
        /* Compute automatic scaling */
-       $ScaleOk = FALSE; $Factor = 1;
+       $ScaleOk = FALSE; $Factor = 1; $Scale = 1;
        $MinDivWidth = 25; $MaxDivs = ($this->GArea_X2 - $this->GArea_X1) / $MinDivWidth;
 
        if ( $this->VXMin == 0 && $this->VXMax == 0 )
@@ -789,15 +794,15 @@
        if ( $Angle == 0 )
         {
          $YPos = $this->GArea_Y2+18;
-         imagettftext($this->Picture,$this->FontSize,$Angle,floor($XPos)-floor($TextWidth/2),$YPos,$C_TextColor,$this->FontName,$Value);
+         imagettftext($this->Picture,$this->FontSize,$Angle,(int)(floor($XPos)-floor($TextWidth/2)),(int)round($YPos),$C_TextColor,$this->FontName,(string)$Value);
         }
        else
         {
          $YPos = $this->GArea_Y2+10+$TextHeight;
          if ( $Angle <= 90 )
-          imagettftext($this->Picture,$this->FontSize,$Angle,floor($XPos)-$TextWidth+5,$YPos,$C_TextColor,$this->FontName,$Value);
+          imagettftext($this->Picture,$this->FontSize,$Angle,(int)round(floor($XPos)-$TextWidth+5),(int)round($YPos),$C_TextColor,$this->FontName,(string)$Value);
          else
-          imagettftext($this->Picture,$this->FontSize,$Angle,floor($XPos)+$TextWidth+5,$YPos,$C_TextColor,$this->FontName,$Value);
+          imagettftext($this->Picture,$this->FontSize,$Angle,(int)round(floor($XPos)+$TextWidth+5),(int)round($YPos),$C_TextColor,$this->FontName,(string)$Value);
          }
 
        if ( $YMax < $YPos || $YMax == NULL ) { $YMax = $YPos; }
@@ -811,7 +816,7 @@
        $Position   = imageftbbox($this->FontSize,90,$this->FontName,$DataDescription["Axis"]["Y"]);
        $TextHeight = abs($Position[1])+abs($Position[3]);
        $TextTop    = (($this->GArea_Y2 - $this->GArea_Y1) / 2) + $this->GArea_Y1 + ($TextHeight/2);
-       imagettftext($this->Picture,$this->FontSize,90,$XMin-$this->FontSize,$TextTop,$C_TextColor,$this->FontName,$DataDescription["Axis"]["Y"]);
+       imagettftext($this->Picture,$this->FontSize,90,(int)round($XMin-$this->FontSize),(int)round($TextTop),$C_TextColor,$this->FontName,$DataDescription["Axis"]["Y"]);
       }
 
      /* Write the X Axis caption if set */ 
@@ -820,7 +825,7 @@
        $Position   = imageftbbox($this->FontSize,90,$this->FontName,$DataDescription["Axis"]["X"]);
        $TextWidth  = abs($Position[2])+abs($Position[0]);
        $TextLeft   = (($this->GArea_X2 - $this->GArea_X1) / 2) + $this->GArea_X1 + ($TextWidth/2);
-       imagettftext($this->Picture,$this->FontSize,0,$TextLeft,$YMax+$this->FontSize+5,$C_TextColor,$this->FontName,$DataDescription["Axis"]["X"]);
+       imagettftext($this->Picture,$this->FontSize,0,(int)round($TextLeft),(int)round($YMax+$this->FontSize+5),$C_TextColor,$this->FontName,$DataDescription["Axis"]["X"]);
       }
     }
 
@@ -851,11 +856,11 @@
 
          if ( $i % 2 == 0 )
           {
-           imagefilledrectangle($this->Layers[0],1,$YPos,$LayerWidth-1,$LastY,$C_Rectangle);
+           imagefilledrectangle($this->Layers[0],1,(int)round($YPos),(int)round($LayerWidth-1),(int)round($LastY),$C_Rectangle);
           }
         }
-       imagecopymerge($this->Picture,$this->Layers[0],$this->GArea_X1,$this->GArea_Y1,0,0,$LayerWidth,$LayerHeight,$Alpha);
-       imagedestroy($this->Layers[0]);
+       imagecopymerge($this->Picture,$this->Layers[0],(int)round($this->GArea_X1),(int)round($this->GArea_Y1),0,0,(int)round($LayerWidth),(int)round($LayerHeight),(int)round($Alpha));
+       $this->Layers[0] = null;
       }
 
      /* Horizontal lines */
@@ -889,7 +894,7 @@
       return(-1);
 
      /* <-10->[8]<-4->Text<-10-> */
-     $MaxWidth = 0; $MaxHeight = 8;
+     $MaxWidth = 0; $MaxHeight = 8; $TextWidth = 0; $TextHeight = 0;
      foreach($DataDescription["Description"] as $Key => $Value)
       {
        $Position   = imageftbbox($this->FontSize,0,$this->FontName,$Value);
@@ -941,7 +946,7 @@
      foreach($DataDescription["Description"] as $Key => $Value)
       {
        $this->drawFilledRoundedRectangle($XPos+10,$YPos+$YOffset-4,$XPos+14,$YPos+$YOffset-4,2,$this->Palette[$ID]["R"],$this->Palette[$ID]["G"],$this->Palette[$ID]["B"]);
-       imagettftext($this->Picture,$this->FontSize,0,$XPos+22,$YPos+$YOffset,$C_TextColor,$this->FontName,$Value);
+       imagettftext($this->Picture,$this->FontSize,0,(int)round($XPos+22),(int)round($YPos+$YOffset),$C_TextColor,$this->FontName,(string)$Value);
 
        $Position   = imageftbbox($this->FontSize,0,$this->FontName,$Value);
        $TextHeight = $Position[1]-$Position[7];
@@ -962,7 +967,7 @@
      $C_TextColor =$this->AllocateColor($this->Picture,$Rt,$Gt,$Bt);
 
      /* <-10->[8]<-4->Text<-10-> */
-     $MaxWidth = 0; $MaxHeight = 8;
+     $MaxWidth = 0; $MaxHeight = 8; $TextWidth = 0; $TextHeight = 0;
      foreach($DataDescription["Description"] as $Key => $Value)
       {
        $Position   = imageftbbox($this->FontSize,0,$this->FontName,$Value);
@@ -989,7 +994,7 @@
      foreach($DataDescription["Description"] as $Key => $Value)
       {
        $this->drawFilledRoundedRectangle($XPos+10+$XOffset,$YPos-4+$YOffset,$XPos+14+$XOffset,$YPos-4+$YOffset,2,$this->Palette[$ID]["R"],$this->Palette[$ID]["G"],$this->Palette[$ID]["B"]);
-       imagettftext($this->Picture,$this->FontSize,0,$XPos+22+$XOffset,$YPos+$YOffset,$C_TextColor,$this->FontName,$Value);
+       imagettftext($this->Picture,$this->FontSize,0,(int)round($XPos+22+$XOffset),(int)round($YPos+$YOffset),$C_TextColor,$this->FontName,(string)$Value);
 
        $Position   = imageftbbox($this->FontSize,0,$this->FontName,$Value);
        $TextHeight = $Position[1]-$Position[7];
@@ -1037,7 +1042,7 @@
        $TextHeight = $Position[1]-$Position[7];
        $this->drawFilledRectangle($XPos+10,$YPos+$YOffset-6,$XPos+14,$YPos+$YOffset-2,$this->Palette[$ID]["R"],$this->Palette[$ID]["G"],$this->Palette[$ID]["B"]);
 
-       imagettftext($this->Picture,$this->FontSize,0,$XPos+22,$YPos+$YOffset,$C_TextColor,$this->FontName,$Value2);
+       imagettftext($this->Picture,$this->FontSize,0,(int)round($XPos+22),(int)round($YPos+$YOffset),$C_TextColor,$this->FontName,(string)$Value2);
        $YOffset = $YOffset + $TextHeight + 4;
        $ID++;
       }
@@ -1065,10 +1070,10 @@
      if ( $Shadow )
       {
        $C_ShadowColor = $this->AllocateColor($this->Picture,$this->ShadowRColor,$this->ShadowGColor,$this->ShadowBColor);
-       imagettftext($this->Picture,$this->FontSize,0,$XPos+$this->ShadowXDistance,$YPos+$this->ShadowYDistance,$C_ShadowColor,$this->FontName,$Value);     
+       imagettftext($this->Picture,$this->FontSize,0,(int)round($XPos+$this->ShadowXDistance),(int)round($YPos+$this->ShadowYDistance),$C_ShadowColor,$this->FontName,(string)$Value);     
       }
 
-     imagettftext($this->Picture,$this->FontSize,0,$XPos,$YPos,$C_TextColor,$this->FontName,$Value);     
+     imagettftext($this->Picture,$this->FontSize,0,(int)round($XPos),(int)round($YPos),$C_TextColor,$this->FontName,(string)$Value);
     }
 
    /* Draw a text box with text align & alpha properties */
@@ -1083,6 +1088,7 @@
      if ( $BgR != -1 && $BgG != -1 && $BgB != -1 )
       $this->drawFilledRectangle($X1,$Y1,$X2,$Y2,$BgR,$BgG,$BgB,FALSE,$Alpha);
 
+     $X = $X1+1; $Y = $Y1+$this->FontSize+1;
      if ( $Align == ALIGN_TOP_LEFT )      { $X = $X1+1; $Y = $Y1+$this->FontSize+1; }
      if ( $Align == ALIGN_TOP_CENTER )    { $X = $X1+($AreaWidth/2)-($TextWidth/2); $Y = $Y1+$this->FontSize+1; }
      if ( $Align == ALIGN_TOP_RIGHT )     { $X = $X2-$TextWidth-1; $Y = $Y1+$this->FontSize+1; }
@@ -1096,9 +1102,9 @@
      $C_TextColor   =$this->AllocateColor($this->Picture,$R,$G,$B);
      $C_ShadowColor =$this->AllocateColor($this->Picture,0,0,0);
      if ( $Shadow )
-      imagettftext($this->Picture,$this->FontSize,$Angle,$X+1,$Y+1,$C_ShadowColor,$this->FontName,$Text);     
+      imagettftext($this->Picture,$this->FontSize,$Angle,(int)round($X+1),(int)round($Y+1),$C_ShadowColor,$this->FontName,(string)$Text);     
 
-     imagettftext($this->Picture,$this->FontSize,$Angle,$X,$Y,$C_TextColor,$this->FontName,$Text);     
+     imagettftext($this->Picture,$this->FontSize,$Angle,(int)round($X),(int)round($Y),$C_TextColor,$this->FontName,(string)$Text);
     }
 
    /* Compute and draw the scale */
@@ -1125,9 +1131,9 @@
         { $Label = $Value; } else { $Label = $FreeText; }
 
        if ( $ShowOnRight )
-        imagettftext($this->Picture,$this->FontSize,0,$this->GArea_X2+2,$Y+($this->FontSize/2),$C_TextColor,$this->FontName,$Label);
+        imagettftext($this->Picture,$this->FontSize,0,(int)round($this->GArea_X2+2),(int)round($Y+($this->FontSize/2)),$C_TextColor,$this->FontName,(string)$Label);
        else
-        imagettftext($this->Picture,$this->FontSize,0,$this->GArea_X1+2,$Y-($this->FontSize/2),$C_TextColor,$this->FontName,$Label);
+        imagettftext($this->Picture,$this->FontSize,0,(int)round($this->GArea_X1+2),(int)round($Y-($this->FontSize/2)),$C_TextColor,$this->FontName,(string)$Label);
       }
     }
 
@@ -1142,16 +1148,19 @@
      $C_Shadow     =$this->AllocateColor($this->Picture,$R-$ShadowFactor,$G-$ShadowFactor,$B-$ShadowFactor);
      $C_TextColor  =$this->AllocateColor($this->Picture,0,0,0);
 
-     $Cp = 0; $Found = FALSE;
-     foreach ( $Data as $Key => $Value )
-      {
-       if ( $Data[$Key][$DataDescription["Position"]] == $ValueName )
-        { $NumericalValue = $Data[$Key][$SerieName]; $Found = TRUE; }
-       if ( !$Found )
-        $Cp++;
-      }
+     $Cp = 0; $Found = FALSE; $NumericalValue = 0;
+      foreach ( $Data as $Key => $Value )
+       {
+        if ( $Data[$Key][$DataDescription["Position"]] == $ValueName )
+         { $NumericalValue = $Data[$Key][$SerieName]; $Found = TRUE; }
+        if ( !$Found )
+         $Cp++;
+       }
 
-     $XPos = $this->GArea_X1 + $this->GAreaXOffset + ( $this->DivisionWidth * $Cp ) + 2;
+      if ( !$Found )
+       return(-1);
+
+      $XPos = $this->GArea_X1 + $this->GAreaXOffset + ( $this->DivisionWidth * $Cp ) + 2;
      $YPos = $this->GArea_Y2 - ($NumericalValue - $this->VMin) * $this->DivisionRatio;
 
      $Position   = imageftbbox($this->FontSize,0,$this->FontName,$Caption);
@@ -1161,19 +1170,19 @@
 
      // Shadow
      $Poly = array($XPos+1,$YPos+1,$XPos + 9,$YPos - $TextOffset,$XPos + 8,$YPos + $TextOffset + 2);
-     imagefilledpolygon($this->Picture,$Poly,3,$C_Shadow);
+     imagefilledpolygon($this->Picture,$Poly,$C_Shadow);
      $this->drawLine($XPos,$YPos+1,$XPos + 9,$YPos - $TextOffset - .2,$R-$ShadowFactor,$G-$ShadowFactor,$B-$ShadowFactor);
      $this->drawLine($XPos,$YPos+1,$XPos + 9,$YPos + $TextOffset + 2.2,$R-$ShadowFactor,$G-$ShadowFactor,$B-$ShadowFactor);
      $this->drawFilledRectangle($XPos + 9,$YPos - $TextOffset-.2,$XPos + 13 + $TextWidth,$YPos + $TextOffset + 2.2,$R-$ShadowFactor,$G-$ShadowFactor,$B-$ShadowFactor);
 
      // Label background
      $Poly = array($XPos,$YPos,$XPos + 8,$YPos - $TextOffset - 1,$XPos + 8,$YPos + $TextOffset + 1);
-     imagefilledpolygon($this->Picture,$Poly,3,$C_Label);
+     imagefilledpolygon($this->Picture,$Poly,$C_Label);
      $this->drawLine($XPos-1,$YPos,$XPos + 8,$YPos - $TextOffset - 1.2,$R,$G,$B);
      $this->drawLine($XPos-1,$YPos,$XPos + 8,$YPos + $TextOffset + 1.2,$R,$G,$B);
      $this->drawFilledRectangle($XPos + 8,$YPos - $TextOffset - 1.2,$XPos + 12 + $TextWidth,$YPos + $TextOffset + 1.2,$R,$G,$B);
 
-     imagettftext($this->Picture,$this->FontSize,0,$XPos + 10,$YPos + $TextOffset,$C_TextColor,$this->FontName,$Caption);
+     imagettftext($this->Picture,$this->FontSize,0,(int)round($XPos + 10),(int)round($YPos + $TextOffset),$C_TextColor,$this->FontName,(string)$Caption);
     }
 
    /* This function draw a plot graph */
@@ -1188,7 +1197,8 @@
 
      foreach ( $DataDescription["Values"] as $Key2 => $ColName )
       {
-       $ID = 0;
+       $ID = 0; $ColorID = 0;
+
        foreach ( $DataDescription["Description"] as $keyI => $ValueI )
         { if ( $keyI == $ColName ) { $ColorID = $ID; }; $ID++; }
 
@@ -1196,10 +1206,12 @@
        $G = $this->Palette[$ColorID]["G"];
        $B = $this->Palette[$ColorID]["B"];
        $R2 = $Ro; $G2 = $Go; $B2 = $Bo;
+       $Symbol = null; $ImageWidth = 0; $ImageHeight = 0;
 
        if ( isset($DataDescription["Symbol"][$ColName]) )
         {
-         $Is_Alpha = ((ord ( file_get_contents ($DataDescription["Symbol"][$ColName], false, null, 25, 1)) & 6) & 4) == 4;
+         $SymbolHeader = @file_get_contents($DataDescription["Symbol"][$ColName], false, null, 25, 1);
+         $Is_Alpha     = (is_string($SymbolHeader) && strlen($SymbolHeader) === 1) ? (((ord($SymbolHeader) & 6) & 4) == 4) : FALSE;
 
          $Infos       = getimagesize($DataDescription["Symbol"][$ColName]);
          $ImageWidth  = $Infos[0];
@@ -1255,7 +1267,7 @@
             }
            else
             {
-             imagecopymerge($this->Picture,$Symbol,$XPos+1-$ImageWidth/2,$YPos+1-$ImageHeight/2,0,0,$ImageWidth,$ImageHeight,100);
+             imagecopymerge($this->Picture,$Symbol,(int)round($XPos+1-$ImageWidth/2),(int)round($YPos+1-$ImageHeight/2),0,0,(int)$ImageWidth,(int)$ImageHeight,100);
             }
           }
 
@@ -1347,7 +1359,7 @@
 	    $Points[] = $XPos; $Points[] = $YPos2;
 	    $Points[] = $XPos; $Points[] = $YPos1;
 
-	    imagefilledpolygon($this->Layers[0],$Points,4,$C_Graph);
+	    imagefilledpolygon($this->Layers[0],$Points,$C_Graph);
 	}
 
        $LastYPos1 = $YPos1;
@@ -1358,7 +1370,7 @@
       }
 
 	imagecopymerge($this->Picture,$this->Layers[0],$this->GArea_X1,$this->GArea_Y1,0,0,$LayerWidth,$LayerHeight,$Alpha);
-     imagedestroy($this->Layers[0]);
+      $this->Layers[0] = null;
     }
 
 
@@ -1373,7 +1385,7 @@
 
      foreach($Series as $Key => $Serie)
       {
-       $ID = 0;
+       $ID = 0; $ColorID = 0;
        foreach ( $DataDescription["Description"] as $keyI => $ValueI )
         { if ( $keyI == $Serie ) { $ColorID = $ID; }; $ID++; }
 
@@ -1391,7 +1403,7 @@
            $Height = $Positions[3] - $Positions[7]; $YOffset = $YPos - 4;
 
            $C_TextColor =$this->AllocateColor($this->Picture,$this->Palette[$ColorID]["R"],$this->Palette[$ColorID]["G"],$this->Palette[$ColorID]["B"]);
-           imagettftext($this->Picture,$this->FontSize,0,$XOffset,$YOffset,$C_TextColor,$this->FontName,$Value);
+           imagettftext($this->Picture,$this->FontSize,0,(int)round($XOffset),(int)round($YOffset),$C_TextColor,$this->FontName,(string)$Value);
           }
          $XPos = $XPos + $this->DivisionWidth;
         }
@@ -1409,14 +1421,14 @@
      $GraphID = 0;
      foreach ( $DataDescription["Values"] as $Key2 => $ColName )
       {
-       $ID = 0;
+       $ID = 0; $ColorID = 0;
        foreach ( $DataDescription["Description"] as $keyI => $ValueI )
         { if ( $keyI == $ColName ) { $ColorID = $ID; }; $ID++; }
 
        if ( $SerieName == "" || $SerieName == $ColName )
         {
          $XPos  = $this->GArea_X1 + $this->GAreaXOffset;
-         $XLast = -1;
+         $XLast = -1; $YLast = -1;
          foreach ( $Data as $Key => $Values )
           {
            if ( isset($Data[$Key][$ColName]))
@@ -1483,12 +1495,12 @@
          $XIn = array(); $Yin = array(); $Yt = array(); $U = array();
          $XIn[0] = 0; $YIn[0] = 0;
 
-         $ID = 0;
+         $ID = 0; $ColorID = 0;
          foreach ( $DataDescription["Description"] as $keyI => $ValueI )
           { if ( $keyI == $ColName ) { $ColorID = $ID; }; $ID++; }
 
          $Index = 1;
-         $XLast = -1; $Missing = array();
+         $XLast = -1; $YLast = -1; $Missing = array();
          foreach ( $Data as $Key => $Values )
           {
            if ( isset($Data[$Key][$ColName]) )
@@ -1544,7 +1556,7 @@
 
            $YPos = $this->GArea_Y2 - (($Value-$this->VMin) * $this->DivisionRatio);
 
-           if ( $XLast != -1 && !isset($Missing[floor($X)]) && !isset($Missing[floor($X+1)]) )
+           if ( $XLast != -1 && !isset($Missing[(int)floor($X)]) && !isset($Missing[(int)floor($X+1)]) )
             $this->drawLine($XLast,$YLast,$XPos,$YPos,$this->Palette[$ColorID]["R"],$this->Palette[$ColorID]["G"],$this->Palette[$ColorID]["B"],TRUE);
 
            $XLast = $XPos;
@@ -1583,7 +1595,7 @@
 	   $XIn = array(); $Yin = array(); $Yt = array(); $U = array();
 	   $XIn[0] = 0; $YIn[0] = 0;
 
-	   $ID = 0;
+	   $ID = 0; $ColorID = 0;
 	   foreach ( $DataDescription["Description"] as $keyI => $ValueI )
 	    { if ( $keyI == $ColName ) { $ColorID = $ID; }; $ID++; }
 
@@ -1627,7 +1639,7 @@
 	    imagefilledrectangle($this->Layers[0],0,0,$LayerWidth,$LayerHeight,$C_White);
 	    imagecolortransparent($this->Layers[0],$C_White);
 
-	    $YLast = NULL;
+	    $YLast = NULL; $klo = 1; $khi = 1;
 	    $XPos  = $this->GAreaXOffset; $PointsCount = 2;
 	    for ($X=1;$X<=$Index;$X=$X+$Accuracy)
 	    {
@@ -1651,7 +1663,7 @@
 
 	     $YPos = $LayerHeight - (($Value-$this->VMin) * $this->DivisionRatio);
 
-		if ( $YLast != NULL && $AroundZero && !isset($Missing[floor($X)]) && !isset($Missing[floor($X+1)]))
+		if ( $YLast != NULL && $AroundZero && !isset($Missing[(int)floor($X)]) && !isset($Missing[(int)floor($X+1)]))
 		{
 		    $aPoints   = array();
 		    $aPoints[] = $XLast;
@@ -1664,10 +1676,10 @@
 		    $aPoints[] = $YZero;
 
 		    $C_Graph =$this->AllocateColor($this->Layers[0],$this->Palette[$ColorID]["R"],$this->Palette[$ColorID]["G"],$this->Palette[$ColorID]["B"]);
-		    imagefilledpolygon($this->Layers[0],$aPoints,4,$C_Graph);
+		    imagefilledpolygon($this->Layers[0],$aPoints,$C_Graph);
 		}
 
-	     if ( !isset($Missing[floor($X)]) || $YLast == NULL )
+	     if ( !isset($Missing[(int)floor($X)]) || $YLast == NULL )
 	      {
 	       $PointsCount++;
 	       $Points[] = $XPos;
@@ -1701,7 +1713,7 @@
 	       $aPoints[] = $YZero;
 
 	       $C_Graph =$this->AllocateColor($this->Layers[0],$this->Palette[$ColorID]["R"],$this->Palette[$ColorID]["G"],$this->Palette[$ColorID]["B"]);
-	       imagefilledpolygon($this->Layers[0],$aPoints,4,$C_Graph);
+	       imagefilledpolygon($this->Layers[0],$aPoints,$C_Graph);
 	      }
 
 	     if ( $YIn[$klo] != "" && $YIn[$khi] != "" || $YLast == NULL )
@@ -1718,11 +1730,11 @@
 	   if ( !$AroundZero )
 	    {
 	     $C_Graph =$this->AllocateColor($this->Layers[0],$this->Palette[$ColorID]["R"],$this->Palette[$ColorID]["G"],$this->Palette[$ColorID]["B"]);
-	     imagefilledpolygon($this->Layers[0],$Points,$PointsCount,$C_Graph);
+	     imagefilledpolygon($this->Layers[0],$Points,$C_Graph);
 	    }
 
 	   imagecopymerge($this->Picture,$this->Layers[0],$this->GArea_X1,$this->GArea_Y1,0,0,$LayerWidth,$LayerHeight,$Alpha);
-	   imagedestroy($this->Layers[0]);
+	   $this->Layers[0] = null;
 
 	   $this->drawCubicCurve($Data,$DataDescription,$Accuracy,$ColName);
 
@@ -1745,7 +1757,7 @@
      $GraphID = 0;
      foreach ( $DataDescription["Values"] as $Key2 => $ColName )
       {
-       $ID = 0;
+       $ID = 0; $ColorID = 0;
        foreach ( $DataDescription["Description"] as $keyI => $ValueI )
         { if ( $keyI == $ColName ) { $ColorID = $ID; }; $ID++; }
 
@@ -1801,7 +1813,7 @@
              $Points[] = $YZero;
 
              $C_Graph = $this->AllocateColor($this->Layers[0],$this->Palette[$ColorID]["R"],$this->Palette[$ColorID]["G"],$this->Palette[$ColorID]["B"]);
-             imagefilledpolygon($this->Layers[0],$Points,4,$C_Graph);
+             imagefilledpolygon($this->Layers[0],$Points,$C_Graph);
             }
            $YLast = $YPos;
           }
@@ -1815,11 +1827,11 @@
        if ( $AroundZero == FALSE )
         {
          $C_Graph = $this->AllocateColor($this->Layers[0],$this->Palette[$ColorID]["R"],$this->Palette[$ColorID]["G"],$this->Palette[$ColorID]["B"]);
-         imagefilledpolygon($this->Layers[0],$aPoints,$PointsCount,$C_Graph);
+         imagefilledpolygon($this->Layers[0],$aPoints,$C_Graph);
         }
 
        imagecopymerge($this->Picture,$this->Layers[0],$this->GArea_X1,$this->GArea_Y1,0,0,$LayerWidth,$LayerHeight,$Alpha);
-       imagedestroy($this->Layers[0]);
+       $this->Layers[0] = null;
        $GraphID++;
        $this->drawLineGraph($Data,$DataDescription,$ColName);
       }
@@ -1838,7 +1850,7 @@
      $GraphID = 0;
      foreach ( $DataDescription["Values"] as $Key2 => $ColName )
       {
-       $ID = 0;
+       $ID = 0; $ColorID = 0;
        foreach ( $DataDescription["Description"] as $keyI => $ValueI )
         { if ( $keyI == $ColName ) { $ColorID = $ID; }; $ID++; }
 
@@ -1861,7 +1873,7 @@
             {
              $YPos  = $LayerHeight - (($Value-$this->VMin) * $this->DivisionRatio);
 
-             imagefilledrectangle($this->Layers[$GraphID],$XPos-$XWidth,$YPos,$XPos+$XWidth,$YZero,$C_Graph);
+             imagefilledrectangle($this->Layers[$GraphID],(int)round($XPos-$XWidth),(int)round($YPos),(int)round($XPos+$XWidth),(int)round($YZero),$C_Graph);
 
              $X1 = floor($XPos - $XWidth + $this->GArea_X1); $Y1 = floor($YPos+$this->GArea_Y1) + .2;
              $X2 = floor($XPos + $XWidth + $this->GArea_X1); $Y2 = $this->GArea_Y2 - ((0-$this->VMin) * $this->DivisionRatio);
@@ -1884,7 +1896,7 @@
      for ($i=0;$i<=($GraphID-1);$i++)
       {
        imagecopymerge($this->Picture,$this->Layers[$i],$this->GArea_X1,$this->GArea_Y1,0,0,$LayerWidth,$LayerHeight,$Alpha);
-       imagedestroy($this->Layers[$i]);
+       $this->Layers[$i] = null;
       }
     }
 
@@ -1906,7 +1918,7 @@
      $SerieID = 0;
      foreach ( $DataDescription["Values"] as $Key2 => $ColName )
       {
-       $ID = 0;
+       $ID = 0; $ColorID = 0;
        foreach ( $DataDescription["Description"] as $keyI => $ValueI )
         { if ( $keyI == $ColName ) { $ColorID = $ID; }; $ID++; }
 
@@ -1928,7 +1940,7 @@
               }
            
              if ( $Shadow && $Alpha == 100 )
-              $this->drawRectangle($XPos+1,$YZero,$XPos+$SeriesWidth-1,$YPos,25,25,25,TRUE,$Alpha);
+              $this->drawRectangle($XPos+1,$YZero,$XPos+$SeriesWidth-1,$YPos,25,25,25);
 
              $this->drawFilledRectangle($XPos+1,$YZero,$XPos+$SeriesWidth-1,$YPos,$this->Palette[$ColorID]["R"],$this->Palette[$ColorID]["G"],$this->Palette[$ColorID]["B"],TRUE,$Alpha);
             }
@@ -1959,7 +1971,7 @@
      $SerieID = 0; $LastValue = array();
      foreach ( $DataDescription["Values"] as $Key2 => $ColName )
       {
-       $ID = 0;
+       $ID = 0; $ColorID = 0;
        foreach ( $DataDescription["Description"] as $keyI => $ValueI )
         { if ( $keyI == $ColName ) { $ColorID = $ID; }; $ID++; }
 
@@ -2075,6 +2087,9 @@
         }
       }
 
+     if ( $Points == 0 || $MaxValue <= 0 )
+      return(-1);
+
      /* Draw the mosaic */
      if ( $Mosaic )
       {
@@ -2104,7 +2119,7 @@
              $Plots[] = $LastX1; $Plots[] = $LastY1;
 
              $C_Graph = $this->AllocateColor($this->Picture,250,250,250);
-             imagefilledpolygon($this->Picture,$Plots,(count($Plots)+1)/2,$C_Graph);
+             imagefilledpolygon($this->Picture,$Plots,$C_Graph);
             }
 
            $LastX1 = $X1; $LastY1= $Y1;
@@ -2161,12 +2176,13 @@
          if ( $Angle > 180 && $Angle <= 270 )
           { $XOffset = -$Width; }
 
-         imagettftext($this->Picture,$this->FontSize,0,$X+$XOffset,$Y+$YOffset,$C_TextColor,$this->FontName,$Label);
+         imagettftext($this->Picture,$this->FontSize,0,(int)round($X+$XOffset),(int)round($Y+$YOffset),$C_TextColor,$this->FontName,(string)$Label);
         }
       }
 
      /* Write the values */
-     for ( $t=1; $t<=$MaxValue; $t++)
+      $X = 0; $Y = 0;
+      for ( $t=1; $t<=$MaxValue; $t++)
       {
        $TRadius = ( $Radius / $MaxValue ) * $t;
 
@@ -2179,13 +2195,13 @@
        $XPos = floor(($X2-$X1)/2) + $X1;
        $YPos = floor(($Y2-$Y1)/2) + $Y1;
 
-       $Positions = imagettfbbox($this->FontSize,0,$this->FontName,$t);
+       $Positions = imagettfbbox($this->FontSize,0,$this->FontName,(string)$t);
        $X = $XPos - ( $X+$Positions[2] - $X+$Positions[6] ) / 2;
        $Y = $YPos + $this->FontSize;
 
        $this->drawFilledRoundedRectangle($X+$Positions[6]-2,$Y+$Positions[7]-1,$X+$Positions[2]+4,$Y+$Positions[3]+1,2,240,240,240);
        $this->drawRoundedRectangle($X+$Positions[6]-2,$Y+$Positions[7]-1,$X+$Positions[2]+4,$Y+$Positions[3]+1,2,220,220,220);
-       imagettftext($this->Picture,$this->FontSize,0,$X,$Y,$C_TextColor,$this->FontName,$t);
+       imagettftext($this->Picture,$this->FontSize,0,(int)round($X),(int)round($Y),$C_TextColor,$this->FontName,(string)$t);
       }
     }
 
@@ -2214,10 +2230,13 @@
         }
       }
 
+     if ( $Points == 0 || $MaxValue <= 0 )
+      return(-1);
+
      $GraphID = 0;
      foreach ( $DataDescription["Values"] as $Key2 => $ColName )
       {
-       $ID = 0;
+       $ID = 0; $ColorID = 0;
        foreach ( $DataDescription["Description"] as $keyI => $ValueI )
         { if ( $keyI == $ColName ) { $ColorID = $ID; }; $ID++; }
 
@@ -2226,7 +2245,9 @@
        $YLast = -1;
        $FirstX = 0;
        $FirstY = 0;
-       
+       $XPos   = $XCenter;
+       $YPos   = $YCenter;
+
        foreach ( $Data as $Key => $Values )
         {
          if ( isset($Data[$Key][$ColName]))
@@ -2280,10 +2301,13 @@
         }
       }
 
+     if ( $Points == 0 || $MaxValue <= 0 )
+      return(-1);
+
      $GraphID = 0;
      foreach ( $DataDescription["Values"] as $Key2 => $ColName )
       {
-       $ID = 0;
+       $ID = 0; $ColorID = 0;
        foreach ( $DataDescription["Description"] as $keyI => $ValueI )
         { if ( $keyI == $ColName ) { $ColorID = $ID; }; $ID++; }
 
@@ -2321,10 +2345,10 @@
          imagecolortransparent($this->Layers[0],$C_White);
 
          $C_Graph = $this->AllocateColor($this->Layers[0],$this->Palette[$ColorID]["R"],$this->Palette[$ColorID]["G"],$this->Palette[$ColorID]["B"]);
-         imagefilledpolygon($this->Layers[0],$Plots,(count($Plots)+1)/2,$C_Graph);
+         imagefilledpolygon($this->Layers[0],$Plots,$C_Graph);
 
          imagecopymerge($this->Picture,$this->Layers[0],$this->GArea_X1,$this->GArea_Y1,0,0,$LayerWidth,$LayerHeight,$Alpha);
-         imagedestroy($this->Layers[0]);
+         $this->Layers[0] = null;
 
          for ($i=0;$i<=count($Plots)-4;$i=$i+2)
           $this->drawLine($Plots[$i]+$this->GArea_X1,$Plots[$i+1]+$this->GArea_Y1,$Plots[$i+2]+$this->GArea_X1,$Plots[$i+3]+$this->GArea_Y1,$this->Palette[$ColorID]["R"],$this->Palette[$ColorID]["G"],$this->Palette[$ColorID]["B"]);
@@ -2362,6 +2386,9 @@
      /* Validate serie */
      if ( $Series != 1 )
       RaiseFatal("Pie chart can only accept one serie of data.");
+
+     if ( $PieSum == 0 )
+      return(-1);
 
      $SpliceRatio         = 360 / $PieSum;
      $SplicePercent       = 100 / $PieSum;
@@ -2402,7 +2429,7 @@
           $TX = $TX - $TextWidth;
 
          $C_TextColor = $this->AllocateColor($this->Picture,70,70,70);
-         imagettftext($this->Picture,$this->FontSize,0,$TX,$TY,$C_TextColor,$this->FontName,$Caption);
+         imagettftext($this->Picture,$this->FontSize,0,(int)round($TX),(int)round($TY),$C_TextColor,$this->FontName,(string)$Caption);
         }
 
        /* Process pie slices */
@@ -2431,7 +2458,7 @@
      foreach ($PolyPlots as $Key => $Value)
       { 
        $C_GraphLo = $this->AllocateColor($this->Picture,$this->Palette[$Key]["R"],$this->Palette[$Key]["G"],$this->Palette[$Key]["B"]);
-       imagefilledpolygon($this->Picture,$PolyPlots[$Key],(count($PolyPlots[$Key])+1)/2,$C_GraphLo);
+       imagefilledpolygon($this->Picture,$PolyPlots[$Key],$C_GraphLo);
       }
 
      $this->drawCircle($XPos-.5,$YPos-.5,$Radius,$R,$G,$B);
@@ -2485,6 +2512,9 @@
        return(0);
       }
 
+     if ( $PieSum == 0 )
+      return(0);
+
      $SpliceRatio   = 360 / $PieSum;
      $SplicePercent = 100 / $PieSum;
 
@@ -2534,7 +2564,7 @@
           $TX = $TX - $TextWidth;
 
          $C_TextColor = $this->AllocateColor($this->Picture,70,70,70);
-         imagettftext($this->Picture,$this->FontSize,0,$TX,$TY,$C_TextColor,$this->FontName,$Caption);
+         imagettftext($this->Picture,$this->FontSize,0,(int)round($TX),(int)round($TY),$C_TextColor,$this->FontName,(string)$Caption);
         }
 
        /* Process pie slices */
@@ -2575,7 +2605,7 @@
        else
         $C_GraphLo = $this->AllocateColor($this->Picture,$this->ShadowRColor,$this->ShadowGColor,$this->ShadowBColor);
 
-       imagefilledpolygon($this->Picture,$PolyPlots[$Key],(count($PolyPlots[$Key])+1)/2,$C_GraphLo);
+       imagefilledpolygon($this->Picture,$PolyPlots[$Key],$C_GraphLo);
       }
      $this->ShadowActive = $ShadowStatus;
     }
@@ -2614,11 +2644,14 @@
      if ( $Series != 1 )
       RaiseFatal("Pie chart can only accept one serie of data.");
 
+     if ( $PieSum == 0 )
+      return(-1);
+
      $SpliceDistanceRatio = $SpliceDistance;
      $SkewHeight          = ($Radius * $Skew) / 100;
      $SpliceRatio         = (360 - $SpliceDistanceRatio * count($iValues) ) / $PieSum;
      $SplicePercent       = 100 / $PieSum;
-     $rSplicePercent      = 100 / $rPieSum;
+     $rSplicePercent      = ($rPieSum > 0) ? (100 / $rPieSum) : 0;
 
      /* Calculate all polygons */
      $Angle    = 0; $CDev = 5;
@@ -2663,7 +2696,7 @@
           $TX = $TX - $TextWidth;
 
          $C_TextColor = $this->AllocateColor($this->Picture,70,70,70);
-         imagettftext($this->Picture,$this->FontSize,0,$TX,$TY,$C_TextColor,$this->FontName,$Caption);
+         imagettftext($this->Picture,$this->FontSize,0,(int)round($TX),(int)round($TY),$C_TextColor,$this->FontName,(string)$Caption);
         }
 
        /* Process pie slices */
@@ -2691,7 +2724,7 @@
      foreach($iValues as $Key => $Value)
       {
        $C_GraphLo = $this->AllocateColor($this->Picture,$this->Palette[$Key]["R"],$this->Palette[$Key]["G"],$this->Palette[$Key]["B"],-20);
-       imagefilledpolygon($this->Picture,$BotPlots[$Key],(count($BotPlots[$Key])+1)/2,$C_GraphLo);
+       imagefilledpolygon($this->Picture,$BotPlots[$Key],$C_GraphLo);
 
        if ( $EnhanceColors ) { $En = -10; } else { $En = 0; }
  
@@ -2715,7 +2748,7 @@
            else
             $Plots[] = $Value2+$i;
           }
-         imagefilledpolygon($this->Picture,$Plots,(count($Plots)+1)/2,$C_GraphLo);
+         imagefilledpolygon($this->Picture,$Plots,$C_GraphLo);
 
          $Index       = count($Plots);
          if ($EnhanceColors ) {$ColorFactor = -20 + ($SpliceHeight - $i) * $ColorRatio; } else { $ColorFactor = 0; }
@@ -2730,7 +2763,7 @@
      for ($Key=count($iValues)-1;$Key>=0;$Key--)
       { 
        $C_GraphLo = $this->AllocateColor($this->Picture,$this->Palette[$Key]["R"],$this->Palette[$Key]["G"],$this->Palette[$Key]["B"]);
-       imagefilledpolygon($this->Picture,$TopPlots[$Key],(count($TopPlots[$Key])+1)/2,$C_GraphLo);
+       imagefilledpolygon($this->Picture,$TopPlots[$Key],$C_GraphLo);
 
        if ( $EnhanceColors ) { $En = 10; } else { $En = 0; }
        for ($j=0;$j<=count($aTopPlots[$Key])-4;$j=$j+2)
@@ -2757,7 +2790,8 @@
      if ( $B < 0 ) { $B = 0; } if ( $B > 255 ) { $B = 255; }
 
      if ( $Target == TARGET_GRAPHAREA )  { $X1 = $this->GArea_X1+1; $X2 = $this->GArea_X2-1; $Y1 = $this->GArea_Y1+1; $Y2 = $this->GArea_Y2; }
-     if ( $Target == TARGET_BACKGROUND ) { $X1 = 0; $X2 = $this->XSize; $Y1 = 0; $Y2 = $this->YSize; }
+       elseif ( $Target == TARGET_BACKGROUND ) { $X1 = 0; $X2 = $this->XSize; $Y1 = 0; $Y2 = $this->YSize; }
+       else { return(-1); }
 
      /* Positive gradient */
      if ( $Decay > 0 )
@@ -2768,10 +2802,10 @@
          $R-=1;$G-=1;$B-=1;
          $Yi1 = $Y1 + ( $i * $YStep );
          $Yi2 = ceil( $Yi1 + ( $i * $YStep ) + $YStep );
-         if ( $Yi2 >= $Yi2 ) { $Yi2 = $Y2-1; }
+         if ( $Yi2 >= $Y2 ) { $Yi2 = $Y2-1; }
 
          $C_Background = $this->AllocateColor($this->Picture,$R,$G,$B);
-         imagefilledrectangle($this->Picture,$X1,$Yi1,$X2,$Yi2,$C_Background);
+         imagefilledrectangle($this->Picture,(int)round($X1),(int)round($Yi1),(int)round($X2),(int)round($Yi2),$C_Background);
         }
       }
 
@@ -2784,11 +2818,11 @@
         {
          $R+=1;$G+=1;$B+=1;
          $C_Background = $this->AllocateColor($this->Picture,$R,$G,$B);
-         imagefilledrectangle($this->Picture,$X1,$Yi1,$X2,$Yi2,$C_Background);
+         imagefilledrectangle($this->Picture,(int)round($X1),(int)round($Yi1),(int)round($X2),(int)round($Yi2),$C_Background);
 
          $Yi1+= $YStep;
          $Yi2+= $YStep;
-         if ( $Yi2 >= $Yi2 ) { $Yi2 = $Y2-1; }
+         if ( $Yi2 >= $Y2 ) { $Yi2 = $Y2-1; }
         }
       }
     }
@@ -2838,12 +2872,12 @@
         }
 
        $C_Rectangle = $this->AllocateColor($this->Picture,$R,$G,$B);
-       imagefilledrectangle($this->Picture,round($X1),round($Y1),round($X2),round($Y2),$C_Rectangle);
+       imagefilledrectangle($this->Picture,(int)round($X1),(int)round($Y1),(int)round($X2),(int)round($Y2),$C_Rectangle);
       }
      else
       {
-       $LayerWidth  = abs($X2-$X1)+2;
-       $LayerHeight = abs($Y2-$Y1)+2;
+       $LayerWidth  = (int)round(abs($X2-$X1)+2);
+       $LayerHeight = (int)round(abs($Y2-$Y1)+2);
 
        $this->Layers[0] = imagecreatetruecolor($LayerWidth,$LayerHeight);
        $C_White         = $this->AllocateColor($this->Layers[0],255,255,255);
@@ -2851,10 +2885,10 @@
        imagecolortransparent($this->Layers[0],$C_White);
 
        $C_Rectangle = $this->AllocateColor($this->Layers[0],$R,$G,$B);
-       imagefilledrectangle($this->Layers[0],round(1),round(1),round($LayerWidth-1),round($LayerHeight-1),$C_Rectangle);
+       imagefilledrectangle($this->Layers[0],1,1,$LayerWidth-1,$LayerHeight-1,$C_Rectangle);
 
-       imagecopymerge($this->Picture,$this->Layers[0],round(min($X1,$X2)-1),round(min($Y1,$Y2)-1),0,0,$LayerWidth,$LayerHeight,$Alpha);
-       imagedestroy($this->Layers[0]);
+       imagecopymerge($this->Picture,$this->Layers[0],(int)round(min($X1,$X2)-1),(int)round(min($Y1,$Y2)-1),0,0,$LayerWidth,$LayerHeight,(int)round($Alpha));
+       $this->Layers[0] = null;
       }
 
      if ( $DrawBorder )
@@ -2928,10 +2962,10 @@
        $Xi4 = cos(($i+90)*3.1418/180) * $Radius + $X1 + $Radius;
        $Yi4 = sin(($i+90)*3.1418/180) * $Radius + $Y2 - $Radius;
 
-       imageline($this->Picture,$Xi1,$Yi1,$X1+$Radius,$Yi1,$C_Rectangle);
-       imageline($this->Picture,$X2-$Radius,$Yi2,$Xi2,$Yi2,$C_Rectangle);
-       imageline($this->Picture,$X2-$Radius,$Yi3,$Xi3,$Yi3,$C_Rectangle);
-       imageline($this->Picture,$Xi4,$Yi4,$X1+$Radius,$Yi4,$C_Rectangle);
+       imageline($this->Picture,(int)round($Xi1),(int)round($Yi1),(int)round($X1+$Radius),(int)round($Yi1),$C_Rectangle);
+       imageline($this->Picture,(int)round($X2-$Radius),(int)round($Yi2),(int)round($Xi2),(int)round($Yi2),$C_Rectangle);
+       imageline($this->Picture,(int)round($X2-$Radius),(int)round($Yi3),(int)round($Xi3),(int)round($Yi3),$C_Rectangle);
+       imageline($this->Picture,(int)round($Xi4),(int)round($Yi4),(int)round($X1+$Radius),(int)round($Yi4),$C_Rectangle);
 
        $this->drawAntialiasPixel($Xi1,$Yi1,$R,$G,$B);
        $this->drawAntialiasPixel($Xi2,$Yi2,$R,$G,$B);
@@ -2939,8 +2973,8 @@
        $this->drawAntialiasPixel($Xi4,$Yi4,$R,$G,$B);
       }
 
-     imagefilledrectangle($this->Picture,$X1,$Y1+$Radius,$X2,$Y2-$Radius,$C_Rectangle);
-     imagefilledrectangle($this->Picture,$X1+$Radius,$Y1,$X2-$Radius,$Y2,$C_Rectangle);
+     imagefilledrectangle($this->Picture,(int)round($X1),(int)round($Y1+$Radius),(int)round($X2),(int)round($Y2-$Radius),$C_Rectangle);
+     imagefilledrectangle($this->Picture,(int)round($X1+$Radius),(int)round($Y1),(int)round($X2-$Radius),(int)round($Y2),$C_Rectangle);
 
      $X1=$X1-.2;$Y1=$Y1-.2;
      $X2=$X2+.2;$Y2=$Y2+.2;
@@ -2991,7 +3025,7 @@
        $this->drawAntialiasPixel($X2-1,$Y2-1,$R,$G,$B);
 
        if ( ($Y1-1) > $Yc - max($Width,$Height) )
-        imageline($this->Picture,$X1,$Y1-1,$X2-1,$Y2-1,$C_Circle);
+        imageline($this->Picture,(int)round($X1),(int)round($Y1-1),(int)round($X2-1),(int)round($Y2-1),$C_Circle);
       }
     }
 
@@ -3043,7 +3077,9 @@
      if ( $G < 0 ) { $G = 0; } if ( $G > 255 ) { $G = 255; }
      if ( $B < 0 ) { $B = 0; } if ( $B > 255 ) { $B = 255; }
 
-     $Distance = sqrt(($X2-$X1)*($X2-$X1)+($Y2-$Y1)*($Y2-$Y1));  
+     $Distance = sqrt(($X2-$X1)*($X2-$X1)+($Y2-$Y1)*($Y2-$Y1));
+     if ( $Distance == 0 )
+      return(-1);
 
      $XStep = ($X2-$X1) / $Distance;
      $YStep = ($Y2-$Y1) / $Distance;
@@ -3095,21 +3131,27 @@
        $Infos  = getimagesize($FileName);
        $Width  = $Infos[0];
        $Height = $Infos[1];
+       $Raster = null;
        if ( $PicType == 1 ) { $Raster = imagecreatefrompng($FileName); }
        if ( $PicType == 2 ) { $Raster = imagecreatefromgif($FileName); }
        if ( $PicType == 3 ) { $Raster = imagecreatefromjpeg($FileName); }
 
-       imagecopymerge($this->Picture,$Raster,$X,$Y,0,0,$Width,$Height,$Alpha);
-       imagedestroy($Raster);
-      }
-    }
-
+       if ( $Raster )
+        {
+         imagecopymerge($this->Picture,$Raster,$X,$Y,0,0,$Width,$Height,$Alpha);
+         $Raster = null;
+        }
+     }
+   }
    /* Draw an alpha pixel */
    public function drawAlphaPixel($X,$Y,$Alpha,$R,$G,$B)
     {
      if ( $R < 0 ) { $R = 0; } if ( $R > 255 ) { $R = 255; }
      if ( $G < 0 ) { $G = 0; } if ( $G > 255 ) { $G = 255; }
      if ( $B < 0 ) { $B = 0; } if ( $B > 255 ) { $B = 255; }
+
+     $X = (int)round($X);
+     $Y = (int)round($Y);
 
      if ( $X < 0 || $Y < 0 || $X >= $this->XSize || $Y >= $this->YSize )
       return(-1);
@@ -3122,9 +3164,9 @@
      $iAlpha = (100 - $Alpha)/100;
      $Alpha  = $Alpha / 100;
 
-     $Ra   = floor($R*$Alpha+$R2*$iAlpha);
-     $Ga   = floor($G*$Alpha+$G2*$iAlpha);
-     $Ba   = floor($B*$Alpha+$B2*$iAlpha);
+     $Ra   = (int)floor($R*$Alpha+$R2*$iAlpha);
+     $Ga   = (int)floor($G*$Alpha+$G2*$iAlpha);
+     $Ba   = (int)floor($B*$Alpha+$B2*$iAlpha);
 
      $C_Aliased = $this->AllocateColor($this->Picture,$Ra,$Ga,$Ba);
      imagesetpixel($this->Picture,$X,$Y,$C_Aliased);
@@ -3154,7 +3196,7 @@
      imagefilledrectangle($Resampled,0,0,$Width,$Height,$C_Background);
 
      imagecopy($Resampled,$this->Picture,$Size,$Size,0,0,$this->XSize,$this->YSize);
-     imagedestroy($this->Picture);
+     $this->Picture = null;
 
      $this->XSize = $Width;
      $this->YSize = $Height;
@@ -3224,7 +3266,7 @@
        if ( $Alpha == 100 )
         {
          $C_Aliased = $this->AllocateColor($this->Picture,$R,$G,$B);
-         imagesetpixel($this->Picture,$X,$Y,$C_Aliased);
+         imagesetpixel($this->Picture,(int)$X,(int)$Y,$C_Aliased);
         }
        else
         $this->drawAlphaPixel($X,$Y,$Alpha,$R,$G,$B);
@@ -3293,12 +3335,16 @@
         }
       }
 
-     if ( max($DataSummary) == 0 )
-      $this->Errors[] = "[Warning] ".$FunctionName." - No data set.";
+     if ( empty($DataSummary) || max($DataSummary) == 0 )
+      {
+       $this->Errors[] = "[Warning] ".$FunctionName." - No data set.";
+       return;
+      }
 
+     $MaxDataCount = max($DataSummary);
      foreach($DataSummary as $key => $Value)
       {
-       if ($Value < max($DataSummary))
+       if ($Value < $MaxDataCount)
         {
          $this->Errors[] = "[Warning] ".$FunctionName." - Missing data in serie ".$key.".";
         }
@@ -3308,7 +3354,7 @@
    /* Print all error messages on the CLI or graphically */
    public function printErrors($Mode="CLI")
     {
-     if (count($this->Errors) == 0)
+     if (empty($this->Errors))
       return(0);
 
      if ( $Mode == "CLI" )
@@ -3333,7 +3379,7 @@
        $YPos        = $this->YSize - (18 + (count($this->Errors)-1) * ($this->ErrorFontSize + 4));
        foreach($this->Errors as $key => $Value)
         {
-         imagettftext($this->Picture,$this->ErrorFontSize,0,$this->XSize-($MaxWidth+15),$YPos,$C_TextColor,$this->ErrorFontName,$Value);
+         imagettftext($this->Picture,$this->ErrorFontSize,0,(int)round($this->XSize-($MaxWidth+15)),(int)round($YPos),$C_TextColor,$this->ErrorFontName,(string)$Value);
          $YPos = $YPos + ($this->ErrorFontSize + 4);
         }
       }
@@ -3362,7 +3408,7 @@
      /* Strip HTML query strings */
      $Values   = $this->tmpFolder.$MapName;
      /* PHP 8 fix: split -> explode */
-     $Value    = explode("\?",$Values);
+     $Value    = explode("?",$Values);
      $FileName = $Value[0];
 
      if ( file_exists($FileName) )
@@ -3466,7 +3512,7 @@
    /* Convert TS to a date format string */
    public function ToDate($Value)
     {
-     return(date($this->DateFormat,$Value));
+     return(date($this->DateFormat,(int)$Value));
     }
 
    /* Check if a number is a full integer (for scaling) */

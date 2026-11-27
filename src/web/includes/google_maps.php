@@ -113,13 +113,13 @@ function printMap($type = 'main')
                 attribution: 'Tiles &copy; <a href="https://www.esri.com" target="_blank" rel="noreferrer">Esri</a>'
             });
 
-            // 3. Physical (OpenTopoMap + OSM adatok)
+            // 3. Physical (OpenTopoMap + OSM data)
             var layerTerrain = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
                 maxZoom: 17,
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>, <a href="https://opentopomap.org" target="_blank" rel="noreferrer">OpenTopoMap</a>'
             });
 
-            // 4. Hybrid (Esri műhold + Határok és OpenStreetMap feliratok)
+            // 4. Hybrid (Esri satellite + Boundaries and OpenStreetMap labels)
             var layerHybrid = L.layerGroup([
                 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                     maxZoom: 19,

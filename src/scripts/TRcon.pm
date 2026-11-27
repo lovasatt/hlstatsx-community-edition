@@ -320,9 +320,25 @@ sub getPlayers
     my $address  = "";
     my $port     = 0;
 
-    # 1. Counter-Strike 2 (Source 2 Engine - Humans)
+    # 1. Counter-Strike 2 (Source 2 Engine - Bots)
+    # Format: 1      BOT    0    0     active      0 BotName (or # 1 ...)
+    if ($line =~ /^\s*#?\s*(\d+)\s+BOT\s+(\d+)\s+(\d+)\s+(\S+)\s+\d+\s+[\x22\x27]?(.*?)[\x22\x27]?$/)
+    {
+      $match    = 1;
+      $userid   = $1;
+      $time     = "00:00";
+      $ping     = int($2);
+      $loss     = int($3);
+      $state    = $4;
+      $address  = "127.0.0.1";
+      $port     = 0;
+      $name     = $5;
+      $name     =~ s/^[\x22\x27]+|[\x22\x27]+$//g;
+      $uniqueid = "BOT";
+    }
+    # 2. Counter-Strike 2 (Source 2 Engine - Humans)
     # Handles: 0unknown, 786432unknown, H:MM:SS time, 'Name' with single quotes
-    if ($line =~ /^#?\s*(\d+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.*?)\s*['"](.+?)['"]\s*$/i)
+    elsif ($line =~ /^#?\s*(\d+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.*?)\s*['"](.+?)['"]\s*$/i)
     {
       $match  = 1;
       $userid = $1;
@@ -338,22 +354,6 @@ sub getPlayers
         $port    = int($2 || 0);
       }
       $uniqueid = ($::g_mode eq "LAN") ? $address : "";
-    }
-    # 2. Counter-Strike 2 (Source 2 Engine - Bots)
-    # Format: 1      BOT    0    0     active      0 BotName (or # 1 ...)
-    elsif ($line =~ /^\s*#?\s*(\d+)\s+BOT\s+(\d+)\s+(\d+)\s+(\S+)\s+\d+\s+[\x22\x27]?(.*?)[\x22\x27]?$/)
-    {
-      $match    = 1;
-      $userid   = $1;
-      $time     = "00:00";
-      $ping     = int($2);
-      $loss     = int($3);
-      $state    = $4;
-      $address  = "127.0.0.1";
-      $port     = 0;
-      $name     = $5;
-      $name     =~ s/^[\x22\x27]+|[\x22\x27]+$//g;
-      $uniqueid = "BOT";
     }
     # 3. Source 1 Engine (TF2, CS:GO, CS:S, L4D, L4D2, DoD:S, etc.)
     # Formats: # 10 1 Player STEAM_1:0:12345 05:20 45 0 active 192.168.1.50:27005

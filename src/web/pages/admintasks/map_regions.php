@@ -196,7 +196,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 
                 $upper_code = strtoupper($code);
                 if (in_array($upper_code, $seen_codes, true)) {
-                    $validation_error = "Duplicate Region Code detected in form: '<b>" . htmlspecialchars($code) . "</b>'.";
+                    $validation_error = "Duplicate Region Code detected in form: '" . $code . "'.";
                     break;
                 }
                 $seen_codes[] = $upper_code;

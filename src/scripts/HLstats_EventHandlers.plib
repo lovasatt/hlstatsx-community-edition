@@ -887,22 +887,27 @@ sub doEvent_TeamSelection
     {
         $team =~ s/^\s+|\s+$//g;
 
-        my $game = $g_servers{$s_addr}->{game} // "";
-        if ($game =~ /^(cs2|csgo|css|cstrike|csp)$/i) {
-            if ($team =~ /^(TERRORIST|TERRORISTS|T|Terrorists|Terrorist)$/i) {
-                $team = "TERRORIST";
-            } elsif ($team =~ /^(CT|COUNTER-TERRORIST|COUNTERTERRORIST|Counter-Terrorists|Counter-Terrorist)$/i) {
-                $team = "CT";
-            } elsif ($team =~ /^(SPECTATOR|SPEC|Spectator|Spectators)$/i) {
-                $team = "Spectator";
-            } elsif ($team =~ /^(UNASSIGNED|Unassigned)$/i) {
-                $team = "Unassigned";
+        if ($team =~ /^(SPECTATOR|SPEC|Spectator|Spectators)$/i) {
+            $team = "Spectator";
+        } elsif ($team =~ /^(UNASSIGNED|Unassigned)$/i) {
+            $team = "Unassigned";
+        } elsif ($team =~ /^TV$/i) {
+            $team = "Spectator";
+        } else {
+            my $play_game = $g_servers{$s_addr}->{play_game};
+            if (defined($play_game) && ($play_game == CS2() || $play_game == CSGO() || $play_game == CSS() || $play_game == CSTRIKE())) {
+                if ($team =~ /^(TERRORIST|TERRORISTS|T|Terrorists|Terrorist)$/i) {
+                    $team = "TERRORIST";
+                } elsif ($team =~ /^(CT|COUNTER-TERRORIST|COUNTERTERRORIST|Counter-Terrorists|Counter-Terrorist)$/i) {
+                    $team = "CT";
+                }
             }
         }
 
         if (($g_servers{$s_addr}->{ignore_bots} == 1) && (($player->{is_bot} == 1) || ($player->{userid} < 0)))
         {
             $player->set("team", $team);
+            $player->updateDB();
             $desc = "(IGNORED) BOT: ";
         } else {
             my $old_team = $player->{team};
@@ -2958,6 +2963,7 @@ sub doEvent_Chat
 sub doEvent_ChangeMap
 {
     my ($type, $newmap) = @_;
+    my $prev_map = $g_servers{$s_addr}->get_map();
     
     if (defined($newmap) && $newmap ne "") {
 	$g_servers{$s_addr}->set("map", $newmap);
@@ -2984,29 +2990,31 @@ sub doEvent_ChangeMap
     }
     elsif ($type eq "started")
     {
-	$g_servers{$s_addr}->increment("map_changes");
-	$g_servers{$s_addr}->set("map_started", time());
-	$g_servers{$s_addr}->set("map_rounds", 0);
-	$g_servers{$s_addr}->set("map_ct_wins", 0);
-	$g_servers{$s_addr}->set("map_ts_wins", 0);
-	$g_servers{$s_addr}->set("map_ct_shots", 0);
-	$g_servers{$s_addr}->set("map_ct_hits", 0);
-	$g_servers{$s_addr}->set("map_ts_shots", 0);
-	$g_servers{$s_addr}->set("map_ts_hits", 0);
-	$g_servers{$s_addr}->updateDB();
-	while (my($pl, $player) = each(%g_players) )
+    my $current_map = $g_servers{$s_addr}->get_map();
+    if (defined($g_servers{$s_addr}->{map_started}) && ($ev_daemontime - $g_servers{$s_addr}->{map_started}) <= 3 && defined($newmap) && $newmap eq $prev_map) {
+        return "Started map \"" . $current_map . "\" (duplicate ignored)";
+    }
+    $g_servers{$s_addr}->increment("map_changes");
+    $g_servers{$s_addr}->set("map_started", $ev_daemontime);
+    $g_servers{$s_addr}->set("map_rounds", 0);
+    $g_servers{$s_addr}->set("map_ct_wins", 0);
+    $g_servers{$s_addr}->set("map_ts_wins", 0);
+    $g_servers{$s_addr}->set("map_ct_shots", 0);
+    $g_servers{$s_addr}->set("map_ct_hits", 0);
+    $g_servers{$s_addr}->set("map_ts_shots", 0);
+    $g_servers{$s_addr}->set("map_ts_hits", 0);
+    $g_servers{$s_addr}->updateDB();
+    while (my($pl, $player) = each(%g_players) )
         {
-            $player->set("team", "") unless is_source2($g_servers{$s_addr});
             $player->set("map_kills", "0");
             $player->set("map_deaths", "0");
             $player->set("map_headshots", "0");
             $player->set("map_shots", "0");
             $player->set("map_hits", "0");
-            $player->{trackable} = 0 unless is_source2($g_servers{$s_addr});
         }
-	$g_servers{$s_addr}->updatePlayerCount();
+    $g_servers{$s_addr}->updatePlayerCount();
 	
-	my $current_map = $g_servers{$s_addr}->get_map();
+	$current_map = $g_servers{$s_addr}->get_map();
 	&printNotice("Current map for server \"$s_addr\" is now \"" . $current_map . "\"");
 	
 	return "Started map \"" . ($newmap ne "" ? $newmap : $current_map) . "\"";

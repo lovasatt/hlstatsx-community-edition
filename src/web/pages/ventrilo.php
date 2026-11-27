@@ -53,7 +53,7 @@ if ($veId <= 0) {
     die();
 }
 
-$result = $db->query("SELECT addr, queryPort, UDPPort, name, password, descr FROM hlstats_Servers_VoiceComm WHERE serverId=$veId LIMIT 1");
+$result = $db->query("SELECT addr, queryPort, UDPPort, name, password, descr FROM hlstats_Servers_VoiceComm WHERE serverId=$veId AND serverType=1 LIMIT 1");
 $s = false;
 if ($result) {
     $s = $db->fetch_array($result);
@@ -132,7 +132,7 @@ $safe_name   = htmlspecialchars($display_server_name, ENT_QUOTES | ENT_SUBSTITUT
 $safe_descr  = htmlspecialchars((string)($s['descr'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 // 1-Click Launch URL for Ventrilo Client (Clean: does not leak password)
-$join_url = "ventrilo://" . urlencode($uip) . ":" . $port . "/servername=" . urlencode($display_server_name);
+$join_url = "ventrilo://" . urlencode($uip) . ":" . $port . "/servername=" . rawurlencode($display_server_name);
 
 // Fetch supported games from HLstatsX for automatic icon resolution
 $hlx_games = [];
@@ -386,15 +386,16 @@ $clients  = $stat->m_clientlist ?? [];
             $offset = ($current_page - 1) * $per_page;
             $paged_members = array_slice($clients, $offset, $per_page);
 
-            global $game;
+            global $game, $g_options;
             $url_game = urlencode((string)($game ?? ''));
             $game_param = ($url_game !== '') ? "&amp;game={$url_game}" : '';
+            $script_url_clean = htmlspecialchars((string)($g_options['scripturl'] ?? 'hlstats.php'), ENT_QUOTES, 'UTF-8');
 
-            $page_base_url = "hlstats.php?mode=ventrilo{$game_param}&amp;veId={$veId}&amp;per_page={$per_page}";
+            $page_base_url = "{$script_url_clean}?mode=ventrilo{$game_param}&amp;veId={$veId}&amp;per_page={$per_page}";
         ?>
             <?php if ($total_dir_members > 10): ?>
             <div style="margin-bottom: 10px; text-align: right; font-size: 11px;">
-                <form method="get" action="hlstats.php" style="display:inline; margin:0;">
+                <form method="get" action="<?php echo $script_url_clean; ?>" style="display:inline; margin:0;">
                     <input type="hidden" name="mode" value="ventrilo" />
                     <?php if (!empty($game)): ?>
                     <input type="hidden" name="game" value="<?php echo htmlspecialchars((string)$game, ENT_QUOTES, 'UTF-8'); ?>" />

@@ -117,7 +117,7 @@ global $scripttime, $siteurlneo;
 $scripttime = microtime(true);
 
 // Safer base URL construction honoring reverse proxy environment
-$script_name = preg_replace('/[^A-Za-z0-9.\-\/_~]/', '', (string)($_SERVER['PHP_SELF'] ?? ''));
+$script_name = (string)preg_replace('/[^A-Za-z0-9.\-\/_~]/', '', (string)($_SERVER['PHP_SELF'] ?? ''));
 $last_slash_pos = strrpos($script_name, '/');
 if ($last_slash_pos !== false) {
     $path_part = substr($script_name, 0, $last_slash_pos + 1);
@@ -127,10 +127,10 @@ if ($last_slash_pos !== false) {
 $siteurlneo = $protocol . $safe_host . $path_part;
 
 foreach ($_SERVER as $key => $entry) {
-    if ($key !== 'HTTP_COOKIE' && is_string($entry)) {
+    if (!in_array($key, array('HTTP_COOKIE', 'HTTP_CF_VISITOR', 'HTTP_X_FORWARDED_FOR'), true) && is_string($entry)) {
         $search_pattern  = array('/<script>/i', '/<\/script>/i', '/[^A-Za-z0-9.\-\/=:;_?#&~%]/');
         $replace_pattern = array('', '', '');
-        $entry = preg_replace($search_pattern, $replace_pattern, $entry);
+        $entry = (string)preg_replace($search_pattern, $replace_pattern, $entry);
 
 	if ($key == "PHP_SELF") {
             // PHP 8 Fix: Ensure not false/null before checking
@@ -192,7 +192,7 @@ else
 $g_options = getOptions();
 
 if (!isset($g_options['scripturl'])) {
-    $g_options['scripturl'] = isset($_SERVER['PHP_SELF']) ? $_SERVER['PHP_SELF'] : getenv('PHP_SELF');
+    $g_options['scripturl'] = (string)($_SERVER['PHP_SELF'] ?? getenv('PHP_SELF') ?: 'hlstats.php');
 }
 
 ////
@@ -273,7 +273,7 @@ $valid_modes = array(
 // 	die();
 // }
 
-if ( !in_array($mode, $valid_modes) )
+if ( !in_array($mode, $valid_modes, true) )
 {
     $mode = 'contents';
 }

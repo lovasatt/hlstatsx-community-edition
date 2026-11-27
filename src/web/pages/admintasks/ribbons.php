@@ -42,8 +42,8 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     global $db, $auth, $gamecode;
 
-    // Prevent silent truncation of POST variables on large ribbon tables (> 1000 inputs)
-    @ini_set('max_input_vars', 10000);
+    // max_input_vars cannot be raised at runtime (PHP_INI_PERDIR);
+    // the script at the bottom of this page keeps the POST size small instead.
 
     // PHP 8 Fix: Null coalescing check
     if (($auth->userdata["acclevel"] ?? 0) < 80) {

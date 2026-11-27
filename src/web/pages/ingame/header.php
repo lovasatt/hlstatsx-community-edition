@@ -57,7 +57,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     $lastpage = trim((string)($_SERVER['HTTP_REFERER'] ?? ''));
     if ($lastpage !== '') {
         $raw_host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? '';
-        $host = preg_replace('/[^a-zA-Z0-9.:-]/', '', trim(explode(',', (string)$raw_host)[0]));
+        $host = (string)preg_replace('/[^a-zA-Z0-9.:-]/', '', trim(explode(',', (string)$raw_host)[0]));
         $host_name = explode(':', $host)[0];
 
         $parsed = parse_url($lastpage);

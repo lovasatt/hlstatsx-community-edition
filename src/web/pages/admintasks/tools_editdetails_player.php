@@ -100,7 +100,7 @@ For support and installation notes visit http://www.hlxcommunity.com
         $country_name_sync = '';
         if (!empty($_POST['flag']))
         {
-            $flag_esc = $db->escape($_POST['flag']);
+            $flag_esc = $db->escape((string)$_POST['flag']);
             $res_c = $db->query("SELECT `name` FROM hlstats_Countries WHERE `flag` = '$flag_esc' LIMIT 1");
             if ($res_c) {
                 if ($row_c = $db->fetch_row($res_c)) {

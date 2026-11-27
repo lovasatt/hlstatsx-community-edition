@@ -4,14 +4,17 @@ if (!defined('IN_HLSTATS')) {
     die('Do not access this file directly.');
 }
 
-global $auth, $db;
+global $db;
 
-if (($auth->userdata['acclevel'] ?? 0) < 80) {
+// Outside mode=admin the session is already closed but still readable: use the login state stored there
+$hlx_acclevel = (int)($_SESSION['acclevel'] ?? 0);
+$hlx_sess_start = (int)($_SESSION['authsessionStart'] ?? 0);
+if (empty($_SESSION['loggedin']) || $hlx_acclevel < 80 || $hlx_sess_start < (time() - 3600)) {
     die('Access denied!');
 }
 
-if (isset($_REQUEST['reset']) && (string)$_REQUEST['reset'] === '1') {
-      $token = (string)($_REQUEST['csrf_token'] ?? '');
+if (isset($_POST['reset']) && (string)$_POST['reset'] === '1') {
+      $token = (string)($_POST['csrf_token'] ?? '');
       if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $token)) {
           die('Access denied: Invalid or expired security token.');
       }
@@ -93,7 +96,11 @@ echo '<div class="block">';
 
   echo '<div style="float:right; margin-bottom:10px;">';
   $csrf_token = function_exists('hlstats_csrf_token') ? hlstats_csrf_token() : ($_SESSION['csrf_token'] ?? '');
-  echo '<a href="?mode=profile&amp;reset=1&amp;csrf_token=' . htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') . '" class="smallsubmit" onclick="return confirm(\'Are you sure you want to reset all performance stats?\');">Reset Statistics</a>';
+  echo '<form method="post" action="?mode=profile" style="margin:0;" onsubmit="return confirm(\'Are you sure you want to reset all performance stats?\');">';
+  echo '<input type="hidden" name="reset" value="1" />';
+  echo '<input type="hidden" name="csrf_token" value="' . htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') . '" />';
+  echo '<input type="submit" value="Reset Statistics" class="smallsubmit" />';
+  echo '</form>';
   echo '</div>';
   echo '<div style="clear:both;"></div>';
 

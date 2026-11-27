@@ -42,14 +42,14 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     // Player Details
     // PHP 8 Fix: Null coalescing and explicit casting
-    $player_in = isset($_GET['player']) ? $_GET['player'] : '';
+    $player_in = (isset($_GET['player']) && is_scalar($_GET['player'])) ? $_GET['player'] : '';
     $player = valid_request((int)$player_in, true);
 
-    $uniqueid_in = isset($_GET['uniqueid']) ? $_GET['uniqueid'] : '';
-    $uniqueid = valid_request((string)$uniqueid_in, false);
+    $uniqueid_in = (isset($_GET['uniqueid']) && is_string($_GET['uniqueid'])) ? $_GET['uniqueid'] : '';
+    $uniqueid = valid_request($uniqueid_in, false);
 
-    $game_in = isset($_GET['game']) ? $_GET['game'] : '';
-    $game = valid_request((string)$game_in, false);
+    $game_in = (isset($_GET['game']) && is_string($_GET['game'])) ? $_GET['game'] : '';
+    $game = valid_request($game_in, false);
 
     if (!$player && $uniqueid) {
         if (!$game) {
@@ -58,7 +58,7 @@ For support and installation notes visit http://www.hlxcommunity.com
             exit;
         }
 
-        $uniqueid = preg_replace('/^STEAM_\d+?\:/i','',$uniqueid);
+        $uniqueid = (string)preg_replace('/^STEAM_\d+?\:/i', '', (string)$uniqueid);
 
         // Security: Escape uniqueid
         $uniqueid_esc = $db->escape((string)$uniqueid);
@@ -139,6 +139,9 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     $playerdata = $db->fetch_array();
     $db->free_result();
+    if (!is_array($playerdata)) {
+        error("No such player '$player'.");
+    }
     $pl_name = (string)($playerdata['lastName'] ?? 'Unknown');
 
     if (mb_strlen($pl_name, 'UTF-8') > 10) {
@@ -229,22 +232,22 @@ For support and installation notes visit http://www.hlxcommunity.com
     $realteamkills = ($row) ? (int)$row[0] : 0;
     $db->free_result();
 
-    if (!isset($_GET['killLimit'])) {
+    if (!isset($_GET['killLimit']) || !is_scalar($_GET['killLimit']) || !is_numeric((string)$_GET['killLimit'])) {
         $killLimit = 5;
     } else {
-        $killLimit = valid_request((int)$_GET['killLimit'], true);
+        $killLimit = max(0, (int)$_GET['killLimit']);
     }
 
     if (isset($_GET['type']) && $_GET['type'] == 'ajax') {
-        $tab_input = isset($_GET['tab']) ? $_GET['tab'] : '';
+        $tab_input = (isset($_GET['tab']) && is_string($_GET['tab'])) ? $_GET['tab'] : '';
 
         // PHP 8 Fix: Correct regex syntax AND Allow underscore (_)
         // Fix: Allow underscores ([^a-z_]) for composite tab names like 'general_aliases'
-        $tabs = explode('_', preg_replace('/[^a-z_]/', '', strtolower($tab_input)));
+        $tabs = explode('_', (string)preg_replace('/[^a-z_]/', '', strtolower($tab_input)));
 
         foreach ($tabs as $tab) {
             // Security limit: file name parts should be alphanumeric
-            $tab = preg_replace('/[^a-z0-9]/', '', $tab);
+            $tab = (string)preg_replace('/[^a-z0-9]/', '', $tab);
 
             if (!empty($tab) && file_exists(PAGE_PATH . "/playerinfo_$tab.php")) {
                 include(PAGE_PATH . "/playerinfo_$tab.php");

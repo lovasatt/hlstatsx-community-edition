@@ -143,7 +143,7 @@
         $allowed_tabs = array('general', 'actions', 'teams', 'weapons', 'mapperformance');
 
         // PHP 8 Fix: Correct regex delimiters and allow pipe (|) and underscore (_)
-        $tabs = explode('|', preg_replace('/[^a-z|_]/', '', strtolower($tab_in)));
+        $tabs = explode('|', (string)preg_replace('/[^a-z|_]/', '', strtolower($tab_in)));
         unset($_GET['type']);
 
         foreach ($tabs as $tab) {

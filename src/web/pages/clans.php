@@ -68,7 +68,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     $gamename = ($row) ? (string)$row[0] : ucfirst($game);
     $db->free_result();
 
-    if (isset($_GET['minmembers'])) {
+    if (isset($_GET['minmembers']) && is_scalar($_GET['minmembers'])) {
         // PHP 8 Fix: Cast to string for valid_request (preg_replace), then to int
         $minmembers = max(1, (int)$_GET['minmembers']);
     } else {
@@ -147,6 +147,10 @@ For support and installation notes visit http://www.hlxcommunity.com
         true
     );
 
+    $kpd_expr = '(SUM(hlstats_Players.kills) / IF(SUM(hlstats_Players.deaths) = 0, 1, SUM(hlstats_Players.deaths)))';
+    $order_sort  = ($table->sort === 'kpd')  ? $kpd_expr : $table->sort;
+    $order_sort2 = ($table->sort2 === 'kpd') ? $kpd_expr : $table->sort2;
+
     $result = $db->query("
         SELECT
             hlstats_Clans.clanId,
@@ -178,8 +182,8 @@ For support and installation notes visit http://www.hlxcommunity.com
         HAVING
             nummembers >= $minmembers
         ORDER BY
-            $table->sort $table->sortorder,
-            $table->sort2 $table->sortorder,
+            $order_sort $table->sortorder,
+            $order_sort2 $table->sortorder,
             hlstats_Clans.name ASC
         LIMIT
             $table->startitem,
@@ -247,6 +251,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                             hlstats_Clans
                         WHERE
                             hlstats_Clans.game = '$game_esc'
+                            AND hlstats_Clans.hidden = 0
                     ");
 
                     // PHP 8 Fix: Replace list()

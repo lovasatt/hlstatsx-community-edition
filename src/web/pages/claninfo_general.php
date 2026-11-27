@@ -282,12 +282,14 @@ printSectionTitle('Clan Information');
                     $weap_name = "";
                     $fav_weapon = "";
 
-                    while ($rowdata = $db->fetch_row($result))
-                    {
-                        $fav_weapon = (string)$rowdata[0];
-                        $weap_name = htmlspecialchars((string)$rowdata[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    if ($result) {
+                        while ($rowdata = $db->fetch_row($result))
+                        {
+                            $fav_weapon = (string)$rowdata[0];
+                            $weap_name = htmlspecialchars((string)$rowdata[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                        }
+                        $db->free_result($result);
                     }
-                    $db->free_result($result);
 
                     if ($fav_weapon == '')
                         $fav_weapon = 'Unknown';
@@ -400,6 +402,10 @@ printSectionTitle('Clan Information');
     // Prevent SQL error with division by zero
     $clan_kills_safe = ((int)($clandata['kills'] ?? 0) == 0) ? 1 : (int)$clandata['kills'];
 
+    $kpd_expr = '(hlstats_Players.kills / IF(hlstats_Players.deaths = 0, 1, hlstats_Players.deaths))';
+    $order_sort  = ($tblMembers->sort === 'kpd')  ? $kpd_expr : $tblMembers->sort;
+    $order_sort2 = ($tblMembers->sort2 === 'kpd') ? $kpd_expr : $tblMembers->sort2;
+
     $result = $db->query("
         SELECT
             playerId,
@@ -422,9 +428,11 @@ printSectionTitle('Clan Information');
         GROUP BY
             hlstats_Players.playerId
         ORDER BY
-            $tblMembers->sort $tblMembers->sortorder,
-            $tblMembers->sort2 $tblMembers->sortorder,
-            hlstats_Players.skill DESC
+            $order_sort $tblMembers->sortorder,
+            $order_sort2 $tblMembers->sortorder,
+            hlstats_Players.skill DESC,
+            hlstats_Players.lastName ASC,
+            hlstats_Players.playerId ASC
         LIMIT $tblMembers->startitem,$tblMembers->numperpage
     ");
 
@@ -439,16 +447,20 @@ printSectionTitle('Clan Information');
     ");
 
     // PHP 8 Fix: Replace list()
-    $row = $db->fetch_row($resultCount);
-    $db->free_result($resultCount);
+    $row = ($resultCount) ? $db->fetch_row($resultCount) : null;
+    if ($resultCount) {
+        $db->free_result($resultCount);
+    }
     $numitems = ($row) ? (int)$row[0] : 0;
 ?>
 
 <div style="clear:both;padding-top:20px;"></div>
 <?php
     printSectionTitle('Members');
-    $tblMembers->draw($result, $numitems, 95);
-    $db->free_result($result);
+    if ($result) {
+        $tblMembers->draw($result, $numitems, 95);
+        $db->free_result($result);
+    }
 ?>
 <br /><br />
 <?php

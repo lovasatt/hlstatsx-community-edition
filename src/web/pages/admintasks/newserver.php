@@ -65,8 +65,8 @@ For support and installation notes visit http://www.hlxcommunity.com
         $s_port    = isset($_POST['server_port']) ? clean_data($_POST['server_port']) : '';
         $s_name    = isset($_POST['server_name']) ? clean_data($_POST['server_name']) : '';
         $p_address = isset($_POST['public_address']) ? clean_data($_POST['public_address']) : '';
-        $s_rcon    = isset($_POST['server_rcon']) ? mystripslashes($_POST['server_rcon']) : '';
-        $g_mod     = isset($_POST['game_mod']) ? mystripslashes($_POST['game_mod']) : '';
+        $s_rcon    = isset($_POST['server_rcon']) ? (string)mystripslashes($_POST['server_rcon']) : '';
+        $g_mod     = isset($_POST['game_mod']) ? (string)mystripslashes($_POST['game_mod']) : '';
 
         // Retain entered values to repopulate the form in case of an error
         $server_ip = $s_address;
@@ -168,7 +168,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     }
 ?>
 Enter the address of a server that you want to accept data from.<br /><br />
-The "Public Address" should be the address you want shown to users. If left blank, it will be generated from the IP Address and Port. If you are using any kind of log relaying utility (i.e. hlstats.pl will not be receiving data directly from the game servers), you will want to set the IP Address and Port to the address of the log relay program, and set the Public Address to the real address of the game server. You will need a separate log relay for each game server. You can specify a hostname (or anything at all) in the Public Address.<p>
+The "Public Address" should be the address you want shown to users. If left blank, it will be generated from the IP Address and Port. If you are using any kind of log relaying utility (i.e. hlstats.pl will not be receiving data directly from the game servers), you will want to set the IP Address and Port to the address of the log relay program, and set the Public Address to the real address of the game server. You will need a separate log relay for each game server. You can specify a hostname (or anything at all) in the Public Address.<br /><br />
 
 <script type="text/javascript">
 function checkMod() {

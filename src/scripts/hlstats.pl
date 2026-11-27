@@ -1145,46 +1145,48 @@ sub getPlayerInfo
 				}
 			} elsif ($uniqueid eq "BOT") {
 				#all other bots have BOT for steamid
+				my $bot_role_name = $name;
+				$bot_role_name =~ s/^\(\d+\)//;
 				if ($team eq "Survivor") {
-					if ($name eq "Nick") {
-						$userid = -11;
-					} elsif ($name eq "Ellis") {
-						$userid = -13;
-					} elsif ($name eq "Rochelle") {
-						$userid = -14;
-					} elsif ($name eq "Coach") {
-						$userid = -12;
-					} elsif ($name eq "Louis") {
-						$userid = -4;
-					} elsif ($name eq "Zoey") {
-						$userid = -1;
-					} elsif ($name eq "Francis") {
-						$userid = -2;
-					} elsif ($name eq "Bill") {
-						$userid = -3;
-					} else {
-						&printEvent("ERROR", "No survivor match for $name",0,1);
-						$userid = -4;
-					}
+				    if ($bot_role_name eq "Nick") {
+					$userid = -11;
+				    } elsif ($bot_role_name eq "Ellis") {
+					$userid = -13;
+				    } elsif ($bot_role_name eq "Rochelle") {
+					$userid = -14;
+				    } elsif ($bot_role_name eq "Coach") {
+					$userid = -12;
+				    } elsif ($bot_role_name eq "Louis") {
+					$userid = -4;
+				    } elsif ($bot_role_name eq "Zoey") {
+					$userid = -1;
+				    } elsif ($bot_role_name eq "Francis") {
+					$userid = -2;
+				    } elsif ($bot_role_name eq "Bill") {
+					$userid = -3;
+				    } else {
+					&printEvent("ERROR", "No survivor match for $name",0,1);
+					$userid = -4;
+				    }
 				} else {
-					if ($name eq "Smoker") {
-						$userid = -5;
-					} elsif ($name eq "Boomer") {
-						$userid = -6;
-					} elsif ($name eq "Hunter") {
-						$userid = -7;
-					} elsif ($name eq "Spitter") {
-						$userid = -15;
-					} elsif ($name eq "Jockey") {
-						$userid = -16;
-					} elsif ($name eq "Charger") {
-						$userid = -17;
-					} elsif ($name eq "Tank") {
-						$userid = -8;
-					} else {
-						&printEvent("DEBUG", "No infected match for $name",0,1);
-						$userid = -8;
-					}
+				    if ($bot_role_name eq "Smoker") {
+					$userid = -5;
+				    } elsif ($bot_role_name eq "Boomer") {
+					$userid = -6;
+				    } elsif ($bot_role_name eq "Hunter") {
+					$userid = -7;
+				    } elsif ($bot_role_name eq "Spitter") {
+					$userid = -15;
+				    } elsif ($bot_role_name eq "Jockey") {
+					$userid = -16;
+				    } elsif ($bot_role_name eq "Charger") {
+					$userid = -17;
+				    } elsif ($bot_role_name eq "Tank") {
+					$userid = -8;
+				    } else {
+					&printEvent("DEBUG", "No infected match for $name",0,1);
+					$userid = -8;
+				    }
 				}
 				$uniqueid = "BOT-".$name;
 				$name = "BOT-".$name;
@@ -1257,7 +1259,7 @@ sub getPlayerInfo
 						};
 					$uniqueid = $ipAddr;
 				} else {
-					while ( my($index, $player) = each(%g_players) ) {
+					foreach my $player (values %g_players) {
 						if (($player->{userid} eq $userid) &&
 							($player->{name}   eq $name)) {
 						
@@ -1353,8 +1355,8 @@ sub getPlayerInfo
 		    if ($player) {
 		        # Missing team: fill in from the log line (existing players only, never overrides)
 		        if ($create_player > 0
-		            && is_source2($g_servers{$s_addr})
-		            && ($player->{team} eq "" || $player->{team} =~ /^unassigned$/i)
+		            && ($player->{team} eq "" || $player->{team} =~ /^unassigned$/i || ($player->{team} =~ /^spectator$/i && &isTrackableTeam($team))
+		            || (!is_source2($g_servers{$s_addr}) && &isTrackableTeam($player->{team}) && &isTrackableTeam($team) && lc($player->{team}) ne lc($team)))
 		            && $team ne "" && $team !~ /^unassigned$/i) {
 		            &doEvent_TeamSelection(
 		                $player->{"userid"},
@@ -1559,8 +1561,8 @@ sub isTrackableTeam
 {
     my ($team) = @_;
     #if ($team =~ /spectator/i || $team eq "") {
-    if ($team =~ /spectator/i || $team =~ /unassigned/i || $team eq "") {
-	return 0;
+    if ($team =~ /spectator/i || $team =~ /unassigned/i || $team =~ /^tv$/i || $team eq "") {
+    return 0;
     }
     return 1;
 }
@@ -3078,7 +3080,7 @@ while ($loop = &getLine()) {
 
 			    if (like($ev_verb, "weaponstats") || like($ev_verb, "weapon_stats")) {
 				$ev_type = 501;
-				my $playerinfo = &getPlayerInfo($ev_player, is_source2($g_servers{$s_addr}) ? 0 : 1);
+				my $playerinfo = &getPlayerInfo($ev_player, 0);
 
 				if ($playerinfo) {
 				    my $playerId = $playerinfo->{"userid"};
@@ -3118,7 +3120,7 @@ while ($loop = &getLine()) {
 				}
 			    } elsif (like($ev_verb, "weaponstats2")) {
 				$ev_type = 502;
-				my $playerinfo = &getPlayerInfo($ev_player, 1);
+				my $playerinfo = &getPlayerInfo($ev_player, 0);
 
 				if ($playerinfo) {
 				    my $playerId = $playerinfo->{"userid"};
@@ -3994,9 +3996,9 @@ EOT
 						                || (defined($userid) && $userid ne "" && defined($status_players{$userid}))
 						                || (defined($player->{name}) && $player->{name} ne "" && defined($status_players{$player->{name}}))
 						                || (defined($player->{address}) && $player->{address} ne "" && defined($status_players{$player->{address}}));
-						    if ($p_exists || ($player->{team} eq "Spectator" && is_source2($g_servers{$server}))) {
+						    if ($p_exists) {
 							# Don't remove player who exists in server 'status'
-							&printNotice("Not auto-disconnecting " . $player->getInfoString() . " (verified active/spectator on $server)");
+							&printNotice("Not auto-disconnecting " . $player->getInfoString() . " (verified active on $server)");
 							$player->updateTimestamp();
 						    } else {
 							# Remove player who does not exist in server 'status'

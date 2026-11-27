@@ -11,6 +11,7 @@ if (!defined('IN_HLSTATS')) {
     die('Do not access this file directly.');
 }
 
+/** @var DB_mysql $db */
 global $db, $auth, $task, $g_options;
 
 if (($auth->userdata['acclevel'] ?? 0) < 100) {
@@ -156,7 +157,19 @@ if (isset($_POST['confirm']))
                         $should_delete = true;
                     }
                 }
-
+                // D: card_player_*.png & card_img_*.png (Discord Card Cache)
+                elseif ($parts[0] == 'card') {
+                    if (isset($parts[1]) && $parts[1] == 'player' && isset($parts[2])) {
+                        $pid = str_replace('.png', '', $parts[2]);
+                        if (!isset($active_players[$pid])) {
+                            $should_delete = true;
+                        }
+                    } elseif (isset($parts[1]) && $parts[1] == 'img') {
+                        if (@filemtime($full_file_path) < (time() - 604800)) {
+                            $should_delete = true;
+                        }
+                    }
+                }
                 if ($should_delete) {
                     if (@unlink($full_file_path)) {
                         $del_count++;
@@ -292,11 +305,11 @@ if (isset($_POST['confirm']))
                             if (preg_match('/^(.+)_sections\.json\.[a-f0-9]{16}\.tmp$/', $hm_file, $m)) {
                                 $base_map = $m[1];
                             } elseif (preg_match('/^(.+)-kill(?:-thumb)?\.jpg\.[a-f0-9]{16}\.tmp$/', $hm_file, $m)) {
-                                $base_map = preg_replace('/_(lower|higher\d*|upper|basement)$/', '', $m[1]);
+                                $base_map = (string)preg_replace('/_(lower|higher\d*|upper|basement)$/', '', $m[1]);
                             } else {
                                 continue;
                             }
-                            $base_map = preg_replace('/_(lower|higher\d*|upper|basement)$/', '', $base_map);
+                            $base_map = (string)preg_replace('/_(lower|higher\d*|upper|basement)$/', '', $base_map);
 
                             $deleted = $withMapLock($hm_dir, $base_map, static function () use ($full_hm_path) {
                                 return @unlink($full_hm_path);
@@ -324,8 +337,8 @@ if (isset($_POST['confirm']))
                         $is_authorized = ($is_game_active && isset($allowed_file_prefixes[$base_prefix]));
 
                         if (!$is_authorized) {
-                            $map_lock_target = preg_replace('/-kill$/', '', $base_prefix);
-                            $map_lock_target = preg_replace('/_(lower|higher\d*|upper|basement)$/', '', $map_lock_target);
+                            $map_lock_target = (string)preg_replace('/-kill$/', '', $base_prefix);
+                            $map_lock_target = (string)preg_replace('/_(lower|higher\d*|upper|basement)$/', '', $map_lock_target);
 
                             $deleted = $withMapLock($hm_dir, $map_lock_target, static function () use ($full_hm_path) {
                                 return @unlink($full_hm_path);
@@ -361,7 +374,7 @@ else
                     <li>Purge database stats for all games set to <strong>Hidden</strong>.</li>
                     <li>Delete graph images for all games set to <strong>Hidden</strong>.</li>
                     <li>Remove images for servers no longer in the active database.</li>
-                    <li>Clean up player signatures and expired cache files.</li>
+                    <li>Clean up player signatures, Discord avatar cards, and expired cache files.</li>
                     <li>Purge stale player Steam profile caches older than 30 days from MySQL.</li>
                     <li>Clean up expired Voice Server, Stream (MistServer) and Steam Group viewer cache files.</li>
                     <li>Purge generated heatmap images for games set to <strong>Hidden</strong> and orphaned maps.</li>

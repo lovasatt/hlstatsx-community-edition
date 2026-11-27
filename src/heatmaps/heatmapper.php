@@ -105,12 +105,18 @@ function convertRadarToJpeg(string $source_png, string $dest_jpg): bool {
     if (!$png) return false;
 
     $final_img = imagecreatetruecolor(1024, 1024);
+    if (!($final_img instanceof \GdImage)) {
+        $png = null;
+        return false;
+    }
     $bg_color  = imagecolorallocate($final_img, 0, 0, 0);
     imagefill($final_img, 0, 0, $bg_color);
     imagecopyresampled($final_img, $png, 0, 0, 0, 0, 1024, 1024, imagesx($png), imagesy($png));
+    $png = null;
 
     $temp_jpg = $dest_jpg . '.' . bin2hex(random_bytes(8)) . '.tmp';
     $saved = imagejpeg($final_img, $temp_jpg, 95);
+    $final_img = null;
 
     if ($saved) {
         $saved = @rename($temp_jpg, $dest_jpg);
@@ -119,8 +125,6 @@ function convertRadarToJpeg(string $source_png, string $dest_jpg): bool {
         @unlink($temp_jpg);
     }
 
-    imagedestroy($png);
-    imagedestroy($final_img);
     return $saved;
 }
 
@@ -333,6 +337,7 @@ foreach ($txt_files as $file) {
 
         // Keep default layer always first in array so web galleries open upper level first
         usort($verified_sections, function($a, $b) {
+            if ($a['section'] === $b['section']) return 0;
             if ($a['section'] === 'default') return -1;
             if ($b['section'] === 'default') return 1;
             return $b['min_z'] <=> $a['min_z']; // Remaining layers sorted highest to lowest

@@ -1,4 +1,4 @@
-<?php 
+<?php
 /*
 HLstatsX Community Edition - Real-time player and clan rankings and statistics
 Copyleft (L) 2008-20XX Nicholas Hastings (nshastings@gmail.com)
@@ -52,7 +52,7 @@ foreach ($_SERVER as $key => $entry) {
     if ($key !== 'HTTP_COOKIE' && $key !== 'HTTP_IF_MODIFIED_SINCE' && is_string($entry)) {
         $search_pattern  = array('/<script>/i', '/<\/script>/i', '/[^A-Za-z0-9.\-\/=:;_?#&~%]/');
         $replace_pattern = array('', '', '');
-        $entry = preg_replace($search_pattern, $replace_pattern, $entry);
+        $entry = (string)preg_replace($search_pattern, $replace_pattern, $entry);
 
         if ($key === 'PHP_SELF') {
             $last_segment = strrchr($entry, '/');
@@ -69,7 +69,7 @@ foreach ($_SERVER as $key => $entry) {
                     ($last_segment !== '/') &&
                     ($entry !== '')) {
                     $raw_host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
-                    $host = preg_replace('/[^a-zA-Z0-9.:-]/', '', trim(explode(',', (string)$raw_host)[0]));
+                    $host = (string)preg_replace('/[^a-zA-Z0-9.:-]/', '', trim(explode(',', (string)$raw_host)[0]));
                     if ($host === '') {
                         $host = 'localhost';
                     }
@@ -78,7 +78,7 @@ foreach ($_SERVER as $key => $entry) {
                         || ($f_proto === 'https')
                         || (!empty($_SERVER['HTTP_CF_VISITOR']) && strpos((string)$_SERVER['HTTP_CF_VISITOR'], '"scheme":"https"') !== false);
                     $proto = $is_ssl ? 'https' : 'http';
-                    $base_dir = rtrim(str_replace('\\', '/', dirname($_SERVER['PHP_SELF'] ?? '')), '/');
+                    $base_dir = rtrim(str_replace('\\', '/', dirname($entry)), '/');
                     header('Location: ' . $proto . '://' . $host . $base_dir . '/hlstats.php');
                     exit;
                 }
@@ -125,7 +125,7 @@ function imagecopymerge_alpha($dst_im, $src_im, $dst_x, $dst_y, $src_x, $src_y, 
     imagecopy($cut, $src_im, 0, 0, $src_x, $src_y, $src_w, $src_h);
     // PHP 8 Fix: Cast opacity to int
     imagecopymerge($dst_im, $cut, $dst_x, $dst_y, $src_x, $src_y, $src_w, $src_h, (int)$opacity);
-    imagedestroy($cut); // Memory cleanup
+    $cut = null; // Memory cleanup
 }
 
 if (!function_exists('f_num')) {
@@ -149,15 +149,15 @@ if (!function_exists('f_num')) {
 	$g_options['scripturl'] = str_replace('\\','/', $php_self);
     }
 
-    $player_id = 0;  
-    if (isset($_GET['player_id'])) {
-	$player_id = valid_request((int)$_GET['player_id'], true);
-    } elseif (isset($_GET['player'])) {
+    $player_id = 0;
+    if (isset($_GET['player_id']) && is_scalar($_GET['player_id'])) {
+        $player_id = valid_request((int)$_GET['player_id'], true);
+    } elseif (isset($_GET['player']) && is_scalar($_GET['player'])) {
         $player_id = valid_request((int)$_GET['player'], true);
-    } elseif (isset($_GET['steam_id']) && isset($_GET['game'])) {
-	$steam_id = valid_request((string)$_GET['steam_id'], false);
-	$steam_id = preg_replace('/^STEAM_\d+?\:/i','',$steam_id);
-	$game = valid_request((string)$_GET['game'], false);
+    } elseif (isset($_GET['steam_id']) && is_string($_GET['steam_id']) && isset($_GET['game']) && is_string($_GET['game'])) {
+        $steam_id = valid_request($_GET['steam_id'], false);
+        $steam_id = (string)preg_replace('/^STEAM_\d+?\:/i', '', (string)$steam_id);
+        $game = valid_request($_GET['game'], false);
 
 	$steam_id_escaped=$db->escape($steam_id);
 	$game_escaped=$db->escape($game);
@@ -205,7 +205,7 @@ if (!function_exists('f_num')) {
     $update_interval = defined('IMAGE_UPDATE_INTERVAL') ? IMAGE_UPDATE_INTERVAL : 3600;
 
     $show_flags = isset($g_options['countrydata']) ? $g_options['countrydata'] : 0;
-    if (isset($_GET['show_flags']) && is_numeric($_GET['show_flags'])) {
+    if (isset($_GET['show_flags']) && is_scalar($_GET['show_flags']) && is_numeric((string)$_GET['show_flags'])) {
         $show_flags = valid_request((int)$_GET['show_flags'], true);
     }
 
@@ -213,13 +213,15 @@ if (!function_exists('f_num')) {
     $use_cache = !isset($_GET['color']) && !isset($_GET['caption_color']) && !isset($_GET['link_color']);
 
     $background = 'random';
-    if (isset($_GET['background']) && ((($_GET['background'] > 0) && ($_GET['background'] < 12)) || ($_GET['background'] == 'random'))) {
-        $background = valid_request($_GET['background'], false);
+    if (isset($_GET['background']) && is_string($_GET['background'])) {
+        if ($_GET['background'] === 'random') {
+            $background = 'random';
+        } elseif (ctype_digit($_GET['background']) && (int)$_GET['background'] >= 1 && (int)$_GET['background'] <= 11) {
+            $background = (int)$_GET['background'];
+        }
     }
-    if ($background == 'random') {
+    if ($background === 'random') {
         $background = rand(1, 11);
-    } else {
-        $background = (int)$background;
     }
 
     if ($player_id <= 0) {
@@ -235,7 +237,10 @@ if (!function_exists('f_num')) {
 
 
 // Cache key based on all display parameters to avoid collisions
-    $cache_hash = md5($player_id . '_' . $background . '_' . $show_flags . '_' . ($_GET['color'] ?? '') . '_' . ($_GET['caption_color'] ?? '') . '_' . ($_GET['link_color'] ?? ''));
+    $c_get  = (isset($_GET['color']) && is_string($_GET['color'])) ? $_GET['color'] : '';
+    $cc_get = (isset($_GET['caption_color']) && is_string($_GET['caption_color'])) ? $_GET['caption_color'] : '';
+    $lc_get = (isset($_GET['link_color']) && is_string($_GET['link_color'])) ? $_GET['link_color'] : '';
+    $cache_hash = md5($player_id . '_' . $background . '_' . $show_flags . '_' . $c_get . '_' . $cc_get . '_' . $lc_get);
     $cache_file = $cache_dir . '/sig_' . $player_id . '_' . $cache_hash . '.png';
 
 //    $cache_file = $cache_dir . '/sig_' . $player_id . '_' . $background . '.png';
@@ -276,7 +281,7 @@ if ($player_id > 0) {
 	SELECT
 	    playerId, 
 	    game, 
-	    FROM_UNIXTIME((last_event), '%a %D %b %k:%H') as lastevent, 
+	    FROM_UNIXTIME((last_event), '%a %D %b %k:%i') as lastevent, 
 	    connection_time,
 	    last_skill_change,
                         unhex(replace(hex(lastName), 'E280AE', '')) as lastName,
@@ -299,10 +304,13 @@ if ($player_id > 0) {
 	    playerId='$player_id_esc'
     ");
     if ($db->num_rows() != 1)
-	error("No such player '$player_id'.");
+        error("No such player '$player_id'.");
 
     $playerdata = $db->fetch_array();
     $db->free_result();
+    if (!is_array($playerdata)) {
+        error("No such player '$player_id'.");
+    }
 
     $pl_name = (string)($playerdata['lastName'] ?? 'Unknown');
 
@@ -310,16 +318,17 @@ if ($player_id > 0) {
         $pl_name = mb_substr($pl_name, 0, 27, 'UTF-8') . '...';
     }
 
-    $game_esc = $db->escape($playerdata['game']);
+    $game_esc = $db->escape((string)$playerdata['game']);
     $db->query("
-	SELECT
-	    COUNT(*) as count
-	FROM
-	    hlstats_Players
-	WHERE
-	    game='$game_esc'");
+        SELECT
+            COUNT(*) as count
+        FROM
+            hlstats_Players
+        WHERE
+            game='$game_esc'");
     $pl_count = $db->fetch_array();
     $db->free_result();
+    $pl_total_count = is_array($pl_count) ? (int)($pl_count['count'] ?? 0) : 0;
 
     if (($playerdata['activity'] > 0) && ($playerdata['hideranking'] == 0)) {
 	$rank = get_player_rank($playerdata);
@@ -438,26 +447,26 @@ if ($player_id > 0) {
         imagealphablending($image, false);
         imagesavealpha($image, true);
 
-    $white			= imagecolorallocate($image, 255, 255, 255); 
-    $bgray			= imagecolorallocate($image, 192, 192, 192); 
-    $yellow		= imagecolorallocate($image, 255, 255,   0); 
-    $black			= imagecolorallocate($image,   0,   0,   0); 
-    $red			= imagecolorallocate($image, 255,   0,   0); 
-    $green			= imagecolorallocate($image,   0, 155,   0); 
-    $blue			= imagecolorallocate($image,   0,   0, 255); 
-    $grey_shade		= imagecolorallocate($image, 204, 204, 204); 
-    $font_color		= imagecolorallocate($image, $color['red'], $color['green'], $color['blue']);
-    $caption_color	= imagecolorallocate($image, $caption_color['red'], $caption_color['green'], $caption_color['blue']);
-    $link_color		= imagecolorallocate($image, $link_color['red'], $link_color['green'], $link_color['blue']);
-    //$font_colorb		= imagecolorallocate($image, $colorb['red'], $colorb['green'], $colorb['blue']);
-    //$caption_colorb	= imagecolorallocate($image, $caption_colorb['red'], $caption_colorb['green'], $caption_colorb['blue']);
-    //$link_colorb		= imagecolorallocate($image, $link_colorb['red'], $link_colorb['green'], $link_colorb['blue']);
+    $white			= hlx_color($image, 255, 255, 255); 
+    $bgray			= hlx_color($image, 192, 192, 192); 
+    $yellow		= hlx_color($image, 255, 255,   0); 
+    $black			= hlx_color($image,   0,   0,   0); 
+    $red			= hlx_color($image, 255,   0,   0); 
+    $green			= hlx_color($image,   0, 155,   0); 
+    $blue			= hlx_color($image,   0,   0, 255); 
+    $grey_shade		= hlx_color($image, 204, 204, 204); 
+    $font_color		= hlx_color($image, $color['red'], $color['green'], $color['blue']);
+    $caption_color	= hlx_color($image, $caption_color['red'], $caption_color['green'], $caption_color['blue']);
+    $link_color		= hlx_color($image, $link_color['red'], $link_color['green'], $link_color['blue']);
+    //$font_colorb		= hlx_color($image, $colorb['red'], $colorb['green'], $colorb['blue']);
+    //$caption_colorb	= hlx_color($image, $caption_colorb['red'], $caption_colorb['green'], $caption_colorb['blue']);
+    //$link_colorb		= hlx_color($image, $link_colorb['red'], $link_colorb['green'], $link_colorb['blue']);
 
     if (file_exists($hlx_sig)) {
         $background_img = @imagecreatefrompng($hlx_sig);
         if ($background_img) {
             imagecopy($image, $background_img, 0, 0, 0, 0, 400, 75);
-            imagedestroy($background_img);
+            $background_img = null;
         }
     }
 
@@ -473,28 +482,23 @@ if ($player_id > 0) {
 	    if ($flag) {
 	        imagecopy($image, $flag, 8, 4, 0, 0, 18, 12); 
 	        $start_header_name += 22;
-	        imagedestroy($flag);
+                $flag = null;
 	    }
         }
     }
         imagealphablending($image, true);
-    $timestamp   = (int)$playerdata['connection_time'];
-    $days        = floor($timestamp / 86400);
-    $hours       = $days * 24;   
-    $hours       += floor($timestamp / 3600) % 24;
-    if ($hours < 10) {
-	$hours = '0' . (int)$hours;
-    }
-    $min         = floor($timestamp / 60) % 60;
-    if ($min < 10)
-	$min = '0'.$min; 
-    $sec         = floor($timestamp % 60);
-    if ($sec < 10)
-	$sec = '0'.$sec; 
+    $timestamp   = max(0, (int)$playerdata['connection_time']);
+    $total_hours = intdiv($timestamp, 3600);
+    $hours       = ($total_hours < 10) ? ('0' . $total_hours) : (string)$total_hours;
+    $min_num     = intdiv($timestamp, 60) % 60;
+    $min         = ($min_num < 10) ? ('0' . $min_num) : (string)$min_num;
+    $sec_num     = $timestamp % 60;
+    $sec         = ($sec_num < 10) ? ('0' . $sec_num) : (string)$sec_num;
     $con_time = $hours.':'.$min.':'.$sec;
 
+    $trend_image_name = IMAGE_PATH.'/t1.gif';
     if ($playerdata['last_skill_change'] == '')
-	$playerdata['last_skill_change'] = 0;
+        $playerdata['last_skill_change'] = 0;
     if ($playerdata['last_skill_change'] == 0)
 	$trend_image_name = IMAGE_PATH.'/t1.gif';
     elseif ($playerdata['last_skill_change'] > 0)
@@ -533,14 +537,14 @@ if ($player_id > 0) {
 	imagestring($image, 3, 70, 22, $rank, $font_color);
 	$start_pos_x = 71 + (imagefontwidth(3) * strlen($rank)) + 7;
     }
-    $ranktext = 'of '.$pl_count['count'].' players with '.$playerdata['skill'].' (';
+    $ranktext = 'of '.$pl_total_count.' players with '.(int)$playerdata['skill'].' (';
     imagestring($image, 2, $start_pos_x, 22, $ranktext, $font_color);
     
     $start_pos_x += (imagefontwidth(2) * strlen($ranktext));
     
     if ($trend) {
 	imagecopy($image, $trend, $start_pos_x, 26, 0, 0, 7, 7);
-	imagedestroy($trend);
+        $trend = null;
 	$start_pos_x += 10;
     }
     imagestring($image, 2, $start_pos_x, 22, $skill_change.') points', $font_color);
@@ -554,7 +558,7 @@ if ($player_id > 0) {
         $watermark = @imagecreatefrompng(IMAGE_PATH.'/watermark.png');
         if ($watermark) {
             imagecopymerge_alpha($image, $watermark, 334, 58, 0, 0, 60, 12, 50);
-            imagedestroy($watermark);
+            $watermark = null;
         }
     }
 
@@ -569,12 +573,13 @@ if ($player_id > 0) {
     }
 
     header('Content-Type: image/png');
+    header('X-Content-Type-Options: nosniff');
     header('Access-Control-Allow-Origin: *');
     header('Last-Modified: ' . $mod_date);
     header('Cache-Control: public, max-age=' . $update_interval);
 
     imagepng($image);
-    imagedestroy($image);
+    $image = null;
     exit();
 }
 ?>

@@ -69,8 +69,8 @@ For support and installation notes visit http://www.hlxcommunity.com
 
 
     // see if they have a defined style or a new style they'd like
-    $selectedStyle = (isset($_COOKIE['style']) && $_COOKIE['style']) ? $_COOKIE['style'] : "";
-    $selectedStyle = isset($_POST['stylesheet']) ? $_POST['stylesheet'] : $selectedStyle;
+    $selectedStyle = (isset($_COOKIE['style']) && is_string($_COOKIE['style'])) ? $_COOKIE['style'] : "";
+    $selectedStyle = (isset($_POST['stylesheet']) && is_string($_POST['stylesheet'])) ? $_POST['stylesheet'] : $selectedStyle;
 
     // PHP 8 Security: Sanitize style input to prevent traversal
     $selectedStyle = basename((string)$selectedStyle);
@@ -89,7 +89,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     // if they don't have one defined or the defined was is invalid use the default
     if(empty($selectedStyle))
     {
-        $selectedStyle = (string)($g_options['style'] ?? 'hlstats.css');
+        $selectedStyle = (isset($g_options['style']) && is_string($g_options['style']) && $g_options['style'] !== '') ? $g_options['style'] : 'hlstats.css';
     }
 
     // if they had one, or tried to have one, set it to whatever we resolved it to
@@ -100,11 +100,8 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     // this code here assumes that styles end with .css (the selector box for users and for admin does NOT check), someone may want to change this -octo
     // Determine if we have custom nav images available
-    if ($selectedStyle) {
-        $style = preg_replace('/\.css$/','',$selectedStyle);
-    } else {
-        $style = preg_replace('/\.css$/','',(string)($g_options['style'] ?? 'hlstats.css'));
-    }
+    $style_base = $selectedStyle !== '' ? $selectedStyle : (string)($g_options['style'] ?? 'hlstats.css');
+    $style = (string)preg_replace('/\.css$/', '', $style_base);
     $iconpath = IMAGE_PATH . "/icons";
     if (file_exists($iconpath . "/" . $style) && is_dir($iconpath . "/" . $style)) {
             $iconpath = $iconpath . "/" . $style;
@@ -124,7 +121,7 @@ For support and installation notes visit http://www.hlxcommunity.com
             $s_host = trim((string)$st_row['addr']);
             $s_port = ((int)$st_row['queryPort'] > 0) ? (int)$st_row['queryPort'] : 8080;
             if ($s_host !== '') {
-                $s_host = preg_replace('~^https?://~i', '', $s_host);
+                $s_host = (string)preg_replace('~^https?://~i', '', $s_host);
                 $s_host = explode('/', $s_host)[0];
                 if ($s_host !== '' && $s_host[0] === '[') {
                     $s_host = trim(explode(']', $s_host)[0], '[]');
@@ -338,10 +335,10 @@ For support and installation notes visit http://www.hlxcommunity.com
             {
                 $url = str_replace('%s', (string)($g_options['scripturl'] ?? ''), (string)$url);
                 $url = str_replace('&amp;', '&', $url);
-                $url = str_replace('&', '&amp;', $url);
+                $url_esc = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
                 echo ' <span class="arrow">&raquo;</span></li><li>';
                 if ($url) {
-                    echo "<a href=\"$url\">".htmlspecialchars((string)$l, ENT_QUOTES, 'UTF-8')."</a>";
+                    echo "<a href=\"$url_esc\">".htmlspecialchars((string)$l, ENT_QUOTES, 'UTF-8')."</a>";
                 } else {
                     echo "<strong>".htmlspecialchars((string)$l, ENT_QUOTES, 'UTF-8')."</strong>";
                 }

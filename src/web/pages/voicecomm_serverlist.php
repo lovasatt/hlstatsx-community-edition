@@ -322,7 +322,7 @@
                     &nbsp;<a href="<?php echo $scripturl; ?>?mode=steamgroup&amp;game=<?php echo $url_game; ?>&amp;stId=<?php echo $sg_server_id; ?>"><?php echo $safe_name; ?></a>
                 </td>
                 <td style="vertical-align:middle;">
-                    <a href="<?php echo $join_url; ?>" target="_blank" rel="noopener noreferrer" style="color:#2575fc; font-weight:bold; text-decoration:none;">
+                    <a href="<?php echo htmlspecialchars($join_url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" style="color:#2575fc; font-weight:bold; text-decoration:none;">
                       🔗 View Group
                     </a>
                 </td>

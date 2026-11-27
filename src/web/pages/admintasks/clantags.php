@@ -107,9 +107,9 @@ For support and installation notes visit http://www.hlxcommunity.com
     <td class="fSmall">{S3G}Player</td>
 </tr>
 <tr class="bg1" style="vertical-align:middle;">
-    <td class="fSmall">rex>></td>
-    <td class="fSmall">Matches the string "rex>>", "REX>>", etc.</td>
-    <td class="fSmall">REX>>Tyranno</td>
+    <td class="fSmall">rex&gt;&gt;</td>
+    <td class="fSmall">Matches the string "rex&gt;&gt;", "REX&gt;&gt;", etc.</td>
+    <td class="fSmall">REX&gt;&gt;Tyranno</td>
 </tr>
 </table><br />
 

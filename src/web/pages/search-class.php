@@ -165,10 +165,10 @@ For support and installation notes visit http://www.hlxcommunity.com
     <br /><br />
 
 <?php
-            $sr_query = preg_replace('/^STEAM_\d+?\:/i', '', $this->query);
+            $sr_query = (string)preg_replace('/^STEAM_\d+?\:/i', '', $this->query);
             // Security: Escape query
             $sr_query = $db->escape($sr_query);
-            $sr_query = preg_replace('/\s/', '%', $sr_query);
+            $sr_query = (string)preg_replace('/\s/', '%', $sr_query);
 
             // Security: Escape game variable for queries
             $game_esc = $db->escape($this->game);
@@ -358,8 +358,13 @@ For support and installation notes visit http://www.hlxcommunity.com
                         hlstats_Players
                     ON
                         hlstats_Players.playerId = hlstats_PlayerUniqueIds.playerId
+                    LEFT JOIN
+                        hlstats_Games
+                    ON
+                        hlstats_Games.code = hlstats_PlayerUniqueIds.game
                     WHERE
-                        hlstats_PlayerUniqueIds.uniqueId LIKE '%$sr_query%'
+                        hlstats_Games.hidden = '0'
+                        AND hlstats_PlayerUniqueIds.uniqueId LIKE '%$sr_query%'
                         $andgame
                 ");
 
@@ -572,9 +577,14 @@ For support and installation notes visit http://www.hlxcommunity.com
                         COUNT(*)
                     FROM
                         hlstats_Clans
+                    LEFT JOIN hlstats_Games ON
+                        hlstats_Games.code = hlstats_Clans.game
                     WHERE
-                        hlstats_Clans.tag LIKE '%$sr_query%'
-                        OR hlstats_Clans.name LIKE '%$sr_query%'
+                        hlstats_Games.hidden = '0'
+                        AND (
+                            hlstats_Clans.tag LIKE '%$sr_query%'
+                            OR hlstats_Clans.name LIKE '%$sr_query%'
+                        )
                         $andgame
                 ");
                 $row = $db->fetch_row($resultCount);

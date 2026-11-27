@@ -209,7 +209,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 <input type="hidden" name="sort" value="<?php echo htmlspecialchars((string)($table->sort ?? ''), ENT_QUOTES, 'UTF-8'); ?>" />
 <input type="hidden" name="sortorder" value="<?php echo htmlspecialchars((string)($table->sortorder ?? ''), ENT_QUOTES, 'UTF-8'); ?>" />
 
-<b style="padding-left:35px;">&#149;</b> Show only events of type: <?php
+<b style="padding-left:35px;">&#8226;</b> Show only events of type: <?php
     $resultTypes = $db->query("
         SELECT
             DISTINCT eventType

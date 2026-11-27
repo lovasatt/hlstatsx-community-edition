@@ -52,7 +52,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     $game = isset($game) ? (string)$game : '';
     $game_esc = $db->escape($game);
     $game_url = urlencode($game);
-    $map_esc  = $db->escape((string)$map);
+    $map_esc  = $db->escape(htmlspecialchars_decode((string)$map, ENT_QUOTES));
     $map_url  = urlencode((string)$map);
     $scripturl = htmlspecialchars((string)($g_options['scripturl'] ?? 'hlstats.php'), ENT_QUOTES, 'UTF-8');
     $deletedays = (int)($g_options['DeleteDays'] ?? 28);

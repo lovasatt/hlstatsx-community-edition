@@ -49,6 +49,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 ?>
 
 &nbsp;&nbsp;&nbsp;&nbsp;<img src="<?php echo IMAGE_PATH; ?>/downarrow.gif" width="9" height="6" class="imageformat" alt="" /><b>&nbsp;<?php
+    $hostgroup = '';
     if (isset($_GET['hostgroup'])) {
         $hostgroup = (string)$_GET['hostgroup'];
 

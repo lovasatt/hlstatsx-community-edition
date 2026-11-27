@@ -64,7 +64,7 @@ function valid_game($str)
     if (is_array($str)) {
         return '';
     }
-    return substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$str), 0, 32);
+    return substr((string)preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$str), 0, 32);
 }
 
 /**
@@ -114,8 +114,8 @@ function getFlag($flag, $type='url')
 /**
  * valid_request()
  * 
- * @param string $str
- * @param boolean $numeric
+ * @param mixed $str
+ * @param bool|int $numeric
  * @return mixed request
  */
 function valid_request($str, $numeric = false)
@@ -141,7 +141,7 @@ function valid_request($str, $numeric = false)
 /**
  * timestamp_to_str()
  * 
- * @param integer $timestamp
+ * @param int|float|string $seconds
  * @return string Formatted Timestamp
  */
 function timestamp_to_str($seconds)
@@ -158,7 +158,7 @@ function timestamp_to_str($seconds)
 
     // DateTime class doesn't work with float type,
     // doesn't matter we don't need microsecond precision :D
-    $seconds = round((float)$seconds);
+    $seconds = (int)round((float)$seconds);
 
     $dtF = new \DateTime('@0');
     $dtT = new \DateTime("@$seconds");
@@ -207,7 +207,7 @@ function error($message, $exit = true)
  * @param mixed $key
  * @param mixed $value
  * @param mixed $notkeys
- * @return
+ * @return string
  */
 function makeQueryString($key, $value, $notkeys = array())
 {
@@ -242,9 +242,10 @@ function makeQueryString($key, $value, $notkeys = array())
  * 
  * @param mixed $title
  * @param mixed $location
- * @return
+ * @return void
+ * @param mixed $extra
  */
-function pageHeader($title = '', $location = '')
+function pageHeader($title = '', $location = '', $extra = '')
 {
     global $db, $g_options;
     if ( defined('PAGE') && PAGE == 'HLSTATS' )
@@ -263,7 +264,7 @@ function pageHeader($title = '', $location = '')
 /**
  * pageFooter()
  * 
- * @return
+ * @return void
  */
 function pageFooter()
 {
@@ -302,7 +303,7 @@ function getSortArrow($sort, $sortorder, $name, $longname, $var_sort = 'sort', $
 	$othersortorder = 'asc';
     }
     
-    $arrowstring = '<a href="' . $g_options['scripturl'] . '?' . makeQueryString($var_sort, $name,
+    $arrowstring = '<a href="' . hlx_h($g_options['scripturl'] ?? 'hlstats.php') . '?' . makeQueryString($var_sort, $name,
 	array($var_sortorder));
 
     if ($sort == $name)
@@ -349,7 +350,7 @@ function getSortArrow($sort, $sortorder, $name, $longname, $var_sort = 'sort', $
  * @param mixed $name
  * @param mixed $values
  * @param string $currentvalue
- * @return The 'currentvalue' will be given the SELECTED attribute.
+ * @return string The 'currentvalue' will be given the SELECTED attribute.
  */
 function getSelect($name, $values, $currentvalue = '')
 {
@@ -384,10 +385,9 @@ function getSelect($name, $values, $currentvalue = '')
  * getLink()
  * 
  * @param mixed $url
- * @param integer $maxlength
  * @param string $type
  * @param string $target
- * @return
+ * @return string
  */
 
 function getLink($url, $type = 'http://', $target = '_blank')
@@ -557,43 +557,88 @@ function getJSText($js)
     return "\t<script type=\"text/javascript\" src=\"".INCLUDE_PATH."/js/$js.js\"></script> \n";
 }
 
-function get_player_rank($playerdata) {
+/**
+ * @param array<string, mixed> $playerdata
+ */
+function get_player_rank(array $playerdata): int
+{
     global $db, $g_options;
 
-    $rank = 0;
-    $tempdeaths = (int)($playerdata['deaths'] ?? 0);
-    if ($tempdeaths == 0)
+    $player_id = (isset($playerdata['playerId']) && is_numeric($playerdata['playerId']))
+        ? max(0, (int)$playerdata['playerId'])
+        : 0;
+
+    $tempdeaths = (isset($playerdata['deaths']) && is_numeric($playerdata['deaths']))
+        ? (int)$playerdata['deaths']
+        : 0;
+    if ($tempdeaths < 1) {
         $tempdeaths = 1;
+    }
 
-    $game_esc = $db->escape((string)($playerdata['game'] ?? ''));
-    $rankingtype = (string)($g_options['rankingtype'] ?? 'skill');
-    // Ensure rankingtype is safe (usually kills or skill)
-    if ($rankingtype !== 'kills' && $rankingtype !== 'skill') $rankingtype = 'skill';
+    $game = (isset($playerdata['game']) && is_string($playerdata['game']))
+        ? $playerdata['game']
+        : '';
+    $game_esc = $db->escape($game);
 
-    $player_rank_val = $db->escape((string)($playerdata[$rankingtype] ?? 0));
-    $player_kills = (float)($playerdata['kills'] ?? 0);
+    $raw_rankingtype = (isset($g_options['rankingtype']) && is_string($g_options['rankingtype']))
+        ? $g_options['rankingtype']
+        : 'skill';
+    $rankingtype = ($raw_rankingtype === 'kills') ? 'kills' : 'skill';
+
+    $player_rank_val = (isset($playerdata[$rankingtype]) && is_numeric($playerdata[$rankingtype]))
+        ? max(0, (int)$playerdata[$rankingtype])
+        : 0;
+
+    $player_kills = (isset($playerdata['kills']) && is_numeric($playerdata['kills']))
+        ? max(0, (int)$playerdata['kills'])
+        : 0;
+
+    $tie_sql = '';
+    if (isset($playerdata['lastName']) && is_string($playerdata['lastName'])) {
+        $lastname_esc = $db->escape($playerdata['lastName']);
+        $tie_sql = "
+                    OR (
+                        (CAST(kills AS UNSIGNED) * $tempdeaths) = ($player_kills * IF(deaths = 0, 1, deaths))
+                        AND (
+                            lastName < '$lastname_esc'
+                            OR (lastName = '$lastname_esc' AND playerId < $player_id)
+                        )
+                    )";
+    }
+
     $query = "
-	SELECT
-	    COUNT(*)
-	FROM
-	    hlstats_Players
-	WHERE
-	    game='$game_esc'
-	    AND hideranking = 0
-	    AND kills >= 1
-	    AND (
-		    (".$rankingtype." > '".$player_rank_val."') OR (
-			(".$rankingtype." = '".$player_rank_val."') AND (kills/IF(deaths=0,1,deaths) > ".($player_kills/$tempdeaths).")
-		    )
-	    )
+        SELECT
+            COUNT(*)
+        FROM
+            hlstats_Players
+        WHERE
+            game = '$game_esc'
+            AND hideranking = 0
+            AND kills >= 1
+            AND playerId != $player_id
+            AND (
+                $rankingtype > $player_rank_val
+                OR (
+                    $rankingtype = $player_rank_val
+                    AND (
+                        (CAST(kills AS UNSIGNED) * $tempdeaths) > ($player_kills * IF(deaths = 0, 1, deaths))
+                        $tie_sql
+                    )
+                )
+            )
     ";
+
     $result = $db->query($query);
+    if (!$result) {
+        return 1;
+    }
+
     $row = $db->fetch_row($result);
     $db->free_result($result);
-    $rank = ($row) ? (int)$row[0] : 0;
-    $rank++;
 
-    return $rank;
+    $rank = (is_array($row) && isset($row[0]) && is_numeric($row[0])) ? (int)$row[0] : 0;
+
+    return $rank + 1;
 }
 
 /**
@@ -604,7 +649,7 @@ function get_player_rank($playerdata) {
  */
 function hex2rgb($hexVal = '')
 {
-    $hexVal = preg_replace('/[^a-fA-F0-9]/', '', (string)$hexVal);
+    $hexVal = (string)preg_replace('/[^a-fA-F0-9]/', '', (string)$hexVal);
     if (strlen($hexVal) == 3)
     {
         $hexVal = $hexVal[0] . $hexVal[0] . $hexVal[1] . $hexVal[1] . $hexVal[2] . $hexVal[2];
@@ -615,4 +660,33 @@ function hex2rgb($hexVal = '')
     }
     $arrTmp = array_map('hexdec', str_split($hexVal, 2));
     return array('red' => $arrTmp[0] ?? 0, 'green' => $arrTmp[1] ?? 0, 'blue' => $arrTmp[2] ?? 0);
+}
+
+if (!function_exists('hlx_color')) {
+    // GD color allocation that never returns false (falls back to color index 0)
+    function hlx_color(\GdImage $img, int $r, int $g, int $b): int
+    {
+        $c = imagecolorallocate(
+            $img,
+            max(0, min(255, $r)),
+            max(0, min(255, $g)),
+            max(0, min(255, $b))
+        );
+        return ($c === false) ? 0 : $c;
+    }
+}
+
+if (!function_exists('hlx_color_alpha')) {
+    // Same as hlx_color() but with an alpha channel
+    function hlx_color_alpha(\GdImage $img, int $r, int $g, int $b, int $a): int
+    {
+        $c = imagecolorallocatealpha(
+            $img,
+            max(0, min(255, $r)),
+            max(0, min(255, $g)),
+            max(0, min(255, $b)),
+            max(0, min(127, $a))
+        );
+        return ($c === false) ? 0 : $c;
+    }
 }

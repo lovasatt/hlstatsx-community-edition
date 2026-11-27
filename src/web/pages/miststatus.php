@@ -32,7 +32,7 @@ class CMistStatus
     public static function sanitizeHost($host)
     {
         $host = trim((string)$host);
-        $host = preg_replace('~^[a-z][a-z0-9+.\-]*://~i', '', $host);
+        $host = (string)preg_replace('~^[a-z][a-z0-9+.\-]*://~i', '', $host);
         $host = trim(explode('/', $host, 2)[0]);
         if ($host === '') {
             return '';
@@ -79,31 +79,28 @@ class CMistStatus
     private function fetchUrl($url, &$errno = 0, &$code = 0)
     {
         $ch = curl_init($url);
-        $opts = [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 2,
-            CURLOPT_CONNECTTIMEOUT => 1,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS      => 2,
-            CURLOPT_ENCODING       => "",
-            CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; HLstatsX-MistEngine/2.0)',
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => 0
-        ];
-
-        if (defined('CURLOPT_PROTOCOLS_STR')) {
-            $opts[CURLOPT_PROTOCOLS_STR]       = 'http,https';
-            $opts[CURLOPT_REDIR_PROTOCOLS_STR] = 'http,https';
-        } else {
-            $opts[CURLOPT_PROTOCOLS]       = CURLPROTO_HTTP | CURLPROTO_HTTPS;
-            $opts[CURLOPT_REDIR_PROTOCOLS] = CURLPROTO_HTTP | CURLPROTO_HTTPS;
+        if ($ch === false) {
+            return false;
         }
+        $opts = [
+            CURLOPT_RETURNTRANSFER       => true,
+            CURLOPT_TIMEOUT              => 2,
+            CURLOPT_CONNECTTIMEOUT       => 1,
+            CURLOPT_FOLLOWLOCATION       => true,
+            CURLOPT_MAXREDIRS            => 2,
+            CURLOPT_ENCODING             => "",
+            CURLOPT_USERAGENT            => 'Mozilla/5.0 (compatible; HLstatsX-MistEngine/2.0)',
+            CURLOPT_SSL_VERIFYPEER       => !(defined('HLX_MIST_INSECURE_TLS') && HLX_MIST_INSECURE_TLS),
+            CURLOPT_SSL_VERIFYHOST       => (defined('HLX_MIST_INSECURE_TLS') && HLX_MIST_INSECURE_TLS) ? 0 : 2,
+            CURLOPT_PROTOCOLS_STR        => 'http,https',
+            CURLOPT_REDIR_PROTOCOLS_STR  => 'http,https'
+        ];
 
         curl_setopt_array($ch, $opts);
         $res   = curl_exec($ch);
         $errno = curl_errno($ch);
         $code  = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        $ch    = null;
 
         if ($code === 200 && is_string($res) && $res !== '') {
             return $res;
@@ -290,9 +287,12 @@ class CMistStatus
             'scheme'       => $this->m_scheme,
             'ttl'          => (int)$ttl
         ];
-        $tmp = $cache_file . '.' . getmypid() . '.tmp';
-        if (@file_put_contents($tmp, json_encode($to_cache), LOCK_EX) !== false) {
-            @rename($tmp, $cache_file);
+        $encoded = json_encode($to_cache);
+        if (is_string($encoded) && $encoded !== '') {
+            $tmp = $cache_file . '.' . getmypid() . '.tmp';
+            if (@file_put_contents($tmp, $encoded, LOCK_EX) !== false) {
+                @rename($tmp, $cache_file);
+            }
         }
     }
 

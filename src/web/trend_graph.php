@@ -18,7 +18,7 @@
     HLstats - Real-time player and clan rankings and statistics for Half-Life
     http://sourceforge.net/projects/hlstats/
     Copyright (C) 2001  Simon Garner
-		
+
     This program is free software; you can redistribute it and/or
     modify it under the terms of the GNU General Public License
     as published by the Free Software Foundation; either version 2
@@ -129,7 +129,7 @@
         @mkdir($cache_dir, 0755, true);
     }
 
-    $style_key = substr(md5(json_encode(array($bg_color, $color))), 0, 8);
+    $style_key = substr(md5((string)json_encode(array($bg_color, $color))), 0, 8);
     $cache_image = IMAGE_PATH . "/progress/trend_{$player}_{$last_time}_{$style_key}.png";
 
     if (file_exists($cache_image))

@@ -102,20 +102,29 @@ class teamspeakDisplayClass
             $headers[] = 'x-api-key: ' . trim($apiKey);
         }
 
+        if (!function_exists('curl_init')) {
+            $this->error = 'PHP cURL extension is not installed.';
+            return false;
+        }
+
         $fetch_json = function($endpoint) use ($base_url, $headers) {
             $ch = curl_init($base_url . $endpoint);
+            if ($ch === false) {
+                return false;
+            }
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_TIMEOUT        => 3,
                 CURLOPT_CONNECTTIMEOUT => 2,
                 CURLOPT_ENCODING       => "",
-                CURLOPT_HTTPHEADER     => $headers
+                CURLOPT_HTTPHEADER     => $headers,
+                CURLOPT_PROTOCOLS_STR  => 'http,https'
             ]);
             $res = curl_exec($ch);
-            $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
+            $http_code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $ch = null;
 
-            if ($http_code === 200 && !empty($res)) {
+            if ($http_code === 200 && is_string($res) && $res !== '') {
                 $data = json_decode($res, true);
                 if (is_array($data) && isset($data['status']['code']) && (int)$data['status']['code'] === 0) {
                     return $data['body'] ?? [];
@@ -473,7 +482,7 @@ class teamspeakDisplayClass
         $this->error  = '';
         $raw_host = trim((string)($settings["serveraddress"] ?? '127.0.0.1'));
         // Sanitize hostname: strip protocol prefixes (ts3server://, http://, ://) and trailing slashes
-        $host = preg_replace('~^([a-z0-9_]+://|://)~i', '', $raw_host);
+        $host = (string)preg_replace('~^([a-z0-9_]+://|://)~i', '', $raw_host);
         $host = rtrim($host, '/');
 
         // Strip port safely for both IPv4 and bracketed IPv6 addresses
@@ -505,8 +514,8 @@ class teamspeakDisplayClass
         $cache_file = rtrim($cache_dir, '/\\') . '/ts_query_' . md5($host . '_' . $qport . '_' . $uport) . '.json';
 
         $stale = null;
-        if (file_exists($cache_file)) {
-            $age = time() - filemtime($cache_file);
+        if (is_file($cache_file)) {
+            $age = time() - (int)@filemtime($cache_file);
             $cached_content = @file_get_contents($cache_file);
             if ($cached_content) {
                 $decoded = json_decode($cached_content, true);
@@ -551,7 +560,8 @@ class teamspeakDisplayClass
 
         // Branch by detected protocol
         if ($this->is_ts3) {
-            $ts3_result = $this->_queryTS3Server($socket, $uport, $raw_pass);
+            $ts3_pass = ($api_key !== '') ? $api_key : $raw_pass;
+            $ts3_result = $this->_queryTS3Server($socket, $uport, $ts3_pass);
             $this->_closeConnection($socket);
             if ($ts3_result === false) {
                 $result = ["queryerror" => 2, "error_msg" => $this->error];

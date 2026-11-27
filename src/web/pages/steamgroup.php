@@ -92,11 +92,13 @@ if (!function_exists('getSteamNewsBadgeHtml')) {
 
         // 2. Sort all 29+ games by name length descending
         uksort($hlx_games, function($a, $b) {
-            return strlen($b) <=> strlen($a);
+            return strlen((string)$b) <=> strlen((string)$a);
         });
 
         // 3. Match 29+ game titles/codes strictly at Start, End, or Delimited
         foreach ($hlx_games as $g_name => $g_code) {
+            $g_name = (string)$g_name;
+            $g_code = (string)$g_code;
             if ($g_name === '' || $g_code === '') continue;
 
             $name_pattern = '/(?:^|[\[\(\s\-_|])' . preg_quote($g_name, '/') . '(?:$|[\]\)\s\-_:])/i';

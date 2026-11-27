@@ -97,7 +97,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                     $optval = $raw_val;
                     $search_pattern  = array('/<script\b[^>]*>(.*?)<\/script>/is', '/<script/i', '/;/');
                     $replace_pattern = array('', '', '');
-                    $optval = preg_replace($search_pattern, $replace_pattern, $optval);
+                    $optval = (string)preg_replace($search_pattern, $replace_pattern, $optval);
                 } else {
                     $optval = valid_request($raw_val, false);
                 }

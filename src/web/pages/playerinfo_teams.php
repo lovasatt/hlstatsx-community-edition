@@ -171,7 +171,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     $fname = array();
     while ($rowdata = $db->fetch_row($result))
     {
-        $code = preg_replace("/[ \r\n\t]+/", "", (string)$rowdata[0]);
+        $code = (string)preg_replace("/[ \r\n\t]+/", "", (string)$rowdata[0]);
         $fname[strtolower($code)] = htmlspecialchars((string)$rowdata[1], ENT_QUOTES, 'UTF-8');
     }
     $db->free_result($result);

@@ -215,7 +215,7 @@ if (!empty($_POST)) {
                     $custom_error = true;
                 }
 
-                $new_addr = preg_replace('~^https?://~i', '', $new_addr);
+                $new_addr = (string)preg_replace('~^https?://~i', '', $new_addr);
                 $new_addr = explode('/', $new_addr)[0];
                 if (preg_match('/^\[([0-9a-f:.]+)\](?::(\d+))?$/i', $new_addr, $bm)) {
                     $new_addr = $bm[1];
@@ -258,7 +258,7 @@ if (!empty($_POST)) {
 
             } else {
                 // Clean TeamSpeak / Ventrilo address: strip protocol prefixes (ts3server://, http://, ://)
-                $new_addr = preg_replace('~^([a-z0-9_]+://|://)~i', '', $new_addr);
+                $new_addr = (string)preg_replace('~^([a-z0-9_]+://|://)~i', '', $new_addr);
                 $new_addr = rtrim($new_addr, '/');
 
                 // Split hostname and port if provided as host:port (e.g. voice.com:9987)
@@ -363,7 +363,7 @@ if (!empty($_POST)) {
                     $custom_error = true;
                     break;
                 }
-                $addr_val = preg_replace('~^https?://~i', '', $addr_val);
+                $addr_val = (string)preg_replace('~^https?://~i', '', $addr_val);
                 $addr_val = explode('/', $addr_val)[0];
                 if (preg_match('/^\[([0-9a-f:.]+)\](?::(\d+))?$/i', $addr_val, $bm)) {
                     $addr_val = $bm[1];

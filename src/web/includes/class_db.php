@@ -139,8 +139,6 @@ class DB_mysql
                 if ($this->link) mysqli_close($this->link);
                 $this->error("Database initialization failed: " . $e->getMessage());
             }
-
-	    return $this->link;
 	}
 	else
 	{
@@ -288,7 +286,7 @@ class DB_mysql
         {
                 try {
         	$calc_result = mysqli_query($this->link, "select found_rows() as rowcount");
-        if($calc_result && $row = mysqli_fetch_assoc($calc_result))
+        if($calc_result instanceof mysqli_result && $row = mysqli_fetch_assoc($calc_result))
         {
             $this->last_calc_rows = (int)$row['rowcount'];
         }
@@ -314,7 +312,7 @@ class DB_mysql
 	    {
 	$backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2);
                 $bt = isset($backtrace[1]) ? $backtrace[1] : (isset($backtrace[0]) ? $backtrace[0] : null);
-                $file_info = ($bt && isset($bt['file'])) ? basename($bt['file']) . ':' . $bt['line'] : 'unknown';
+                $file_info = ($bt && isset($bt['file'])) ? basename($bt['file']) . ':' . ($bt['line'] ?? 0) : 'unknown';
                 $escaped_source = mysqli_real_escape_string($this->link, $file_info);
                 $duration = $endtime - $starttime;
                 
@@ -358,7 +356,7 @@ class DB_mysql
             }
             if (mysqli_data_seek($query_id, (int)$row_idx)) {
                 $row_data = mysqli_fetch_array($query_id);
-                return (is_array($row_data) && array_key_exists($field, $row_data)) ? $row_data[$field] : false;
+                return (is_array($row_data) && (is_int($field) || is_string($field)) && array_key_exists($field, $row_data)) ? $row_data[$field] : false;
             }
 	}
 	return false;

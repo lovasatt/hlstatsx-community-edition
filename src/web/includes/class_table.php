@@ -246,8 +246,8 @@ class Table
 		$cellbody = '';
                 
                 // PHP 8 Fix: Ensure key exists
-		$colval = isset($rowdata[$col->name]) ? $rowdata[$col->name] : null;
-                $colval_lower = (!empty($colval)) ? mb_strtolower((string)$colval, 'UTF-8') : null;
+                $colval = isset($rowdata[$col->name]) ? $rowdata[$col->name] : null;
+                $colval_lower = (!empty($colval)) ? mb_strtolower((string)$colval, 'UTF-8') : '';
 
 		if ($col->align != 'left')
 		{
@@ -303,7 +303,7 @@ class Table
 		    else
 		    {
 			$col->flag = 'player';
-			$cellbody .= '<img src="' . IMAGE_PATH 	. "/$col->flag.gif\" class=\"tableicon\" alt=\"$col->icon.gif\" />";
+			$cellbody .= '<img src="' . IMAGE_PATH . "/$col->flag.gif\" class=\"tableicon\" alt=\"player\" />";
 		    }                
 		}  
 		
@@ -321,7 +321,7 @@ class Table
 
 		    case 'roleimg':
 		    	    $image = getImage("/games/$game/roles/" . $colval_lower);
-		    	    $role_name = (is_array($col->fname) && $colval_lower !== null && isset($col->fname[$colval_lower])) ? (string)$col->fname[$colval_lower] : ucwords(preg_replace('/_/', ' ', (string)$colval));
+		    	    $role_name = (is_array($col->fname) && $colval_lower !== '' && isset($col->fname[$colval_lower])) ? (string)$col->fname[$colval_lower] : ucwords(str_replace('_', ' ', (string)$colval));
 		    	    // check if image exists for game -- otherwise check realgame
 		    	    if ($image)
 		    	    {
@@ -338,7 +338,7 @@ class Table
 		    case 'weaponimg':
 			// Check if game has the image -- if not, failback to real game.  If not, no image.
                         // PHP 8 Fix: Safe ternary operator priority
-                        $fname_val = hlx_h((!empty($col->fname) && is_array($col->fname) && isset($col->fname[$colval_lower])) ? $col->fname[$colval_lower] : ucwords(preg_replace('/_/', ' ', (string)$colval)));
+                        $fname_val = hlx_h((!empty($col->fname) && is_array($col->fname) && isset($col->fname[$colval_lower])) ? $col->fname[$colval_lower] : ucwords(str_replace('_', ' ', (string)$colval)));
                         
 			$image = getImage("/games/$game/weapons/" . $colval_lower);
 			if ($image)
@@ -391,7 +391,7 @@ class Table
                             $gallery_attr = $has_gallery ? ' data-gallery="heatmap-' . htmlspecialchars((string)$colval, ENT_QUOTES, 'UTF-8') . '"' : '';
 
                             $primary_layer_title = '';
-                            if ($has_gallery && isset($sec_list) && is_array($sec_list)) {
+                            if ($has_gallery && is_array($sec_list)) {
                                 foreach ($sec_list as $sItem) {
                                     if (($sItem['suffix'] ?? '') === '') {
                                         $primary_layer_title = !empty($sItem['title'])
@@ -407,13 +407,13 @@ class Table
                                 : "Heatmap: $colval";
 
                             $cellbody .= "<span style=\"text-align: center;\">"
-                                      . "<a href=\"" . $heatmap['url'] . "\" class=\"glightbox\"$gallery_attr data-glightbox=\"title: " . htmlspecialchars($main_title, ENT_QUOTES, 'UTF-8') . "\">"
-                                      . "<img width=\"20\" height=\"16\" src=\"" . $heatmapthumb['url'] . "\" alt=\"$colval\" />"
+                                      . "<a href=\"" . hlx_h($heatmap['url']) . "\" class=\"glightbox\"$gallery_attr data-glightbox=\"title: " . htmlspecialchars($main_title, ENT_QUOTES, 'UTF-8') . "\">"
+                                      . "<img width=\"20\" height=\"16\" src=\"" . hlx_h($heatmapthumb['url']) . "\" alt=\"" . hlx_h($colval) . "\" />"
                                       . "</a>";
 
                             // Hidden secondary slides for GLightbox carousel
                             foreach ($sub_layers as $layer) {
-                                $cellbody .= "<a href=\"" . $layer['url'] . "\" class=\"glightbox\"$gallery_attr data-glightbox=\"title: " . htmlspecialchars($layer['title'], ENT_QUOTES, 'UTF-8') . "\" style=\"display:none;\"></a>";
+                                $cellbody .= "<a href=\"" . hlx_h($layer['url']) . "\" class=\"glightbox\"$gallery_attr data-glightbox=\"title: " . htmlspecialchars($layer['title'], ENT_QUOTES, 'UTF-8') . "\" style=\"display:none;\"></a>";
                             }
 
                             $cellbody .= "</span>";
@@ -424,8 +424,8 @@ class Table
 		    default:
 			if ($this->showranking && $rank == 1 && $i == 1)
 			    $cellbody .= '<b>';
-			if ((is_numeric($colval)) && ($colval >= 1000))
-			    $colval = number_format($colval);
+                        if ((is_numeric($colval)) && ($colval >= 1000))
+                            $colval = number_format((float)$colval);
                         // PHP 8 Fix: Ensure string for htmlspecialchars
 			    $colval = nl2br(hlx_h($colval));
 
@@ -434,7 +434,7 @@ class Table
 			    $colval = preg_replace_callback('/%A%(https?:\/\/[^ %"\'<>]+)%/i', function ($m) {
 		    	    return '<a href="' . $m[1] . '" rel="noopener noreferrer">';
 			}, $colval);
-			$colval = preg_replace('/%\/A%/', '</a>', $colval);
+			$colval = str_replace('%/A%', '</a>', (string)$colval);
 		        }
 			$cellbody .= $colval;
 			    if ($this->showranking && $rank == 1 && $i == 1)
@@ -540,8 +540,8 @@ class Table
     {
 	global $g_options;
 
-	echo "$prefix<a href=\"" . $g_options['scripturl'] . '?'
-	    . makeQueryString($this->var_page, $number);
+        echo "$prefix<a href=\"" . hlx_h($g_options['scripturl'] ?? 'hlstats.php') . '?'
+            . makeQueryString($this->var_page, $number);
 	if ($this->sorthash)
 	    echo "#$this->sorthash";
 	

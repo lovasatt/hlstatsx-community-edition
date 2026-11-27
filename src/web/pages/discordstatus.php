@@ -60,24 +60,32 @@ class CDiscordStatus
             return '';
         }
 
+        if (!function_exists('curl_init')) {
+            return '';
+        }
         $invite_code = $m[1];
         $inv_ch = curl_init("https://discord.com/api/v10/invites/" . urlencode($invite_code));
+        if ($inv_ch === false) {
+            return '';
+        }
         curl_setopt_array($inv_ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 3,
-            CURLOPT_CONNECTTIMEOUT => 2,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS      => 2,
-            CURLOPT_ENCODING       => "",
-            CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; HLstatsX-CommunityEdition/2.0)',
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2
+            CURLOPT_RETURNTRANSFER       => true,
+            CURLOPT_TIMEOUT              => 3,
+            CURLOPT_CONNECTTIMEOUT       => 2,
+            CURLOPT_FOLLOWLOCATION       => true,
+            CURLOPT_MAXREDIRS            => 2,
+            CURLOPT_ENCODING             => "",
+            CURLOPT_USERAGENT            => 'Mozilla/5.0 (compatible; HLstatsX-CommunityEdition/2.0)',
+            CURLOPT_SSL_VERIFYPEER       => true,
+            CURLOPT_SSL_VERIFYHOST       => 2,
+            CURLOPT_PROTOCOLS_STR        => 'https',
+            CURLOPT_REDIR_PROTOCOLS_STR  => 'https'
         ]);
         $inv_raw = curl_exec($inv_ch);
         $inv_http = curl_getinfo($inv_ch, CURLINFO_HTTP_CODE);
-        curl_close($inv_ch);
+        $inv_ch = null;
 
-        if ($inv_http === 200 && !empty($inv_raw)) {
+        if ($inv_http === 200 && is_string($inv_raw) && $inv_raw !== '') {
             $inv_json = json_decode($inv_raw, true);
             if (!empty($inv_json['guild']['icon'])) {
                 $icon_hash = (string)$inv_json['guild']['icon'];
@@ -150,32 +158,45 @@ class CDiscordStatus
         if (!$json) {
             $url = "https://discord.com/api/guilds/" . $guild_id . "/widget.json";
 
+            if (!function_exists('curl_init')) {
+                $this->m_error = 'PHP cURL extension is not installed.';
+                return false;
+            }
             $ch = curl_init($url);
+            if ($ch === false) {
+                $this->m_error = 'Failed to initialize cURL.';
+                return false;
+            }
             curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT        => 4,
-                CURLOPT_CONNECTTIMEOUT => 3,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_MAXREDIRS      => 3,
-                CURLOPT_ENCODING       => "",
-                CURLOPT_USERAGENT      => 'Mozilla/5.0 (compatible; HLstatsX-DiscordEngine/2.0)',
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_SSL_VERIFYHOST => 2
+                CURLOPT_RETURNTRANSFER       => true,
+                CURLOPT_TIMEOUT              => 4,
+                CURLOPT_CONNECTTIMEOUT       => 3,
+                CURLOPT_FOLLOWLOCATION       => true,
+                CURLOPT_MAXREDIRS            => 3,
+                CURLOPT_ENCODING             => "",
+                CURLOPT_USERAGENT            => 'Mozilla/5.0 (compatible; HLstatsX-DiscordEngine/2.0)',
+                CURLOPT_SSL_VERIFYPEER       => true,
+                CURLOPT_SSL_VERIFYHOST       => 2,
+                CURLOPT_PROTOCOLS_STR        => 'https',
+                CURLOPT_REDIR_PROTOCOLS_STR  => 'https'
             ]);
 
             $json = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $curl_err = curl_error($ch);
             $curl_errno = curl_errno($ch);
-            curl_close($ch);
+            $ch = null;
 
             if ($curl_errno !== 0) {
-                $this->m_error = 'cURL Connection Error (' . $curl_errno . '): ' . $curl_err;
-                $this->writeCache($cache_file, json_encode(['__hlx_error' => $this->m_error]), LOCK_EX);
-                return false;
-            }
-
-            if ($code === 200 && !empty($json)) {
+                if ($stale_raw !== null) {
+                    @touch($cache_file);
+                    $json = $stale_raw;
+                } else {
+                    $this->m_error = 'cURL Connection Error (' . $curl_errno . '): ' . $curl_err;
+                    $this->writeCache($cache_file, json_encode(['__hlx_error' => $this->m_error]), LOCK_EX);
+                    return false;
+                }
+            } elseif ($code === 200 && is_string($json) && $json !== '') {
                 $test_decode = json_decode($json, true);
                 if (is_array($test_decode) && json_last_error() === JSON_ERROR_NONE) {
                     if (isset($test) && is_array($test) && !empty($test['__hlx_server_icon']) && $test['__hlx_server_icon'] !== 'none') {
@@ -183,25 +204,33 @@ class CDiscordStatus
                         $json = json_encode($test_decode);
                     }
                     $this->writeCache($cache_file, $json, LOCK_EX);
+                } elseif ($stale_raw !== null) {
+                    @touch($cache_file);
+                    $json = $stale_raw;
                 } else {
                     $this->m_error = 'Invalid data format received from Discord API.';
                     $this->writeCache($cache_file, json_encode(['__hlx_error' => $this->m_error]), LOCK_EX);
                     return false;
                 }
             } else {
-                if ($code === 429) {
-                    $this->m_error = 'Discord API rate limit reached (HTTP 429). Please try again shortly.';
-                } elseif ($code === 403 || $code === 404) {
-                    $this->m_error = 'Discord widget is disabled in Discord Server Settings, or the Server ID is incorrect (HTTP ' . $code . ').';
+                if ($code !== 403 && $code !== 404 && $stale_raw !== null) {
+                    @touch($cache_file);
+                    $json = $stale_raw;
                 } else {
-                    $this->m_error = 'Discord API returned unexpected HTTP status code: ' . $code;
+                    if ($code === 429) {
+                        $this->m_error = 'Discord API rate limit reached (HTTP 429). Please try again shortly.';
+                    } elseif ($code === 403 || $code === 404) {
+                        $this->m_error = 'Discord widget is disabled in Discord Server Settings, or the Server ID is incorrect (HTTP ' . $code . ').';
+                    } else {
+                        $this->m_error = 'Discord API returned unexpected HTTP status code: ' . $code;
+                    }
+                    $this->writeCache($cache_file, json_encode(['__hlx_error' => $this->m_error]), LOCK_EX);
+                    return false;
                 }
-                $this->writeCache($cache_file, json_encode(['__hlx_error' => $this->m_error]), LOCK_EX);
-                return false;
             }
         }
 
-        $data = json_decode($json, true);
+        $data = is_string($json) ? json_decode($json, true) : null;
         if (!is_array($data) || json_last_error() !== JSON_ERROR_NONE) {
             @unlink($cache_file);
             $this->m_error = 'Failed to parse JSON response from Discord API.';
@@ -213,8 +242,6 @@ class CDiscordStatus
 
         $raw_channels = (array)($data['channels'] ?? []);
         $raw_members  = (array)($data['members'] ?? []);
-
-        $this->m_channels = count($raw_channels);
 
         // Priority Invite Link Resolution:
         // 1. If admin specified an invite in HLstatsX password field, ALWAYS honor it.

@@ -305,6 +305,10 @@ For support and installation notes visit http://www.hlxcommunity.com
         }
         if ($rank_type == 0)
         {
+            $kpd_expr = '(hlstats_Players.kills / IF(hlstats_Players.deaths = 0, 1, hlstats_Players.deaths))';
+            $order_sort  = ($table->sort === 'kpd')  ? $kpd_expr : $table->sort;
+            $order_sort2 = ($table->sort2 === 'kpd') ? $kpd_expr : $table->sort2;
+
             $result = $db->query
             ("
                 SELECT
@@ -331,9 +335,10 @@ For support and installation notes visit http://www.hlxcommunity.com
                     AND hlstats_Players.hideranking = 0
                     AND hlstats_Players.kills >= $minkills
                 ORDER BY
-                    $table->sort $table->sortorder,
-                    $table->sort2 $table->sortorder,
-                    hlstats_Players.lastName ASC
+                    $order_sort $table->sortorder,
+                    $order_sort2 $table->sortorder,
+                    hlstats_Players.lastName ASC,
+                    hlstats_Players.playerId ASC
                 LIMIT
                     $table->startitem,
                     $table->numperpage
@@ -378,6 +383,10 @@ For support and installation notes visit http://www.hlxcommunity.com
             $minDate = $db->escape(date('Y-m-d', (int)$minEvent));
             $maxDate = $db->escape(date('Y-m-d', (int)$maxEvent));
 
+            $kpd_hist_expr = '(SUM(hlstats_Players_History.kills) / IF(SUM(hlstats_Players_History.deaths) = 0, 1, SUM(hlstats_Players_History.deaths)))';
+            $order_sort  = ($table->sort === 'kpd')  ? $kpd_hist_expr : $table->sort;
+            $order_sort2 = ($table->sort2 === 'kpd') ? $kpd_hist_expr : $table->sort2;
+
             $result = $db->query
             ("
                 SELECT
@@ -420,9 +429,10 @@ For support and installation notes visit http://www.hlxcommunity.com
                 HAVING
                     SUM(hlstats_Players_History.kills) >= $minkills
                 ORDER BY
-                    $table->sort $table->sortorder,
-                    $table->sort2 $table->sortorder,
-                    hlstats_Players.lastName ASC
+                    $order_sort $table->sortorder,
+                    $order_sort2 $table->sortorder,
+                    hlstats_Players.lastName ASC,
+                    hlstats_Players_History.playerId ASC
                 LIMIT
                     $table->startitem,
                     $table->numperpage

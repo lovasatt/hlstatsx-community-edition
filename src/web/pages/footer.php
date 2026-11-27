@@ -64,7 +64,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     // PHP 8 Fix: Safe version output
     $version_out = htmlspecialchars((string)($g_options['version'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8');
-    echo 'Generated in real-time by <a href="http://www.hlxce.com" target="_blank">HLstatsX Community Edition ' . $version_out . '</a>';
+    echo 'Generated in real-time by <a href="https://github.com/lovasatt/hlstatsx-community-edition" target="_blank" rel="noopener noreferrer">HLstatsX Community Edition ' . $version_out . '</a>';
 
     if (isset($g_options['showqueries']) && (int)$g_options['showqueries'] === 1) {
         $query_count = (int)($db->querycount ?? 0);

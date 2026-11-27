@@ -40,7 +40,7 @@ foreach ($_SERVER as $key => $entry) {
     if ($key !== "HTTP_COOKIE" && is_string($entry)) {
         $search_pattern  = array("/<script>/i", "/<\/script>/i", "/[^A-Za-z0-9.\-\/=:;_?#&~%]/");
         $replace_pattern = array("", "", "");
-        $entry = preg_replace($search_pattern, $replace_pattern, $entry);
+        $entry = (string)preg_replace($search_pattern, $replace_pattern, $entry);
 
         if ($key == "PHP_SELF") {
             $last_segment = strrchr($entry, "/");

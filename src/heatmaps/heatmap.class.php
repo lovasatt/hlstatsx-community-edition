@@ -2,8 +2,8 @@
 /** HLstatsX:CE heatmap generator - deterministic full-window rebuild with multi-level Z dispatching (PHP 8+) */
 class Env {
     private static array $data = [];
-    public static function set(string $key, $value): void { self::$data[$key] = $value; }
-    public static function get(string $key) { return self::$data[$key] ?? null; }
+    public static function set(string $key, mixed $value): void { self::$data[$key] = $value; }
+    public static function get(string $key): mixed { return self::$data[$key] ?? null; }
 }
 
 class Heatmap {
@@ -76,7 +76,7 @@ class Heatmap {
              . "$where ORDER BY e.eventTime ASC, e.killtype ASC, e.id ASC LIMIT " . max(1, (int)KILL_LIMIT);
     }
 
-    private static function countEvents(string $code, string $map, string $start, string $end) {
+    private static function countEvents(string $code, string $map, string $start, string $end): int|false {
         [$frags, $teamkills] = self::queryParts($code, $map, $start, $end);
         $sql = "SELECT (SELECT COUNT(*) FROM ($frags) f1) + (SELECT COUNT(*) FROM ($teamkills) t1) AS total";
         $res = DB::doQuery($sql);
@@ -86,7 +86,7 @@ class Heatmap {
         return (int)($row['total'] ?? 0);
     }
 
-    private static function prepareBrush($brush, int $opacity): void {
+    private static function prepareBrush(\GdImage $brush, int $opacity): void {
         if (!imageistruecolor($brush)) {
             imagepalettetotruecolor($brush);
         }
@@ -108,7 +108,7 @@ class Heatmap {
         imagealphablending($brush, true);
     }
 
-    private static function colorize($img, $overlay): void {
+    private static function colorize(\GdImage $img, \GdImage $overlay): void {
         $w = min(imagesx($img), imagesx($overlay));
         $h = min(imagesy($img), imagesy($overlay));
         for ($y=0; $y<$h; $y++) for ($x=0; $x<$w; $x++) {
@@ -164,12 +164,14 @@ class Heatmap {
         return null;
     }
 
-    private static function drawHud($img, string $mapTitle, array $cfg, int $count, string $start, string $end): void {
+    private static function drawHud(\GdImage $img, string $mapTitle, array $cfg, int $count, string $start, string $end): void {
         $font = self::resolveFont();
         $fontSize = max(1, (int)$cfg['font']);
+        $startTime = strtotime($start);
+        $endTime   = strtotime($end);
         $text = [
             strtoupper($mapTitle) . ' - HLX:CE HEATMAP - TOTAL KILLS: ' . $count,
-            date('m/d/y', strtotime($start)) . ' - ' . date('m/d/y', strtotime($end)),
+            date('m/d/y', $startTime !== false ? $startTime : time()) . ' - ' . date('m/d/y', $endTime !== false ? $endTime : time()),
             'Generated: ' . date('Y-m-d H:i:s'),
             HUD_URL
         ];
@@ -332,6 +334,9 @@ class Heatmap {
                 imagealphablending($img, true);
 
                 $overlay = imagecreatetruecolor(imagesx($img), imagesy($img));
+                if (!($overlay instanceof \GdImage)) {
+                    throw new RuntimeException('Cannot allocate overlay GD canvas for: ' . $source);
+                }
                 $black = imagecolorallocate($overlay, 0, 0, 0);
                 imagefill($overlay, 0, 0, $black);
                 imagecolortransparent($overlay, $black);
@@ -439,7 +444,6 @@ class Heatmap {
                 $res->free();
             } while ($count >= max(1, (int)KILL_LIMIT));
 
-            imagedestroy($brush);
             $brush = null;
 
             // Log Z coordinate anomalies if any occurred on multi-level maps
@@ -463,14 +467,14 @@ class Heatmap {
                 $total_rendered += $lRend;
 
                 self::colorize($lImg, $lOverlay);
-                imagedestroy($lOverlay);
 
                 if ((int)$cfg['cropx2'] > 0 && (int)$cfg['cropy2'] > 0) {
                     $cw = (int)$cfg['cropx2']; $ch = (int)$cfg['cropy2'];
                     $cropped = imagecreatetruecolor($cw, $ch);
-                    imagecopy($cropped, $lImg, 0, 0, (int)$cfg['cropx1'], (int)$cfg['cropy1'], $cw, $ch);
-                    imagedestroy($lImg);
-                    $lImg = $cropped;
+                    if ($cropped instanceof \GdImage) {
+                        imagecopy($cropped, $lImg, 0, 0, (int)$cfg['cropx1'], (int)$cfg['cropy1'], $cw, $ch);
+                        $lImg = $cropped;
+                    }
                 }
 
                 $base = $outDir . '/' . $map . $lSuffix . '-' . $mode;
@@ -484,13 +488,15 @@ class Heatmap {
                     $tw = max(1, (int)(imagesx($lImg) * (float)$cfg['thumbw']));
                     $th = max(1, (int)(imagesy($lImg) * (float)$cfg['thumbh']));
                     $thumb = imagecreatetruecolor($tw, $th);
+                    if (!($thumb instanceof \GdImage)) {
+                        throw new RuntimeException('Cannot create thumbnail canvas for ' . $base);
+                    }
                     imagecopyresampled($thumb, $lImg, 0, 0, 0, 0, $tw, $th, imagesx($lImg), imagesy($lImg));
                     $thumbTmp = $base . '-thumb.jpg.' . $token . '.tmp';
                     $temps[] = $thumbTmp;
                     $ok = imagejpeg($thumb, $thumbTmp, 95);
-                    imagedestroy($thumb);
+                    $thumb = null;
                     if (!$ok) {
-                        imagedestroy($lImg);
                         throw new RuntimeException('Cannot save thumbnail for ' . $base);
                     }
                 }
@@ -500,10 +506,8 @@ class Heatmap {
                 self::drawHud($lImg, $hud_title, $cfg, $lRend, $start, $end);
 
                 if (!imagejpeg($lImg, $jpgTmp, 95)) {
-                    imagedestroy($lImg);
                     throw new RuntimeException('Cannot save JPEG for ' . $base);
                 }
-                imagedestroy($lImg);
 
                 // Publish layer files atomically
                 if ($thumbTmp !== null && !@rename($thumbTmp, $base . '-thumb.jpg')) {
@@ -564,11 +568,8 @@ class Heatmap {
             return self::STATUS_ERROR;
         } finally {
             foreach ($temps as $tmp) if (is_file($tmp)) @unlink($tmp);
-            if ($brush instanceof GdImage) imagedestroy($brush);
-            foreach ($layers as $lData) {
-                if (isset($lData['img']) && $lData['img'] instanceof GdImage) imagedestroy($lData['img']);
-                if (isset($lData['overlay']) && $lData['overlay'] instanceof GdImage) imagedestroy($lData['overlay']);
-            }
+            $brush = null;
+            $layers = [];
             flock($lock, LOCK_UN); fclose($lock);
         }
     }
@@ -620,13 +621,13 @@ class DB {
         self::$connect = $db;
     }
     public static function escape(string $str): string { return self::$connect->real_escape_string($str); }
-    public static function doQuery(string $sql) {
+    public static function doQuery(string $sql): mysqli_result|bool {
         $res = self::$connect->query($sql);
         if ($res === false) show::Event('SQL ERROR', self::$connect->error, 1);
         return $res;
     }
-    public static function getAssoc($result) { return $result instanceof mysqli_result ? $result->fetch_assoc() : false; }
-    public static function numRows($result): int { return $result instanceof mysqli_result ? $result->num_rows : 0; }
+    public static function getAssoc(mixed $result): array|null|false { return $result instanceof mysqli_result ? $result->fetch_assoc() : false; }
+    public static function numRows(mixed $result): int { return $result instanceof mysqli_result ? $result->num_rows : 0; }
 }
 
 class show {

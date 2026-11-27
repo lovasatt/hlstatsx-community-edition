@@ -493,8 +493,8 @@ class CVentriloStatus
         $cache_file = rtrim($cache_dir, '/\\') . '/ve_query_' . md5($this->m_cmdhost . '_' . $this->m_cmdport . '_' . $this->m_cmdcode) . '.json';
 
         $stale = null;
-        if (file_exists($cache_file)) {
-            $age = time() - filemtime($cache_file);
+        if (is_file($cache_file)) {
+            $age = time() - (int)@filemtime($cache_file);
             $content = @file_get_contents($cache_file);
             if ($content) {
                 $decoded = json_decode($content, true);
@@ -822,10 +822,13 @@ class Vent
     static function getCRC( $data )
     {
         $crc = 0;
-        $dtoks = unpack( "c*", (string)$data );         // Note: unpack starts output array index at 1, NOT 0.
-        $table = getCRCref();                   // my CRC table reference
+        $dtoks = unpack( "c*", (string)$data );
+        if (!is_array($dtoks)) {
+            return 0;
+        }
+        $table = getCRCref();
 
-        for( $i = 1; $i <= count($dtoks); $i++ ) {
+      for( $i = 1; $i <= count($dtoks); $i++ ) {
             $crc = $table[ $crc >> 8 ] ^ ($dtoks[$i] & 0xFF) ^ ( smallCast( $crc << 8, 16 ) );
         }
 
@@ -903,7 +906,7 @@ class VentRequestPacket extends VentPacket
     function createKeys( &$key, &$a1, &$a2, $is_head = false )
     {
         $rndupk = unpack( "vx", pack( "S", mt_rand( 1, 65535 )));       // need this in little endian
-        $rnd = $rndupk['x'];
+        $rnd = is_array($rndupk) ? (int)($rndupk['x'] ?? 1) : 1;
 
         $rnd &= 0x7fff;
 
@@ -940,6 +943,8 @@ class VentRequestPacket extends VentPacket
          */
         $chars = unpack( "C*", $to_encode );
 
+        if (!is_array($chars)) { $chars = array(); }
+
         for( $i = 1; $i <= count( $chars ); $i++ ) {
             $chars[$i] = smallCast( $chars[$i] + $table[$a2] + (( $i - 1 ) % 5 ), 8 );
             $enchead .= pack( "C", $chars[$i] );
@@ -957,6 +962,7 @@ class VentRequestPacket extends VentPacket
         $this->createKeys( $key, $a1, $a2 );
 
         $chars = unpack( "c*", (string)$this->rawdata );                // 1 indexed array
+        if (!is_array($chars)) { $chars = array(); }
         $table = getDataEncodeRef();                            // Data table reference
         $encdata = '';
 
@@ -1012,6 +1018,9 @@ class VentResponsePacket extends VentPacket
 
         $key_array = unpack( "n1", $this->header );                     // unpack the key as a short
         $chars = unpack( "C*", substr( $this->header, 2 ));     // unpack the rest of the header as chars
+        if (!is_array($key_array) || !is_array($chars)) {
+            return false;
+        }
         $key = $key_array[1];
 
         $a1 = smallCast( $key, 8 );
@@ -1032,6 +1041,7 @@ class VentResponsePacket extends VentPacket
             // Once we've completed two bytes, we can treat them as a short, and fix the endian.
             if ( ( $i % 2 ) == 0 ) {
                 $short_array = unpack( "n1", pack( "C2", $chars[$i - 1], $chars[$i] ));
+            if (!is_array($short_array)) { return false; }
                 $this->head_items[$item_no] = $short_array[1];
                 $item_no++;
             }
@@ -1065,10 +1075,12 @@ class VentResponsePacket extends VentPacket
 
         $chars = unpack( "C*", $this->data );           // unpack the data as unsigned chars
 
+        if (!is_array($chars)) { return false; }
+
         for( $i = 1; $i <= count( $chars ); $i++ ) {
             $dec_char = smallCast( $chars[$i] - $table[$a2] - (( $i - 1 ) % 72 ), 8 );
             $a2 = smallCast( $a2 + $a1, 8 );
-            $this->rawdata .= chr( $dec_char );
+            $this->rawdata .= chr( (int)$dec_char & 0xFF );
         }
 
         return true;

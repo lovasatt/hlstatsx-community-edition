@@ -18,7 +18,7 @@ HLstatsX is an enhanced version of HLstats made by Simon Garner
 HLstats - Real-time player and clan rankings and statistics for Half-Life
 http://sourceforge.net/projects/hlstats/
 Copyright (C) 2001  Simon Garner
-            
+
 This program is free software; you can redistribute it and/or
 modify it under the terms of the GNU General Public License
 as published by the Free Software Foundation; either version 2
@@ -59,7 +59,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     $result  = $db->query("SELECT `code`,`name` FROM hlstats_Weapons WHERE game='$game_esc'");
     
     $fname = array();
-    while ($rowdata = $db->fetch_row($result)) {
+    while ($result && ($rowdata = $db->fetch_row($result))) {
         $code = $rowdata[0];
         $fname[strtolower((string)$code)] = htmlspecialchars((string)$rowdata[1], ENT_QUOTES, 'UTF-8');
     }
@@ -144,6 +144,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 	    hlstats_Players.playerId=hlstats_Events_Frags.killerId
 	WHERE
 	    hlstats_Players.clan = $clan
+	    AND hlstats_Players.hideranking = 0
         AND
         (
             hlstats_Weapons.game = '$game_esc'
@@ -260,6 +261,7 @@ For support and installation notes visit http://www.hlxcommunity.com
             hlstats_Players.playerId=hlstats_Events_Statsme.playerId
         WHERE
             hlstats_Players.clan = $clan
+            AND hlstats_Players.hideranking = 0
         GROUP BY
             hlstats_Events_Statsme.weapon
         HAVING
@@ -312,7 +314,7 @@ if ($result) {
 
     $allowed_sorts = array('smweapon', 'smhits', 'smhead', 'smneck', 'smchest', 'smstomach', 'smleftarm', 'smrightarm', 'smleftleg', 'smrightleg', 'smgeneric', 'smleft', 'smright', 'smmiddle');
     $sort_field    = in_array($raw_sort, $allowed_sorts, true) ? $raw_sort : 'smhits';
-    $sort_order    = (strtolower((string)$raw_order) === 'asc') ? 'ASC' : 'DESC';
+    $sort_order    = (is_string($raw_order) && strtolower($raw_order) === 'asc') ? 'ASC' : 'DESC';
 
     // Query weapon targets with self-healing column fallbacks
     $query = "
@@ -347,6 +349,7 @@ if ($result) {
             hlstats_Players.playerId = hlstats_Events_Statsme2.playerId
         WHERE
             hlstats_Players.clan = $clan
+            AND hlstats_Players.hideranking = 0
         GROUP BY
             hlstats_Events_Statsme2.weapon
         HAVING
@@ -357,11 +360,15 @@ if ($result) {
 
     $result = $db->query($query);
 
-    if ($db->num_rows($result) != 0)
+    if ($result && $db->num_rows($result) != 0)
     {
         printSectionTitle('Weapon Targets *');
 
-        if (isset($g_options['show_weapon_target_flash']) && $g_options['show_weapon_target_flash'] == 1)
+        $hitbox_interactive = isset($g_options['show_weapon_target_flash']) && $g_options['show_weapon_target_flash'] == 1;
+        // Open the all-weapons table right away when it was sorted by a zone column
+        $detail_open = $hitbox_interactive && isset($_GET['weap_sort']) && is_string($_GET['weap_sort'])
+            && in_array($_GET['weap_sort'], array('smhead', 'smneck', 'smchest', 'smstomach', 'smleftarm', 'smrightarm', 'smleftleg', 'smrightleg', 'smgeneric'), true);
+        if ($hitbox_interactive)
         {
             $tblWeaponstats2 = new Table(
                 array(
@@ -411,8 +418,8 @@ if ($result) {
             /* <![CDATA[ */
             <?php
             $weapon_data = array();
-            $weapon_data['total'] = array(
-                'head' => 0, 'leftarm' => 0, 'rightarm' => 0, 'chest' => 0,
+            $weapon_total = array(
+                'head' => 0, 'leftarm' => 0, 'rightarm' => 0, 'chest' => 0, 'neck' => 0,
                 'stomach' => 0, 'leftleg' => 0, 'rightleg' => 0,
                 'generic' => 0,
                 'model' => ''
@@ -434,22 +441,42 @@ if ($result) {
             $dinodday_axis_weapons = array('mp40', 'k98', 'mp44', 'k98sniper', 'luger', 'stygimoloch', 'mg42', 'trex');
 
             while ($rowdata = $db->fetch_array($result)) {
-                $weapon_data['total']['head'] += (int)$rowdata['smhead'];
-                $weapon_data['total']['leftarm'] += (int)$rowdata['smleftarm'];
-                $weapon_data['total']['rightarm'] += (int)$rowdata['smrightarm'];
-                $weapon_data['total']['chest'] += ((int)$rowdata['smchest'] + (int)($rowdata['smneck'] ?? 0));
-                $weapon_data['total']['stomach'] += (int)$rowdata['smstomach'];
-                $weapon_data['total']['leftleg'] += (int)$rowdata['smleftleg'];
-                $weapon_data['total']['rightleg'] += (int)$rowdata['smrightleg'];
-                $weapon_data['total']['generic'] += (int)$rowdata['smgeneric'];
-                $weapon_data[$rowdata['smweapon']]['head'] = (int)$rowdata['smhead'];
-                $weapon_data[$rowdata['smweapon']]['leftarm'] = (int)$rowdata['smleftarm'];
-                $weapon_data[$rowdata['smweapon']]['rightarm'] = (int)$rowdata['smrightarm'];
-                $weapon_data[$rowdata['smweapon']]['chest'] = ((int)$rowdata['smchest'] + (int)($rowdata['smneck'] ?? 0));
-                $weapon_data[$rowdata['smweapon']]['stomach'] = (int)$rowdata['smstomach'];
-                $weapon_data[$rowdata['smweapon']]['leftleg'] = (int)$rowdata['smleftleg'];
-                $weapon_data[$rowdata['smweapon']]['rightleg'] = (int)$rowdata['smrightleg'];
-                $weapon_data[$rowdata['smweapon']]['generic'] = (int)$rowdata['smgeneric'];
+                $w_code = (string)$rowdata['smweapon'];
+                if ($w_code === 'total') {
+                    continue;
+                }
+                $w_head     = (int)$rowdata['smhead'];
+                $w_leftarm  = (int)$rowdata['smleftarm'];
+                $w_rightarm = (int)$rowdata['smrightarm'];
+                $w_chest    = (int)$rowdata['smchest'];
+                $w_neck     = (int)($rowdata['smneck'] ?? 0);
+                $w_stomach  = (int)$rowdata['smstomach'];
+                $w_leftleg  = (int)$rowdata['smleftleg'];
+                $w_rightleg = (int)$rowdata['smrightleg'];
+                $w_generic  = (int)$rowdata['smgeneric'];
+
+                $weapon_total['head']     += $w_head;
+                $weapon_total['leftarm']  += $w_leftarm;
+                $weapon_total['rightarm'] += $w_rightarm;
+                $weapon_total['chest']    += $w_chest;
+                $weapon_total['neck']     += $w_neck;
+                $weapon_total['stomach']  += $w_stomach;
+                $weapon_total['leftleg']  += $w_leftleg;
+                $weapon_total['rightleg'] += $w_rightleg;
+                $weapon_total['generic']  += $w_generic;
+
+                $weapon_data[$w_code] = array(
+                    'head'     => $w_head,
+                    'leftarm'  => $w_leftarm,
+                    'rightarm' => $w_rightarm,
+                    'chest'    => $w_chest,
+                    'neck'     => $w_neck,
+                    'stomach'  => $w_stomach,
+                    'leftleg'  => $w_leftleg,
+                    'rightleg' => $w_rightleg,
+                    'generic'  => $w_generic,
+                    'model'    => ''
+                );
 
                 switch ($realgame) {
                     case 'dods':
@@ -539,14 +566,11 @@ if ($result) {
                 default:
                     $start_model = $css_models[array_rand($css_models)];
             }
-            $weapon_data['total']['model'] = $start_model;
+            $weapon_total['model'] = $start_model;
 
             echo "var data_array = {};\n";
-            $graphtxt_load = htmlspecialchars((string)($g_options['graphtxt_load'] ?? 'FFFFFF'), ENT_QUOTES, 'UTF-8');
-            $graphbg_load  = htmlspecialchars((string)($g_options['graphbg_load'] ?? '282828'), ENT_QUOTES, 'UTF-8');
-            $image_path_safe = htmlspecialchars((string)IMAGE_PATH, ENT_QUOTES, 'UTF-8');
 
-            foreach ($weapon_data as $key => $entry) {
+            foreach (array('total' => $weapon_total) + $weapon_data as $key => $entry) {
                 $display_name = ($key === 'total') ? 'All Weapons' : ucfirst((string)$key);
                 $js_key       = ($key === 'total') ? 'All Weapons' : (string)$key;
 
@@ -554,18 +578,19 @@ if ($result) {
                 $leftarm  = (int)($entry['leftarm'] ?? 0);
                 $rightarm = (int)($entry['rightarm'] ?? 0);
                 $chest    = (int)($entry['chest'] ?? 0);
+                $neck     = (int)($entry['neck'] ?? 0);
                 $stomach  = (int)($entry['stomach'] ?? 0);
                 $leftleg  = (int)($entry['leftleg'] ?? 0);
                 $rightleg = (int)($entry['rightleg'] ?? 0);
                 $generic  = (int)($entry['generic'] ?? 0);
-                $model    = (string)($entry['model'] ?? '');
+                $model    = (string)$entry['model'];
 
                 $jsData = json_encode([
                     $display_name, $head, $leftarm, $rightarm, $chest,
-                    $stomach, $leftleg, $rightleg, $generic, $model
+                    $stomach, $leftleg, $rightleg, $generic, $model, $neck
                 ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 
-                echo "data_array[" . json_encode($js_key) . "] = " . $jsData . ";\n";
+                echo "data_array[" . json_encode($js_key, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . "] = " . $jsData . ";\n";
             }
 
             // Reset pointer for table draw
@@ -573,74 +598,125 @@ if ($result) {
                 $db->data_seek(0, $result);
             }
 ?>
-            function switch_weapon(weapon) {
-                if (document.embeds && document.embeds.hitbox) {
-                    if (document.embeds.hitbox.LoadMovie) {
-                        document.embeds.hitbox.LoadMovie(0, '<?php echo $image_path_safe; ?>/hitbox.swf?wname='+data_array[weapon][0]
-                            +'&head='+data_array[weapon][1]
-                            +'&rightarm='+data_array[weapon][3]
-                            +'&leftarm='+data_array[weapon][2]
-                            +'&chest='+data_array[weapon][4]
-                            +'&stomach='+data_array[weapon][5]
-                            +'&leftleg='+data_array[weapon][6]
-                            +'&rightleg='+data_array[weapon][7]
-                            +'&generic='+data_array[weapon][8]
-                            +'&model='+data_array[weapon][9]
-                            +'&numcolor_num=#<?php echo $graphtxt_load; ?>&numcolor_pct=#<?php echo $graphtxt_load; ?>&linecolor=#<?php echo $graphtxt_load; ?>&barcolor=#FFFFFF&barbackground=#000000&textcolor=#FFFFFF&captioncolor=#FFFFFF&textcolor_total=#FFFFFF');
+            function switch_weapon(weapon)
+                {
+                    var d, box, zones, total = 0, i, z, tbl, row, head, cell, pct, bar, heads, widths, aligns;
+
+                    function addCell(tr, col, content, align)
+                    {
+                        var td = document.createElement('td');
+                        td.className = 'bg' + ((col % 2) + 1);
+                        td.style.textAlign = align;
+                        td.appendChild(typeof content === 'string' ? document.createTextNode(content) : content);
+                        tr.appendChild(td);
                     }
-                } else if (document.getElementById) {
-                    var obj = document.getElementById('hitbox');
-                    if (typeof obj.LoadMovie != 'undefined') {
-                        obj.LoadMovie(0, '<?php echo $image_path_safe; ?>/hitbox.swf?wname='+data_array[weapon][0]
-                            +'&head='+data_array[weapon][1]
-                            +'&rightarm='+data_array[weapon][3]
-                            +'&leftarm='+data_array[weapon][2]
-                            +'&chest='+data_array[weapon][4]
-                            +'&stomach='+data_array[weapon][5]
-                            +'&leftleg='+data_array[weapon][6]
-                            +'&rightleg='+data_array[weapon][7]
-                            +'&generic='+data_array[weapon][8]
-                            +'&model='+data_array[weapon][9]
-                            +'&numcolor_num=#<?php echo $graphtxt_load; ?>&numcolor_pct=#<?php echo $graphtxt_load; ?>&linecolor=#<?php echo $graphtxt_load; ?>&barcolor=#FFFFFF&barbackground=#000000&textcolor=#FFFFFF&captioncolor=#FFFFFF&textcolor_total=#FFFFFF');
+
+                    try { weapon = decodeURIComponent(weapon); } catch (e) {}
+                    d = data_array[weapon];
+                    box = document.getElementById('hitbox');
+                    if (!d || !box)
+                    {
+                        return;
+                    }
+                    // data_array layout: [name, head, leftarm, rightarm, chest, stomach, leftleg, rightleg, generic, model, neck]
+                    zones = [
+                        ['Head', Number(d[1]) || 0], ['Neck', Number(d[10]) || 0],
+                        ['Chest', Number(d[4]) || 0], ['Stomach', Number(d[5]) || 0],
+                        ['Left Arm', Number(d[2]) || 0], ['Right Arm', Number(d[3]) || 0],
+                        ['Left Leg', Number(d[6]) || 0], ['Right Leg', Number(d[7]) || 0],
+                        ['Body', Number(d[8]) || 0]
+                    ];
+                    for (i = 0; i < zones.length; i++)
+                    {
+                        total += zones[i][1];
+                    }
+
+                    tbl = document.createElement('table');
+                    tbl.className = 'data-table';
+                    heads  = ['Targets: ' + d[0], 'Hits', '%', 'Ratio'];
+                    widths = [40, 20, 20, 20];
+                    aligns = ['left', 'right', 'right', 'left'];
+                    head = document.createElement('tr');
+                    head.className = 'data-table-head';
+                    for (i = 0; i < heads.length; i++)
+                    {
+                        cell = document.createElement('td');
+                        cell.className = 'fSmall';
+                        cell.style.width = widths[i] + '%';
+                        cell.style.textAlign = aligns[i];
+                        cell.appendChild(document.createTextNode(heads[i]));
+                        head.appendChild(cell);
+                    }
+                    tbl.appendChild(head);
+
+                    for (i = 0; i < zones.length; i++)
+                    {
+                        z = zones[i];
+                        // Neck and the generic "Body" zone are only listed when hits were recorded
+                        if ((z[0] === 'Neck' || z[0] === 'Body') && z[1] === 0)
+                        {
+                            continue;
+                        }
+                        pct = total > 0 ? (z[1] / total * 100) : 0;
+                        bar = document.createElement('meter');
+                        bar.setAttribute('min', '0');
+                        bar.setAttribute('max', '100');
+                        bar.setAttribute('low', '25');
+                        bar.setAttribute('high', '50');
+                        bar.setAttribute('optimum', '75');
+                        bar.setAttribute('value', pct.toFixed(2));
+                        row = document.createElement('tr');
+                        addCell(row, 0, z[0], 'left');
+                        addCell(row, 1, String(z[1]), 'right');
+                        addCell(row, 2, pct.toFixed(1) + '%', 'right');
+                        addCell(row, 3, bar, 'left');
+                        tbl.appendChild(row);
+                    }
+
+                    while (box.firstChild)
+                    {
+                        box.removeChild(box.firstChild);
+                    }
+                    box.appendChild(tbl);
+
+                    // Dim the "total" link while the totals are already shown
+                    if (document.getElementById('target_total_link'))
+                    {
+                        document.getElementById('target_total_link').style.opacity = (weapon === 'All Weapons') ? '0.5' : '1';
+                        document.getElementById('target_total_link').style.cursor = (weapon === 'All Weapons') ? 'default' : 'pointer';
                     }
                 }
-            }
+            // Keep the function reachable from javascript: links even when this script is eval()'d in a local scope
+            window.switch_weapon = switch_weapon;
+            /* ]]> */
         </script>
 <?php
         $numtargetitems = ($result) ? $db->num_rows($result) : 0;
         $tblWeaponstats2->draw($result, $numtargetitems, 100);
         $db->free_result($result);
-        $flashlink = IMAGE_PATH.'/hitbox.swf?wname=All+Weapons&amp;head='.$weapon_data['total']['head'].'&amp;rightarm='.$weapon_data['total']['rightarm'].'&amp;leftarm='.$weapon_data['total']['leftarm'].'&amp;chest='.$weapon_data['total']['chest'].'&amp;stomach='.$weapon_data['total']['stomach'].'&amp;rightleg='.$weapon_data['total']['rightleg'].'&amp;leftleg='.$weapon_data['total']['leftleg'].'&amp;generic='.$weapon_data['total']['generic'].'&amp;model='.$start_model.'&amp;numcolor_num=#'.$graphtxt_load.'&amp;numcolor_pct=#'.$graphtxt_load.'&amp;linecolor=#'.$graphtxt_load.'&amp;barcolor=#FFFFFF&amp;barbackground=#000000&amp;textcolor=#FFFFFF&amp;captioncolor=#FFFFFF&amp;textcolor_total=#FFFFFF';
 ?>
         </div>
-        <div style="float:right;vertical-align:top;width:480px;">
-            <table class="data-table">
-                <tr class="data-table-head">
-                    <td style="text-align:center;">Targets</td>
-                </tr>
-                <tr class="bg1">
-                    <td style="text-align:center;">
-                        <object width="470" height="360" align="middle" id="hitbox" data="<?php echo $flashlink; ?>" type="application/x-shockwave-flash">
-                            <param name="movie" value="<?php echo $flashlink; ?>" />
-                            <param name="quality" value="high" />
-                            <param name="wmode" value="opaque" />
-                            <param name="bgcolor" value="#<?php echo $graphbg_load; ?>" />
-                            The hitbox display requires <a href="http://www.adobe.com" target="_blank">Adobe Flash Player</a> to view.
-                        </object>
-                    </td>
-                </tr>
-                <tr class="bg2">
-                    <td style="text-align:center;">
-                        <a href="javascript:switch_weapon('All Weapons');">Show total target statistics</a>
-                    </td>
-                </tr>
-            </table>
+        <div style="float:right;vertical-align:top;width:46%;">
+            <div id="hitbox"></div>
+            <div style="text-align:center;margin-top:8px;">
+                <a href="#" id="target_total_link" style="opacity:0.5;cursor:default;" onclick="switch_weapon('All Weapons'); return false;">Show total target statistics</a>
+                &#8226;
+                <a href="#" onclick="var t = document.getElementById('targets_detail'); if (t) { var o = (t.style.display === 'none'); t.style.display = o ? 'block' : 'none'; this.textContent = o ? 'Hide all weapons table' : 'Show all weapons table'; } return false;"><?php echo $detail_open ? 'Hide all weapons table' : 'Show all weapons table'; ?></a>
+            </div>
+            <script type="text/javascript">switch_weapon('All Weapons');</script>
         </div>
         <div style="clear:both;"></div>
     </div>
 <?php
     }
-    else
+    if ($hitbox_interactive)
+    {
+        // The drawing above consumed the result set: run the query again for the detail table
+        $result = $db->query($query);
+        echo '<div id="targets_detail" style="display:' . ($detail_open ? 'block' : 'none') . ';margin-top:20px;">';
+    }
+    // Zone table: the only table in HTML mode, collapsible detail table in interactive mode
+    if ($result)
     {
         // Inspect rows for active neck and generic hits
         $has_neck_data    = false;
@@ -719,6 +795,10 @@ if ($result) {
         $numtargetitems = ($result) ? (int)$db->num_rows($result) : 0;
         $tblWeaponstats2->draw($result, $numtargetitems, 95);
         $db->free_result($result);
+    }
+    if ($hitbox_interactive)
+    {
+        echo '</div>';
     }
 ?>
     <br /><br />

@@ -42,6 +42,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     $player = (int)$player;
     $game = isset($game) ? (string)$game : '';
     $game_esc = $db->escape($game);
+    $realgame = getRealGame($game);
 
     // PHP 8.2+ compatibility: initialize optional statistics if not defined in parent scope
     $realheadshots = isset($realheadshots) ? (int)$realheadshots : 0;
@@ -106,7 +107,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                                 // Backward compatibility: ensure table exists once, flag stored in hlstats_Options
                                 if (empty($g_options['steamcache_installed'])) {
                                     $chk = $db->query("SHOW TABLES LIKE 'hlstats_SteamCache'");
-                                    if ($db->num_rows($chk) == 0) {
+                                    if ($chk && $db->num_rows($chk) == 0) {
                                         $db->query("
                                             CREATE TABLE IF NOT EXISTS `hlstats_SteamCache` (
                                                 `communityId` varchar(32) NOT NULL DEFAULT '',
@@ -157,33 +158,32 @@ For support and installation notes visit http://www.hlxcommunity.com
                                 if ($c_res) { $db->free_result($c_res); }
                                 $is_valve_available = ($now >= $cooldown_until);
 
-                                if (!$p_cached && !$is_bot && $is_valve_available) {
+                                if (!$p_cached && !$is_bot && $is_valve_available && function_exists('curl_init')) {
                                     // Outbound HTTPS request with strict TLS certificate verification
                                     $curl = curl_init();
-                                    $curl_opts = [
-                                        CURLOPT_URL => "https://steamcommunity.com/profiles/" . $coid . "?xml=1",
-                                        CURLOPT_RETURNTRANSFER => true,
-                                        CURLOPT_ENCODING => "",
-                                        CURLOPT_USERAGENT => "Mozilla/5.0 (compatible; HLstatsX-SteamEngine/2.0)",
-                                        CURLOPT_CONNECTTIMEOUT => 2,
-                                        CURLOPT_TIMEOUT => 3,
-                                        CURLOPT_FOLLOWLOCATION => false,
-                                        CURLOPT_SSL_VERIFYPEER => true,
-                                        CURLOPT_SSL_VERIFYHOST => 2
-                                    ];
+                                    if ($curl !== false) {
+                                        $curl_opts = [
+                                            CURLOPT_URL => "https://steamcommunity.com/profiles/" . $coid . "?xml=1",
+                                            CURLOPT_RETURNTRANSFER => true,
+                                            CURLOPT_ENCODING => "",
+                                            CURLOPT_USERAGENT => "Mozilla/5.0 (compatible; HLstatsX-SteamEngine/2.0)",
+                                            CURLOPT_CONNECTTIMEOUT => 2,
+                                            CURLOPT_TIMEOUT => 3,
+                                            CURLOPT_FOLLOWLOCATION => false,
+                                            CURLOPT_SSL_VERIFYPEER => true,
+                                            CURLOPT_SSL_VERIFYHOST => 2,
+                                            CURLOPT_PROTOCOLS_STR => 'https'
+                                        ];
 
-                                    // PHP 8.2+ compatibility: use string protocols to avoid deprecation notices
-                                    if (defined('CURLOPT_PROTOCOLS_STR')) {
-                                        $curl_opts[CURLOPT_PROTOCOLS_STR] = 'https';
+                                        curl_setopt_array($curl, $curl_opts);
+
+                                        $xml = curl_exec($curl);
+                                        $http_code = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+                                        $curl = null;
                                     } else {
-                                        $curl_opts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
+                                        $xml = false;
+                                        $http_code = 0;
                                     }
-
-                                    curl_setopt_array($curl, $curl_opts);
-
-                                    $xml = curl_exec($curl);
-                                    $http_code = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
-                                    curl_close($curl);
 
                                     // If Steam fails, activate cooldown and cache failure to prevent repeated page lag
                                     if ($http_code >= 500 || $http_code === 429 || $http_code === 0 || $xml === false) {
@@ -198,7 +198,9 @@ For support and installation notes visit http://www.hlxcommunity.com
                                         ");
                                     } elseif ($http_code === 200 && is_string($xml) && $xml !== '') {
                                         // XXE Protection: disable external entities and inline DTD expansions
-                                        $xmlDoc = @simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+                                        $xmlDoc = (stripos($xml, '<!DOCTYPE') === false)
+                                            ? @simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)
+                                            : false;
                                         if ($xmlDoc) {
                                             if (isset($xmlDoc->onlineState)) {
                                                 $state = trim((string)$xmlDoc->onlineState);
@@ -266,7 +268,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                 <tr class="bg2">
                     <td>
                         <?php
-                            if (!$is_game_bot && !empty($coid) && $coid !== '76561197960265728') {
+                            if (!$is_game_bot && $coid !== '76561197960265728') {
                                 $prefix = (($g_options['Mode'] ?? '') === 'Normal' && !preg_match('/^STEAM_/i', $uqid)) ? 'STEAM_0:' : '';
                                 echo "Steam: <a href=\"https://steamcommunity.com/profiles/" . htmlspecialchars((string)$coid, ENT_QUOTES, 'UTF-8') . "\" target=\"_blank\" rel=\"noopener noreferrer\">" . htmlspecialchars($prefix . $uqid, ENT_QUOTES, 'UTF-8') . "</a>";
                             } else {
@@ -506,12 +508,14 @@ For support and installation notes visit http://www.hlxcommunity.com
                             ");
                             // PHP 8 Fix: Replace list()
                             $row = $db->fetch_row();
-                            $favMap = ($row) ? htmlspecialchars((string)$row[0], ENT_QUOTES, 'UTF-8') : null;
+                            $favMapRaw = ($row) ? (string)$row[0] : '';
                             $db->free_result();
-                            if ($favMap)
-                                echo "<a href=\"hlstats.php?game=" . htmlspecialchars($game, ENT_QUOTES, 'UTF-8') . "&amp;mode=mapinfo&amp;map=$favMap\"> $favMap </a>";
-                            else
+                            if ($favMapRaw !== '') {
+                                $favMap = htmlspecialchars($favMapRaw, ENT_QUOTES, 'UTF-8');
+                                echo "<a href=\"hlstats.php?game=" . htmlspecialchars($game, ENT_QUOTES, 'UTF-8') . "&amp;mode=mapinfo&amp;map=" . urlencode($favMapRaw) . "\"> $favMap </a>";
+                            } else {
                                 echo '-';
+                            }
                         ?>
                     </td>
                 </tr>
@@ -553,6 +557,15 @@ For support and installation notes visit http://www.hlxcommunity.com
                         if ($result) { $db->free_result($result); }
 
                         $image = getImage("/games/$game/weapons/$fav_weapon");
+                        if (!$image) {
+                            $image = getImage("/games/$game/weapons/" . strtolower($fav_weapon));
+                        }
+                        if (!$image && !empty($realgame)) {
+                            $image = getImage("/games/$realgame/weapons/$fav_weapon");
+                            if (!$image) {
+                                $image = getImage("/games/$realgame/weapons/" . strtolower($fav_weapon));
+                            }
+                        }
                         $weapon_url = "hlstats.php?mode=weaponinfo&amp;weapon=" . urlencode($fav_weapon) . "&amp;game=" . htmlspecialchars($game, ENT_QUOTES, 'UTF-8');
                         $has_image = (is_array($image) && !empty($image['url']));
                     ?>
@@ -891,12 +904,12 @@ For support and installation notes visit http://www.hlxcommunity.com
                             // Normalize script base URL across reverse proxies, rewrites, and custom installation paths
                             if (!empty($g_options['scripturl']) && preg_match('~^https?://~i', (string)$g_options['scripturl'])) {
                                 // Strip script filename if present in configured scripturl to avoid double-extension paths
-                                $script_path = rtrim(preg_replace('/\/[a-zA-Z0-9_\-]+\.php.*$/i', '', (string)$g_options['scripturl']), '/');
+                                $script_path = rtrim((string)preg_replace('/\/[a-zA-Z0-9_\-]+\.php.*$/i', '', (string)$g_options['scripturl']), '/');
                             } else {
                                 $protocol = $is_https ? 'https://' : 'http://';
                                 $raw_host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
                                 // Sanitize host against header injection and XSS
-                                $host = preg_replace('/[^a-zA-Z0-9.:-]/', '', trim(explode(',', (string)$raw_host)[0]));
+                                $host = (string)preg_replace('/[^a-zA-Z0-9.:-]/', '', trim(explode(',', (string)$raw_host)[0]));
                                 if ($host === '') {
                                     $host = 'localhost';
                                 }
@@ -931,21 +944,21 @@ For support and installation notes visit http://www.hlxcommunity.com
                                 switch(val)
                                 {
                                     case 0:
-                                        <?php echo "txtArea.value = '" . addcslashes($jimglink, "'\\\"\r\n") . "';\n"; ?>
+                                        txtArea.value = <?php echo json_encode($jimglink, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
                                         break;
                                     case 1:
-                                        <?php echo "txtArea.value = '[url=" . addcslashes($script_path, "'\\\"\r\n") . "/hlstats.php?mode=playerinfo&game=" . addcslashes($game, "'\\\"\r\n") . "&player=$player][img]" . addcslashes($jimglink, "'\\\"\r\n") . "[/img][/url]';\n"; ?>
+                                        txtArea.value = <?php echo json_encode('[url=' . $script_path . '/hlstats.php?mode=playerinfo&game=' . rawurlencode($game) . '&player=' . $player . '][img]' . $jimglink . '[/img][/url]', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
                                         break;
                                     case 2:
-                                        <?php echo "txtArea.value = '[![HLstatsX Signature](" . addcslashes($jimglink, "'\\\"\r\n") . ")](" . addcslashes($script_path, "'\\\"\r\n") . "/hlstats.php?mode=playerinfo&game=" . addcslashes($game, "'\\\"\r\n") . "&player=$player)';\n"; ?>
+                                        txtArea.value = <?php echo json_encode('[![HLstatsX Signature](' . $jimglink . ')](' . $script_path . '/hlstats.php?mode=playerinfo&game=' . rawurlencode($game) . '&player=' . $player . ')', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
                                         break;
                                     case 3:
-                                        <?php 
+                                        <?php
                                             $discord_card_url = (($g_options['modrewrite'] ?? 0) == 0)
                                                 ? $script_path . "/card.php?player_id=$player"
                                                 : $script_path . "/card-$player.png";
-                                            echo "txtArea.value = '" . addcslashes($discord_card_url, "'\\\"\r\n") . "';\n"; 
                                         ?>
+                                        txtArea.value = <?php echo json_encode($discord_card_url, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
                                         break;
                                 }
                             }
@@ -978,11 +991,14 @@ For support and installation notes visit http://www.hlxcommunity.com
             1
     ");
     $result = $db->fetch_array();
-    $rankimage = getImage('/ranks/' . ($result['image'] ?? ''));
+    $db->free_result();
+    if (!is_array($result)) {
+        $result = array();
+    }
+    $rankimage = getImage('/ranks/' . (string)($result['image'] ?? ''));
     $rankImageUrl = (is_array($rankimage) && !empty($rankimage['url'])) ? $rankimage['url'] : (IMAGE_PATH . '/award.png');
     $rankName = (string)($result['rankName'] ?? '');
     $rankCurMinKills = (int)($result['minKills'] ?? 0);
-    $db->free_result();
     $db->query
     ("
         SELECT
@@ -1007,10 +1023,15 @@ For support and installation notes visit http://www.hlxcommunity.com
     else
     {
         $result = $db->fetch_array();
-        $rankKillsNeeded = (int)$result['minKills'] - (int)$playerdata['kills'];
-        $denom = (int)$result['minKills'] - $rankCurMinKills;
-        $rankPercent = ($denom > 0) ? (((int)$playerdata['kills'] - $rankCurMinKills) * 100 / $denom) : 0;
         $db->free_result();
+        if (is_array($result)) {
+            $rankKillsNeeded = (int)($result['minKills'] ?? 0) - (int)$playerdata['kills'];
+            $denom = (int)($result['minKills'] ?? 0) - $rankCurMinKills;
+            $rankPercent = ($denom > 0) ? (((int)$playerdata['kills'] - $rankCurMinKills) * 100 / $denom) : 0;
+        } else {
+            $rankKillsNeeded = 0;
+            $rankPercent = 0;
+        }
     }
     $db->query
     ("
@@ -1031,8 +1052,11 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     for ($i = 1; $i < $db_num_rows; $i++) {
         $result = $db->fetch_array();
+        if (!is_array($result)) {
+            continue;
+        }
 
-        $histimage = getImage('/ranks/' . ($result['image'] ?? '') . '_small');
+        $histimage = getImage('/ranks/' . (string)($result['image'] ?? '') . '_small');
         $histurl = is_array($histimage) ? ($histimage['url'] ?? '') : '';
         $rankHistory .= '<img src="' . htmlspecialchars((string)$histurl, ENT_QUOTES, 'UTF-8') . '" title="' . htmlspecialchars((string)($result['rankName'] ?? ''), ENT_QUOTES, 'UTF-8') . '" alt="' . htmlspecialchars((string)($result['rankName'] ?? ''), ENT_QUOTES, 'UTF-8') . '" /> ';
     }
