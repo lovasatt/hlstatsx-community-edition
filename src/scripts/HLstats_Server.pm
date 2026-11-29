@@ -38,7 +38,6 @@ use POSIX;
 use IO::Socket;
 use Socket;
 use Encode;
-use Syntax::Keyword::Try;
 
 do "$::opt_libdir/HLstats_GameConstants.plib";
 
@@ -1348,8 +1347,7 @@ sub update_server_loc
 
                 my $geoCity = undef;
 
-                try { $geoCity = $::g_gi->city( ip => $server_ip ); }
-                catch { $geoCity = undef; }
+                eval { $geoCity = $::g_gi->city( ip => $server_ip ); 1 } or do { $geoCity = undef; };
 
                 if ($geoCity) {
 

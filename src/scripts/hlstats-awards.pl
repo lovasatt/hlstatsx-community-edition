@@ -57,7 +57,6 @@ my $opt_libdir = "./";
 use Getopt::Long;
 use DBI;
 use Encode;
-use Syntax::Keyword::Try;
 
 require "$opt_libdir/ConfigReaderSimple.pm";
 do "$opt_libdir/HLstats.plib";
@@ -1086,8 +1085,7 @@ sub DoGeoIP
 
 				my $geoCity = undef;
 		
-				try { $geoCity = $gi->city( ip => $address ); }
-				catch { $geoCity = undef; }
+				eval { $geoCity = $gi->city( ip => $address ); 1 } or do { $geoCity = undef; };
 
 				if ($geoCity) {
 

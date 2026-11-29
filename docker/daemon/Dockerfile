@@ -5,11 +5,9 @@ RUN export DEBIAN_FRONTEND=noninteractive && \
     perl \
     libdbi-perl \
     libdbd-mysql-perl \
-    libio-socket-inet6-perl \
     libmath-int64-perl \
     libmaxmind-db-reader-perl \
     libgeoip2-perl \
-    libsyntax-keyword-try-perl \
     netcat-openbsd \
     cron \
     gosu \

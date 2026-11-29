@@ -39,7 +39,6 @@ package HLstats_Player;
 #
 
 use Encode;
-use Syntax::Keyword::Try;
 
 do "$::opt_libdir/HLstats_GameConstants.plib";
 
@@ -968,8 +967,7 @@ sub geoLookup
 
                         my $geoCity = undef;
 
-                        try { $geoCity = $::g_gi->city( ip => $ip_address ); }
-                        catch { $geoCity = undef; }
+                        eval { $geoCity = $::g_gi->city( ip => $ip_address ); 1 } or do { $geoCity = undef; };
 
                         if ($geoCity) {
 

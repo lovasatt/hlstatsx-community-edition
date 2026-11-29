@@ -2817,7 +2817,7 @@ while ($loop = &getLine()) {
 			    # --- CS2 WEAPON UNIFIER START ---
 			    # CS2 Fire Translator: remap native 'inferno' code to 'firebomb' for CT team to sync with plugin
 			    if ($g_servers{$s_addr}->{play_game} == CS2()) {
-				if ($ev_obj_b eq "inferno" && $killerinfo->{"team"} eq "CT") {
+				if ($ev_obj_b eq "inferno" && $killerinfo && $killerinfo->{"team"} eq "CT") {
 				    $ev_obj_b = "firebomb";
 				}
 				# USP Translator ((usp, usp_silencer_off) -> usp_silencer)

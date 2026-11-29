@@ -413,7 +413,7 @@ class Auth
         {
             $db->free_result();
             // Equalize response latency against timing attacks when username does not exist
-            password_verify((string)$this->password, '$argon2id$v=19$m=65536,t=4,p=1$c29tZXNhbHQxMjM0NTY3OA$9vY9qgQ6H7nE7+1u0x8p+3k2Q1gR6uQvY8k7nE7+1u0');
+            password_verify((string)$this->password, '$argon2id$v=19$m=65536,t=4,p=1$dGVzdHNhbHQxMjM0NTY3OA$m4G1kH1XfE7hM1P4V3qZ8xK9wL0nB3eG3n7m9y2b3eE');
             $this->ok = false;
             $this->error = 'Invalid username or password.';
             $this->printAuth();
@@ -1310,6 +1310,21 @@ if($auth->ok===false)
 }
 
 pageHeader(array('Admin'), array('Admin' => ''));
+
+// Warn while the logged-in account still uses the documented default password.
+// password_verify() is slow by design, so the result is cached per password hash for the session.
+$hlx_pw_hash = (string)($auth->userdata['password'] ?? '');
+if ($hlx_pw_hash !== '') {
+    $hlx_pw_key = hash('sha256', $hlx_pw_hash);
+    if (($_SESSION['hlx_defpw_key'] ?? '') !== $hlx_pw_key) {
+        $_SESSION['hlx_defpw_key'] = $hlx_pw_key;
+        $_SESSION['hlx_defpw'] = password_verify('123456', $hlx_pw_hash) ? 1 : 0;
+    }
+    if (!empty($_SESSION['hlx_defpw'])) {
+        echo '<div class="warning"><span id="warning-header"><strong>Security warning:</strong></span> '
+            . 'This account still uses the default password. Please change it now under <strong>Admin Users</strong>.</div><br />' . "\n";
+    }
+}
 
 $selTask = isset($_GET['task']) ? valid_request($_GET['task'], false) : false;
 $selGame = isset($_GET['game']) ? valid_request($_GET['game'], false) : false;

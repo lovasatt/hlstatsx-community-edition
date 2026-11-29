@@ -36,7 +36,7 @@ Counter-Strike 2 is natively supported: the updated `hlstats.pl` daemon directly
 - **Fluid Asset Scaling**: Prevents table overflows and horizontal layout shifts for server load graphs and signature banners (`max-width: 750px`).
 
 ### 🔒 Modern Web Frontend (PHP 8.4 Ready)
-- Fully refactored for **PHP 8.2, 8.3, and 8.4** (zero deprecated notices, strict typing, null coalescing).
+- Fully refactored for **PHP 8.3 and 8.4** (zero deprecated notices, strict typing, null coalescing).
 - **Metadata Lock Fix**: Scoped temporary table operations (`DROP TEMPORARY TABLE`) preventing MariaDB 10.11+ lock contention.
 - **Full Steam Avatar Support**: Automatic SteamID3 / 64-bit conversion and GZIP cURL decompression.
 - **Silent Password Migration**: Transparently upgrades legacy MD5 / SHA passwords to secure `password_hash()` (Argon2id / Bcrypt) upon user login.
@@ -94,7 +94,7 @@ All required files are located within the **`/src`** directory.
 ### 1. Database Setup
 1. Create a MySQL/MariaDB database.
 2. Import the initial schema: `./src/sql/install.sql`
-3. *Note: For existing installations, navigate to `/updater/97.php` to perform the database upgrade.*
+3. *Note: For existing installations, log in to the Web Admin Panel and click the **HLX:CE Database Updater** button when a schema update is pending. Always back up the database first.*
 
 ### 2. Web Frontend (PHP 8.4)
 1. **Upload:** Transfer `/src/web/` contents to your web server's directory.
@@ -132,6 +132,55 @@ To enable real-time tracking for Counter-Strike 2:<br>
     `game/csgo/addons/counterstrikesharp/plugins/`<br>
     Configuration: Update the .json configuration files for plugins with your database credentials.<br>
     Warmup Control: The included Warmup plugin automatically disables logging during warmup periods to prevent erroneous data collection and ensure statistical integrity.<br>
+
+### 3. Perl Daemon (standalone, without Docker)
+1. **Perl:** version 5.10 or newer (Linux, or Windows with Strawberry Perl / ActivePerl).
+2. **Required modules:** `DBI` and `DBD::mysql`.
+3. **Optional module:** `GeoIP2::Database::Reader` for offline GeoLite2 country/city lookups (automatically pulls in `MaxMind::DB::Reader`). Without it, the daemon still runs normally and simply skips player geolocation.
+
+#### Option A: Install via Package Manager (Recommended on Linux)
+- **Debian / Ubuntu** (`libdbd-mysql-perl` automatically pulls in `libdbi-perl`):
+  ```bash
+  sudo apt update
+  sudo apt install perl libdbd-mysql-perl
+  # Optional (GeoLite2 lookups):
+  sudo apt install libgeoip2-perl
+  ```
+- **RHEL / Rocky / AlmaLinux / Fedora:**
+  ```bash
+  sudo dnf install perl perl-DBI perl-DBD-MySQL
+  ```
+
+#### Option B: Install Manually via CPAN (Cross-platform / Minimal Systems)
+If pre-built OS packages are unavailable (for example, when `libgeoip2-perl` is missing from your distro, or on Windows / custom Perl setups), install the GeoIP2 modules using the CPAN shell.
+
+* **Database drivers (`DBI` / `DBD::mysql`):** On Linux, prefer **Option A** for the database driver, especially with **MariaDB** (`DBD::mysql` 5.x on CPAN requires MySQL 8.0+ headers and refuses to build against `libmariadb-dev`; if needed on MariaDB, install `DBI` and `DVEEDEN/DBD-mysql-4.055.tar.gz` instead). On Windows, **Strawberry Perl** already bundles `DBI` and `DBD::mysql` out of the box.
+
+```bash
+perl -MCPAN -e shell
+# (type "yes" if asked for automatic configuration on first run)
+cpan> install MaxMind::DB::Reader
+cpan> install GeoIP2::Database::Reader
+cpan> quit
+```
+
+4. **Configuration & Startup:** edit your database credentials in `./src/scripts/hlstats.conf`, then start the daemon from `./src/scripts/` with `./run_hlstats` (or `perl hlstats.pl --port 27500`).
+
+#### Scheduled Maintenance (Cron)
+Unlike the Docker setup (which runs cron automatically), a standalone installation requires scheduled jobs for daily awards, ribbons, player inactivity, database pruning, DNS resolution, and heatmap generation.
+
+Run the Perl scripts under a dedicated unprivileged user (e.g., `hlstats`, matching the Docker setup) and heatmap generation under the web server user (`www-data`). Create `/etc/cron.d/hlstatsx` (with `0644` permissions, owned by `root`):
+```cron
+# Daily at 00:05 — awards, ribbons, player inactivity & DB pruning (default: -iarp)
+5 0 * * * hlstats cd /path/to/src/scripts && perl hlstats-awards.pl >/dev/null 2>&1
+
+# Daily at 00:10 — reverse DNS hostname resolution (only needed if DNSResolveIP is enabled)
+10 0 * * * hlstats cd /path/to/src/scripts && perl hlstats-resolve.pl >/dev/null 2>&1
+
+# Every 30 minutes — generate map kill heatmaps as the web server user
+*/30 * * * * root su -s /bin/sh www-data -c "cd /path/to/src/heatmaps && php generate.php" >/dev/null 2>&1
+```
+*(Note: Replace `hlstats` with the unprivileged user running your daemon, and always `cd` into the target directory first so relative paths like `./hlstats.conf` resolve correctly.)*
 
 Detailed installation instructions below on the wikipedia page
 
