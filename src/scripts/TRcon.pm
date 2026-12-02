@@ -43,6 +43,7 @@ no strict 'vars';
 use Sys::Hostname;
 use IO::Socket;
 use IO::Select;
+use Encode;
 use bytes;
 use Scalar::Util;
 
@@ -260,6 +261,7 @@ sub recieve_rcon
           $msg = "";
         }
       }
+      $msg = decode('utf8', $msg) if (defined($msg) && $msg ne "");
       return ($id, $command, $msg);
     } else {
       $self->{"refresh_socket_counter"} = 0;

@@ -30,7 +30,7 @@ package BASTARDrcon;
 
 use strict;
 use warnings;
-use sigtrap;
+#use sigtrap; # Disabled: overwrites main daemon SIGPIPE/SIGTERM/SIGQUIT handlers
 use Socket;
 use Sys::Hostname;
 use Encode qw(decode_utf8 is_utf8);

@@ -339,7 +339,7 @@ my $server = IO::Socket::INET->new(     LocalPort=>$proxy_port,
                                 ) or die "Can't create UDP server: $@";
 
 # It went ok, lets start receive messages...
-&printEvent("DAEMON", "HLstatsX:CE Proxy Daemon up and running on port: $proxy_port, key: $proxy_key", 1);
+&printEvent("DAEMON", "HLstatsX:CE Proxy Daemon up and running on port: $proxy_port", 1);
 
 # Do initial heartbeat check.
 &checkHeartbeat(\%daemon, $proxy_key);
@@ -410,14 +410,14 @@ while ($server->recv($datagram, 8192, $flags)) {
                                 } elsif ($daemon{$key}{'curstate'} eq "down") {
                                         delete $srv_list{$ipaddr}{$ipport};
                                         &assignDaemon($ipaddr, $ipport, \%daemon, \%srv_list);
-                                        &printEvent("BALANCE", "Re-Assigned daemon $$srv_list{$ipaddr}{$ipport}{'dest_ip'}:$$srv_list{$ipaddr}{$ipport}{'dest_port'} to $ipaddr:$ipport", 1);
+                                        &printEvent("BALANCE", "Re-Assigned daemon $srv_list{$ipaddr}{$ipport}{'dest_ip'}:$srv_list{$ipaddr}{$ipport}{'dest_port'} to $ipaddr:$ipport", 1);
                                 }
                         }
                 }
         } else {
                 delete $srv_list{$ipaddr}{$ipport};
                 &assignDaemon($ipaddr, $ipport, \%daemon, \%srv_list);
-                &printEvent("BALANCE", "Assigned daemon $$srv_list{$ipaddr}{$ipport}{'dest_ip'}:$$srv_list{$ipaddr}{$ipport}{'dest_port'} to $ipaddr:$ipport", 1);
+                &printEvent("BALANCE", "Assigned daemon $srv_list{$ipaddr}{$ipport}{'dest_ip'}:$srv_list{$ipaddr}{$ipport}{'dest_port'} to $ipaddr:$ipport", 1);
         }
 
         if ($datagram =~ /.*rcon from.*: command "status".*/ || $datagram =~ /.*rcon from.*: command "stats".*/ || $datagram =~ /.*rcon from.*: command "".*/) {

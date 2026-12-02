@@ -845,7 +845,7 @@ sub get_lan_players
                         my $userid   = $p_obj->{"UserID"};
                         my $name     = $p_obj->{"Name"};
                         my $address  = $p_obj->{"Address"};
-                        ::g_lan_noplayerinfo->{"$srv_addr/$userid/$name"} = {
+                        $::g_lan_noplayerinfo{"$srv_addr/$userid/$name"} = {
                                 ipaddress => $address,
                                 userid => $userid,
                                 name => $name,
@@ -1527,7 +1527,7 @@ sub setHlxCvars
         }
         $self->dorcon("hlxce_version \"".$::g_version."\"");
 
-        if ($self->{play_game} eq "MANI" && $self->dorcon("mani_hlx_prefix" =~ /gameme/i))
+        if ($self->{mod} eq "MANI" && $self->dorcon("mani_hlx_prefix") =~ /gameme/i)
         {
                 $self->dorcon("mani_hlx_prefix \"HLstatsX\"");
         }

@@ -42,6 +42,7 @@ $SIG{INT}  = 'INT_handler';   # unix (Ctrl+C)
 $SIG{INT2} = 'INT_handler';   # windows
 $SIG{TERM} = 'INT_handler';   # Linux kill, systemctl stop, docker stop
 $SIG{QUIT} = 'INT_handler';   # Linux SIGQUIT
+$SIG{PIPE} = 'IGNORE';        # Ignore SIGPIPE so a dropped TCP client does not terminate the daemon
 
 ##
 ## Settings
@@ -1109,7 +1110,7 @@ sub getPlayerInfo
 {
 	my ($player, $create_player, $ipAddr) = @_;
 
-	if ($player =~ /^(.*?)<(\d+)><([^<>]*)><([^<>]*)>(?:<([^<>]*)>)?.*$/) {
+	if ($player =~ /^(.*)<(\d+)><([^<>]*)><([^<>]*)>(?:<([^<>]*)>)?.*$/) {
 		my $name		= $1;
 		my $userid		= $2;
 		my $uniqueid	= $3;
@@ -1251,7 +1252,7 @@ sub getPlayerInfo
 		} else {
 			if ($g_mode eq "LAN" && !$bot && $userid > 0) {
 				if ($ipAddr ne "") {
-					$g_lan_noplayerinfo->{"$s_addr/$userid/$name"} = {
+					$g_lan_noplayerinfo{"$s_addr/$userid/$name"} = {
 						ipaddress => $ipAddr,
 						userid => $userid,
 						name => $name,
@@ -2185,32 +2186,50 @@ while ($loop = &getLine()) {
         } elsif ($socket == $tcp_socket) {
 	    my $client = $tcp_socket->accept();
 	    if (defined $client) {
-    		my $peer_ip = $client->peerhost();
+                my $peer_ip = $client->peerhost() // "";
+	    # Unknown peers get a short wait only: a silent client must not hold up the log loop
+	    my $tcp_known = ($peer_ip eq '127.0.0.1' || $peer_ip eq '::1' || scalar(grep { index($_, "$peer_ip:") == 0 } keys %g_config_servers)) ? 1 : 0;
+	    if ($g_onlyconfig_servers == 1 && !$tcp_known && $proxy_key eq "") {
+	        $client->close();
+	        next;
+	    }
+	    my $tcp_wait = ($tcp_known || $g_onlyconfig_servers != 1) ? 1 : 0.5;
+    		my $tcp_deadline = time() + 5;
 
     		my $client_select = IO::Select->new($client);
-    		if ($client_select->can_read(1)) {
+    		if ($client_select->can_read($tcp_wait)) {
 		    my $data = "";
 		    $client->sysread($data, 16384);
 	
 		    if ($data =~ /^POST/i) {
-			        	    my ($headers, $body) = split(/\r?\n\r?\n/, $data, 2);
-			        	    $body //= "";
-					    $body = decode('utf8', $body);
+	        	    my ($headers, $body) = split(/\r?\n\r?\n/, $data, 2);
+	        	    $body //= "";
 
-			        	    if ($headers =~ /Content-Length:\s*(\d+)/i) {
-					    my $content_length = int($1);
-					    if ($content_length > 131072) {
-					        $content_length = 131072;
-				           }
-				           while (length($body) < $content_length) {
-					        my $chunk;
-					        last unless $client_select->can_read(1);
-					        $client->sysread($chunk, 8192);
-					        last unless (defined $chunk && length($chunk));
-				    	        $body .= $chunk;
-					    }
-					}
-        
+	        	    my $incomplete = 0;
+	        	    if ($headers =~ /Content-Length:\s*(\d+)/i) {
+		        my $content_length = int($1);
+		        if ($content_length > 131072) {
+		            $content_length = 131072;
+		           }
+		           while (length($body) < $content_length) {
+		            my $chunk;
+		            last if time() > $tcp_deadline;
+		            last unless $client_select->can_read($tcp_wait);
+		            $client->sysread($chunk, 8192);
+		            last unless (defined $chunk && length($chunk));
+			        $body .= $chunk;
+		        }
+		        $incomplete = 1 if length($body) < $content_length;
+		    }
+
+		    # Do not send 200 OK on truncated POST body
+		    if ($incomplete) {
+		        print $client "HTTP/1.1 408 Request Timeout\r\nContent-Type: text/plain\r\nContent-Length: 7\r\nConnection: close\r\n\r\nTimeout";
+		        $client->close();
+		        next;
+		    }
+		    $body = decode('utf8', $body);
+
 					my $gameserver_port = 27015;
 					if ($headers =~ /POST\s+\/(\d+)/i) {
 					    $gameserver_port = $1;
@@ -2223,9 +2242,12 @@ while ($loop = &getLine()) {
 					my $key_matches = ($proxy_key ne "" && $req_key eq $proxy_key) ? 1 : 0;
         
 					    my @lines = split(/\n/, $body);
+			    		    my $tcp_lines = 0;
 			    		    foreach my $line (@lines) {
 					        $line =~ s/\r//g;
 					        next if $line =~ /^\s*$/;
+					        next if length($line) > 4096;      # absurdly long line
+					        last if ++$tcp_lines > 5000;       # at most 5000 lines per POST
 					        push(@global_pending_queue, {
 					            data => $line,
 				            peerhost => $peer_ip,
@@ -2237,6 +2259,7 @@ while ($loop = &getLine()) {
     				            }
     			            print $client "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK";
 		    } elsif ($data =~ /^PROXY/i) {
+	    	        $data = decode('utf8', $data);
 	    	        my @lines = split(/\n/, $data);
 	    	        foreach my $line (@lines) {
 			    $line =~ s/\r//g;
@@ -2281,8 +2304,9 @@ while ($loop = &getLine()) {
 
     my $packet = shift(@global_pending_queue);
     
-    $timeout    = $packet->{timeout};
-    $s_output   = $packet->{data};
+    # Treat empty queue after ignored/timed-out TCP connections as an idle tick
+    $timeout    = defined($packet) ? $packet->{timeout} : ($timeout + 1);
+    $s_output   = defined($packet) ? $packet->{data}    : "";
     
     if ($timeout == 0) {
         $s_peerhost = $packet->{peerhost};
@@ -3266,7 +3290,7 @@ while ($loop = &getLine()) {
 				$ev_obj_a
 			);
 		    }
-		} elsif ($s_output =~ /^"(.+?(?:<.+?>)*?)" ([a-zA-Z,_\s]+) "(.+?)"(.*)$/) {
+		} elsif ($s_output =~ /^"(.+?<[^<>]*>)" ([a-zA-Z,_\s]+) "(.+?)"(.*)$/) {
 			# Prototype: "player" verb "obj_a"[properties]
 			# Matches:
 			#  1. Connection
@@ -3453,7 +3477,7 @@ while ($loop = &getLine()) {
 					);
 				}
 			}
-		} elsif ($s_output =~ /^(?:Kick: )?"(.+?(?:<.+?>)*)" ([^\(]+)(.*)$/) {
+		} elsif ($s_output =~ /^(?:Kick: )?"(.+?<[^<>]*>)" ([^\(]+)(.*)$/) {
 			# Prototype: "player" verb[properties]
 			# Matches:
 			#	 1. Connection (CS:GO only)
