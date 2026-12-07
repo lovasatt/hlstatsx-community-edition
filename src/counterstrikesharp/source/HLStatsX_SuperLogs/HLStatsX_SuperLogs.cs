@@ -40,7 +40,7 @@ public class HLStatsXConfig : BasePluginConfig
 public class HLStatsX_SuperLogs : BasePlugin, IPluginConfig<HLStatsXConfig>
 {
     public override string ModuleName => "HLStatsX:CE SuperLogs CS2";
-    public override string ModuleVersion => "2.6";
+    public override string ModuleVersion => "2.7";
     public override string ModuleAuthor => "lovasatt";
 
     public HLStatsXConfig Config { get; set; } = new HLStatsXConfig();
@@ -166,6 +166,11 @@ public class HLStatsX_SuperLogs : BasePlugin, IPluginConfig<HLStatsXConfig>
 
     private string GetVerifiedWeaponName(CCSPlayerController? player, string eventWeapon)
     {
+        if (string.IsNullOrWhiteSpace(eventWeapon))
+        {
+            return "unknown";
+        }
+
         string weapon = eventWeapon.ToLower().Replace("weapon_", "").Replace("_off", "");
 
         if (weapon.Contains("incgrenade") || weapon.Contains("molotov") || weapon == "inferno")
@@ -178,13 +183,26 @@ public class HLStatsX_SuperLogs : BasePlugin, IPluginConfig<HLStatsXConfig>
             return (player?.TeamNum == 3) ? "knife" : "knife_t";
         }
 
-        if (player != null && player.IsValid && player.PlayerPawn?.Value != null)
+        if (weapon is "hegrenade" or "flashbang" or "smokegrenade" or "decoy" or "taser" or "c4" or "planted_c4" or "world")
         {
-            var activeWeapon = player.PlayerPawn.Value.WeaponServices?.ActiveWeapon.Value;
-            if (activeWeapon != null)
+            return weapon;
+        }
+
+        bool isAliasedWeapon = weapon is
+            "m4a1" or "m4a4" or "m4a1_silencer" or
+            "hkp2000" or "usp_silencer" or "usp_s" or "usp" or "p2000" or
+            "mp7" or "mp5sd" or
+            "p250" or "fiveseven" or "tec9" or "cz75a" or
+            "deagle" or "revolver" or
+            "negev" or "m249";
+
+        if (isAliasedWeapon && player != null && player.IsValid && player.PlayerPawn?.Value is { IsValid: true } pawn)
+        {
+            var activeWeapon = pawn.WeaponServices?.ActiveWeapon.Value;
+            if (activeWeapon != null && activeWeapon.IsValid)
             {
                 uint index = activeWeapon.AttributeManager.Item.ItemDefinitionIndex;
-                return index switch
+                weapon = index switch
                 {
                     16 => "m4a1",
                     60 => "m4a1_silencer",
@@ -193,7 +211,12 @@ public class HLStatsX_SuperLogs : BasePlugin, IPluginConfig<HLStatsXConfig>
                     32 => "hkp2000",
 
                     23 => "mp5sd",
+                    33 => "mp7",
+
                     63 => "cz75a",
+                    64 => "revolver",
+                    1  => "deagle",
+
                     28 => "negev",
 
                     _  => weapon

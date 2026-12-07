@@ -38,6 +38,5 @@
   "status.visibility": "Rangsor láthatósága: {0}",
   "chat.set.syntax": " \u0004[HLX]\u0001 Szintaxis: \u0009/hlx_set <realname|email|homepage> <érték>",
   "chat.set.unknown": " \u0007[HLX]\u0001 Ismeretlen opció: \u0009'{0}'\u0001. Támogatott: \u0004realname, email, homepage",
-  "chat.set.success": " \u0004[HLX]\u0001 Sikeresen frissítve \u0009{0}\u0001 erre: \u0004{1}",
   "chat.hideranking.status": " \u0004[HLX]\u0001 A rangsorod láthatósága mostantól: {0}\u0001."
 }

@@ -38,6 +38,5 @@
   "status.visibility": "Видимість рангу: {0}",
   "chat.set.syntax": " \u0004[HLX]\u0001 Синтаксис: \u0009/hlx_set <realname|email|homepage> <значення>",
   "chat.set.unknown": " \u0007[HLX]\u0001 Невідомий параметр \u0009'{0}'\u0001. Підтримуються: \u0004realname, email, homepage",
-  "chat.set.success": " \u0004[HLX]\u0001 \u0009{0}\u0001 успішно оновлено на: \u0004{1}",
   "chat.hideranking.status": " \u0004[HLX]\u0001 Видимість вашого рангу тепер: {0}\u0001."
 }

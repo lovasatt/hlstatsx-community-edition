@@ -22,10 +22,10 @@ function defineVar($name, $default) {
 }
 
 error_reporting(E_ALL);
-date_default_timezone_set('Europe/Budapest');
 iniSet("memory_limit", "512M");
 iniSet("max_execution_time", "0");
 
+defineVar('TZ',	'Europe/Budapest');
 defineVar('DB_HOST',	'localhost');
 defineVar('DB_USER',	'');
 defineVar('DB_PASS',	'');
@@ -34,6 +34,17 @@ defineVar('HLXCE_WEB',	'/path/to/where/you/have/your/hlstats/web');
 defineVar('HUD_URL',	'http://www.hlxcommunity.com');
 defineVar('OUTPUT_SIZE',	'medium');
 
+// Map import only (heatmapper.php). generate.php renders all visible games from the database
+// regardless of engine, and ignores HEATMAP_GAME and HEATMAP_IMPORT_DIR.
+// HEATMAP_GAME       - realgame code (hlstats_Games.realgame) that heatmapper.php imports new maps for
+// HEATMAP_IMPORT_DIR - folder with the Valve overview .txt and radar .png files to import
+// HEATMAP_SRC_DIR    - radar and brush images, read by both scripts; heatmapper.php writes <dir>/<HEATMAP_GAME>/<map>.jpg
+defineVar('HEATMAP_GAME',	'cs2');
+defineVar('HEATMAP_SRC_DIR',	__DIR__ . '/src');
+defineVar('HEATMAP_IMPORT_DIR',	__DIR__ . '/import');
+
 defineVar('DB_PREFIX',	'hlstats');
 defineVar('KILL_LIMIT',	10000);
 defineVar('DEBUG', 1);
+
+date_default_timezone_set(in_array(TZ, timezone_identifiers_list(), true) ? TZ : 'UTC');

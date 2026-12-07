@@ -38,6 +38,5 @@
   "status.visibility": "Sıralama görünürlüğü: {0}",
   "chat.set.syntax": " \u0004[HLX]\u0001 Sözdizimi: \u0009/hlx_set <realname|email|homepage> <değer>",
   "chat.set.unknown": " \u0007[HLX]\u0001 Bilinmeyen seçenek \u0009'{0}'\u0001. Desteklenen: \u0004realname, email, homepage",
-  "chat.set.success": " \u0004[HLX]\u0001 \u0009{0}\u0001 başarıyla güncellendi: \u0004{1}",
   "chat.hideranking.status": " \u0004[HLX]\u0001 Sıralama görünürlüğün artık {0}\u0001."
 }

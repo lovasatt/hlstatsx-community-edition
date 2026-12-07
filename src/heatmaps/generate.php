@@ -2,7 +2,17 @@
 <?php
 error_reporting(E_ALL);
 
+if (!is_file(__DIR__ . '/config.inc.php')) {
+    die("[FATAL ERROR] config.inc.php not found. Copy config.inc.example.php to config.inc.php and edit it.\n");
+}
 require_once __DIR__ . '/config.inc.php';
+
+foreach (['HEATMAP_GAME', 'HEATMAP_SRC_DIR', 'HEATMAP_IMPORT_DIR'] as $hlx_const) {
+    if (!defined($hlx_const)) {
+        die("[FATAL ERROR] config.inc.php is outdated: $hlx_const is missing. Copy config.inc.example.php to config.inc.php again and carry your values over.\n");
+    }
+}
+
 require_once __DIR__ . '/heatmap.class.php';
 
 Heatmap::init();

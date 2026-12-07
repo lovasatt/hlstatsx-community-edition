@@ -38,6 +38,5 @@
   "status.visibility": "순위 표시 상태: {0}",
   "chat.set.syntax": " \u0004[HLX]\u0001 사용법: \u0009/hlx_set <realname|email|homepage> <값>",
   "chat.set.unknown": " \u0007[HLX]\u0001 알 수 없는 옵션 \u0009'{0}'\u0001. 지원 항목: \u0004realname, email, homepage",
-  "chat.set.success": " \u0004[HLX]\u0001 \u0009{0}\u0001 설정이 성공적으로 업데이트되었습니다: \u0004{1}",
   "chat.hideranking.status": " \u0004[HLX]\u0001 현재 순위 표시 상태: {0}\u0001."
 }

@@ -238,7 +238,7 @@ class Heatmap {
             if ($total === false) throw new RuntimeException('Cannot count events');
 
             // Detect multi-level radar configuration
-            $sections_file = __DIR__ . '/src/' . $cfg['game'] . '/' . $map . '_sections.json';
+            $sections_file = rtrim(HEATMAP_SRC_DIR, '/\\') . '/' . $cfg['game'] . '/' . $map . '_sections.json';
             $sections = [];
 
             if (is_file($sections_file)) {
@@ -321,7 +321,7 @@ class Heatmap {
             foreach ($sections as $sec) {
                 $sec_name   = (string)$sec['section'];
                 $sec_suffix = (string)($sec['suffix'] ?? '');
-                $source     = __DIR__ . '/src/' . $cfg['game'] . '/' . $map . $sec_suffix . '.jpg';
+                $source     = rtrim(HEATMAP_SRC_DIR, '/\\') . '/' . $cfg['game'] . '/' . $map . $sec_suffix . '.jpg';
 
                 if (!is_file($source)) {
                     throw new RuntimeException(
@@ -356,7 +356,7 @@ class Heatmap {
             }
 
             // Prepare brush once for the entire map
-            $brush = @imagecreatefrompng(__DIR__ . '/src/brush_' . $cfg['brush'] . '.png');
+            $brush = @imagecreatefrompng(rtrim(HEATMAP_SRC_DIR, '/\\') . '/brush_' . $cfg['brush'] . '.png');
             if (!$brush) throw new RuntimeException('Cannot load brush');
 
             $opacity = max(2, min(40, (int)(50000 / max(1, $total))));

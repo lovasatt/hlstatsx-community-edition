@@ -38,6 +38,5 @@
   "status.visibility": "Vizibilitate rank: {0}",
   "chat.set.syntax": " \u0004[HLX]\u0001 Sintaxă: \u0009/hlx_set <realname|email|homepage> <valoare>",
   "chat.set.unknown": " \u0007[HLX]\u0001 Opțiune necunoscută \u0009'{0}'\u0001. Suportat: \u0004realname, email, homepage",
-  "chat.set.success": " \u0004[HLX]\u0001 \u0009{0}\u0001 actualizat cu succes în: \u0004{1}",
   "chat.hideranking.status": " \u0004[HLX]\u0001 Vizibilitatea rank-ului tău este acum {0}\u0001."
 }

@@ -38,6 +38,5 @@
   "status.visibility": "Viditelnost ranku: {0}",
   "chat.set.syntax": " \u0004[HLX]\u0001 Syntaxe: \u0009/hlx_set <realname|email|homepage> <hodnota>",
   "chat.set.unknown": " \u0007[HLX]\u0001 Neznámá možnost \u0009'{0}'\u0001. Podporované: \u0004realname, email, homepage",
-  "chat.set.success": " \u0004[HLX]\u0001 Úspěšně aktualizováno \u0009{0}\u0001 na: \u0004{1}",
   "chat.hideranking.status": " \u0004[HLX]\u0001 Viditelnost tvého ranku je nyní {0}\u0001."
 }

@@ -38,6 +38,5 @@
   "status.visibility": "Rang-Sichtbarkeit: {0}",
   "chat.set.syntax": " \u0004[HLX]\u0001 Syntax: \u0009/hlx_set <realname|email|homepage> <Wert>",
   "chat.set.unknown": " \u0007[HLX]\u0001 Unbekannte Option \u0009'{0}'\u0001. Unterstützt: \u0004realname, email, homepage",
-  "chat.set.success": " \u0004[HLX]\u0001 Erfolgreich \u0009{0}\u0001 aktualisiert auf: \u0004{1}",
   "chat.hideranking.status": " \u0004[HLX]\u0001 Deine Rangsichtbarkeit ist jetzt {0}\u0001."
 }

@@ -38,6 +38,5 @@
   "status.visibility": "Rank synlighed: {0}",
   "chat.set.syntax": " \u0004[HLX]\u0001 Syntaks: \u0009/hlx_set <realname|email|homepage> <værdi>",
   "chat.set.unknown": " \u0007[HLX]\u0001 Ukendt indstilling \u0009'{0}'\u0001. Understøttet: \u0004realname, email, homepage",
-  "chat.set.success": " \u0004[HLX]\u0001 Opdaterede \u0009{0}\u0001 til: \u0004{1}",
   "chat.hideranking.status": " \u0004[HLX]\u0001 Din rank-synlighed er nu {0}\u0001."
 }

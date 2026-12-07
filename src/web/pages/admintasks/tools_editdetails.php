@@ -92,7 +92,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     require(PAGE_PATH . "/search-class.php");
 
     // PHP 8 Fix: Ensure string type and existence
-    $sr_query = trim((string)($_GET["q"] ?? ""));
+    $sr_query = (isset($_GET['q']) && !is_array($_GET['q'])) ? trim((string)$_GET['q']) : '';
 
     if ($sr_query !== '') {
         $search_pattern  = array("/<script\b[^>]*>(.*?)<\/script>/is", "/<script/i", "/;/");
@@ -100,28 +100,33 @@ For support and installation notes visit http://www.hlxcommunity.com
         $sr_query = (string)preg_replace($search_pattern, $replace_pattern, $sr_query);
     }
 
-    // PHP 8 Fix: Handle input keys safely
-    $st_input = $_GET["st"] ?? "";
+    // Validate search type against strict whitelist
+    $st_input = $_GET['st'] ?? '';
     $sr_type = valid_request($st_input, false);
-    if (!$sr_type) {
-        $sr_type = "player";
+    if (!in_array($sr_type, array('player', 'uniqueid', 'ip', 'clan'), true)) {
+        $sr_type = 'player';
     }
 
-    $game_input = $_GET["game"] ?? "";
+    $game_input = $_GET['game'] ?? '';
     $sr_game = valid_request($game_input, false);
 
-    $search = new Search($sr_query, $sr_type, $sr_game);
+    $search = new Search($sr_query, (string)$sr_type, (string)$sr_game);
 
     $search->drawForm(array(
-        "mode"=>"admin",
-        "task"=>$selTask ?? ($_GET['task'] ?? 'tools_editdetails')
+        'mode' => 'admin',
+        'task' => $selTask ?? ($_GET['task'] ?? 'tools_editdetails')
     ));
 
-    if ($sr_query !== '')
-    {
-        $search->drawResults(
-            "mode=admin&task=tools_editdetails_player&id=%k",
-            "mode=admin&task=tools_editdetails_clan&id=%k"
-        );
+    // Prevent full table scan DoS: require at least 2 valid characters (excluding wildcards and spaces)
+    if ($sr_query !== '') {
+        $clean_query = trim($sr_query, "%_* ");
+        if (mb_strlen($clean_query, 'UTF-8') < 2) {
+            echo '<div class="subblock" style="text-align:center; padding:15px; color:#e74c3c; font-weight:bold;">Search query must contain at least 2 valid characters.</div>';
+        } else {
+            $search->drawResults(
+                'mode=admin&task=tools_editdetails_player&id=%k',
+                'mode=admin&task=tools_editdetails_clan&id=%k'
+            );
+        }
     }
 ?>

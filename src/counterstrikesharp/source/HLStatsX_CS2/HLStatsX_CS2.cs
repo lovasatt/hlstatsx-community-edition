@@ -47,7 +47,7 @@ public class HLXSession
 public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
 {
     public override string ModuleName => "HLStatsX Modern Interface";
-    public override string ModuleVersion => "1.3";
+    public override string ModuleVersion => "1.4";
     public override string ModuleAuthor => "lovasatt";
     public override string ModuleDescription => "Integrates HLStatsX with CS2 for viewing and updating player stats via in-game menu.";
 
@@ -67,7 +67,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
 
         AddTimer(1.0f, () =>
         {
-            var now = DateTime.Now;
+            var now = DateTime.UtcNow;
             foreach (var slot in _activeSessions.Keys.ToList())
             {
                 if (_activeSessions.TryGetValue(slot, out var session))
@@ -75,12 +75,10 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
                     var p = Utilities.GetPlayerFromSlot(slot);
                     if ((now - session.LastActivity).TotalSeconds > 30)
                     {
-                        if (p != null)
+                        if (p != null && p.IsValid)
                         {
                             _waitingForInput.TryRemove(p.SteamID, out _);
-                            _lastInputUsage.TryRemove(p.SteamID, out _);
-                            if (p.IsValid)
-                                MenuManager.CloseActiveMenu(p);
+                            MenuManager.CloseActiveMenu(p);
                         }
                         _activeSessions.TryRemove(slot, out _);
                     }
@@ -92,19 +90,23 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
                 if ((now - input.Value.Time).TotalSeconds > 30)
                 {
                     _waitingForInput.TryRemove(input.Key, out _);
-                    _lastInputUsage.TryRemove(input.Key, out _);
 
                     foreach (var p in Utilities.GetPlayers())
                     {
-                        if (p.SteamID == input.Key)
+                        if (p != null && p.IsValid && p.SteamID == input.Key)
                         {
-                            if (p.IsValid)
-                            {
-                                p.PrintToChat(Localizer["status.timeout"]);
-                            }
+                            p.PrintToChat(Localizer["status.timeout"]);
                             break;
                         }
                     }
+                }
+            }
+
+            foreach (var usage in _lastInputUsage.ToList())
+            {
+                if ((now - usage.Value).TotalSeconds >= Config.CooldownSeconds)
+                {
+                    _lastInputUsage.TryRemove(usage.Key, out _);
                 }
             }
 
@@ -113,14 +115,9 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
         AddCommandListener("say", OnPlayerSay);
         AddCommandListener("say_team", OnPlayerSay);
 
-        RegisterEventHandler<EventRoundStart>((@e, @i) =>
-        {
-            return HookResult.Continue;
-        });
-
         RegisterEventHandler<EventPlayerDisconnect>((@e, @i) =>
         {
-            if (@e.Userid != null)
+            if (@e.Userid != null && @e.Userid.IsValid)
             {
                 _activeSessions.TryRemove(@e.Userid.Slot, out _);
                 _waitingForInput.TryRemove(@e.Userid.SteamID, out _);
@@ -131,7 +128,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
 
         RegisterEventHandler<EventPlayerConnectFull>((@e, @i) =>
         {
-            if (@e.Userid != null)
+            if (@e.Userid != null && @e.Userid.IsValid)
             {
                 _activeSessions.TryRemove(@e.Userid.Slot, out _);
                 _waitingForInput.TryRemove(@e.Userid.SteamID, out _);
@@ -144,7 +141,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
     [ConsoleCommand("hlx", "Dashboard")]
     public void OnHlxCommand(CCSPlayerController? player, CommandInfo info)
     {
-        if (player == null || !player.IsValid) return;
+        if (player == null || !player.IsValid || player.IsBot || player.IsHLTV || player.SteamID < 76561197960265728) return;
         ulong steamId = player.SteamID;
         int slot = player.Slot;
         _waitingForInput.TryRemove(steamId, out _);
@@ -157,10 +154,10 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
         }
         player.PrintToCenterHtml(syncText);
 
-        _ = HandleHlxCommandAsync(player, steamId, slot);
+        _ = HandleHlxCommandAsync(steamId, slot);
     }
 
-    private async Task HandleHlxCommandAsync(CCSPlayerController player, ulong steamId, int slot)
+    private async Task HandleHlxCommandAsync(ulong steamId, int slot)
     {
         try
         {
@@ -168,14 +165,14 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
             Server.NextFrame(() =>
             {
                 var p = Utilities.GetPlayerFromSlot(slot);
-                if (p == null || !p.IsValid)
+                if (p == null || !p.IsValid || p.SteamID != steamId)
                     return;
                 if (stats == null)
                 {
                     p.PrintToChat(Localizer["error.general"]);
                     return;
                 }
-                stats.LastActivity = DateTime.Now;
+                stats.LastActivity = DateTime.UtcNow;
                 _activeSessions[slot] = stats;
                 BuildAndOpenMainMenu(p);
             });
@@ -185,15 +182,16 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
             Console.WriteLine($"[HLStatsX_CS2] HlxCommand error: {ex.Message}");
             Server.NextFrame(() =>
             {
-                if (player.IsValid)
-                    player.PrintToChat(Localizer["error.general"]);
+                var p = Utilities.GetPlayerFromSlot(slot);
+                if (p != null && p.IsValid && p.SteamID == steamId)
+                    p.PrintToChat(Localizer["error.general"]);
             });
         }
     }
 
     private HookResult OnPlayerSay(CCSPlayerController? player, CommandInfo info)
     {
-        if (player == null || !player.IsValid) return HookResult.Continue;
+        if (player == null || !player.IsValid || player.IsBot || player.IsHLTV || player.SteamID < 76561197960265728) return HookResult.Continue;
 
         string text = info.ArgString.Trim().Trim('"');
 
@@ -207,7 +205,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
             RefreshActivity(player);
             if (_lastInputUsage.TryGetValue(player.SteamID, out var lastUsed))
             {
-                var diff = DateTime.Now - lastUsed;
+                var diff = DateTime.UtcNow - lastUsed;
                 if (diff.TotalSeconds < Config.CooldownSeconds)
                 {
                     int remaining = Config.CooldownSeconds - (int)diff.TotalSeconds;
@@ -276,9 +274,9 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
                 if (text.Length > 64)
                     text = text[..64];
             }
-            _ = UpdateDbField(0, input.Field, text, player.Slot);
+            _ = UpdateDbField(0, input.Field, text, player.Slot, player.SteamID, true);
             _waitingForInput.TryRemove(player.SteamID, out _);
-            _lastInputUsage[player.SteamID] = DateTime.Now;
+            _lastInputUsage[player.SteamID] = DateTime.UtcNow;
             return HookResult.Handled;
         }
         return HookResult.Continue;
@@ -288,7 +286,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
     {
         if (!_activeSessions.TryGetValue(player.Slot, out var session)) return;
         _waitingForInput.TryRemove(player.SteamID, out _);
-        session.LastActivity = DateTime.Now;
+        session.LastActivity = DateTime.UtcNow;
         string trend = session.LastSkillChange > 0 ? $"<font color='green'>(▲{session.LastSkillChange})</font>" : session.LastSkillChange < 0 ? $"<font color='red'>(▼{Math.Abs(session.LastSkillChange)})</font>" : "<font color='gray'>(–)</font>";
         double accuracy = session.Accuracy;
         double kd = session.Deaths > 0 ? (double)session.Kills / session.Deaths : session.Kills;
@@ -314,9 +312,9 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
 
         var menu = new CenterHtmlMenu(title, this);
 
-        menu.AddMenuOption(Localizer["menu.hof"], (p, opt) => { RefreshActivity(p); _ = ShowTop10(p.Slot); });
-        menu.AddMenuOption(Localizer["menu.weapons"], (p, opt) => { RefreshActivity(p); _ = ShowTopWeapons(p.Slot); });
-        menu.AddMenuOption(Localizer["menu.victims"], (p, opt) => { RefreshActivity(p); _ = ShowTopVictims(p.Slot); });
+        menu.AddMenuOption(Localizer["menu.hof"], (p, opt) => { RefreshActivity(p); _ = ShowTop10(p.Slot, p.SteamID); });
+        menu.AddMenuOption(Localizer["menu.weapons"], (p, opt) => { RefreshActivity(p); _ = ShowTopWeapons(p.Slot, p.SteamID); });
+        menu.AddMenuOption(Localizer["menu.victims"], (p, opt) => { RefreshActivity(p); _ = ShowTopVictims(p.Slot, p.SteamID); });
         string editLabelWithLine = Localizer["menu.edit_profile"] + "<br/><font color='white'>___________________________________</font>";
         menu.AddMenuOption(editLabelWithLine, (p, opt) => { RefreshActivity(p); ShowEditProfileMenu(p); });
         menu.AddMenuOption(Localizer["menu.back"], (p, opt) => { RefreshActivity(p); BuildAndOpenMainMenu(p); });
@@ -329,27 +327,28 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
         RefreshActivity(player);
         var menu = new CenterHtmlMenu(Localizer["edit.title"], this);
 
-        menu.AddMenuOption(Localizer["edit.name"], (p, opt) => { RefreshActivity(p); _waitingForInput[p.SteamID] = ("fullName", DateTime.Now); p.PrintToChat(Localizer["chat.prompt.name"]); MenuManager.CloseActiveMenu(p); });
-        menu.AddMenuOption(Localizer["edit.email"], (p, opt) => { RefreshActivity(p); _waitingForInput[p.SteamID] = ("email", DateTime.Now); p.PrintToChat(Localizer["chat.prompt.email"]); MenuManager.CloseActiveMenu(p); });
-            string hideRankingLabel = session.IsHidden == 1
-                ? Localizer["menu.hideranking.off"]
-                : Localizer["menu.hideranking.on"];
-            menu.AddMenuOption(hideRankingLabel, (p, opt) =>
-            {
-                RefreshActivity(p);
-                int newValue = session.IsHidden == 1 ? 0 : 1;
-                session.IsHidden = newValue;
-                _ = UpdateDbField(0, "hideranking", newValue, p.Slot);
-            });
+        menu.AddMenuOption(Localizer["edit.name"], (p, opt) => { RefreshActivity(p); _waitingForInput[p.SteamID] = ("fullName", DateTime.UtcNow); p.PrintToChat(Localizer["chat.prompt.name"]); MenuManager.CloseActiveMenu(p); });
+        menu.AddMenuOption(Localizer["edit.email"], (p, opt) => { RefreshActivity(p); _waitingForInput[p.SteamID] = ("email", DateTime.UtcNow); p.PrintToChat(Localizer["chat.prompt.email"]); MenuManager.CloseActiveMenu(p); });
+        string hideRankingLabel = session.IsHidden == 1
+            ? Localizer["menu.hideranking.off"]
+            : Localizer["menu.hideranking.on"];
+        menu.AddMenuOption(hideRankingLabel, (p, opt) =>
+        {
+            RefreshActivity(p);
+            int newValue = session.IsHidden == 1 ? 0 : 1;
+            session.IsHidden = newValue;
+            _ = UpdateDbField(0, "hideranking", newValue, p.Slot, p.SteamID, true);
+        });
 
         string homepageWithLine = Localizer["edit.homepage"] + "<br/><font color='white'>___________________________________</font>";
-        menu.AddMenuOption(homepageWithLine, (p, opt) => { RefreshActivity(p); _waitingForInput[p.SteamID] = ("homepage", DateTime.Now); p.PrintToChat(Localizer["chat.prompt.homepage"]); MenuManager.CloseActiveMenu(p); });
+        menu.AddMenuOption(homepageWithLine, (p, opt) => { RefreshActivity(p); _waitingForInput[p.SteamID] = ("homepage", DateTime.UtcNow); p.PrintToChat(Localizer["chat.prompt.homepage"]); MenuManager.CloseActiveMenu(p); });
         menu.AddMenuOption(Localizer["menu.back"], (p, opt) => { RefreshActivity(p); BuildAndOpenMainMenu(p); });
         MenuManager.OpenCenterHtmlMenu(this, player, menu);
     }
 
     private async Task<HLXSession?> GetPlayerDataAsync(ulong steamId64, int slot)
     {
+        if (steamId64 < 76561197960265728) return null;
         string steam2Id = $"{(steamId64 - 76561197960265728) % 2}:{(steamId64 - 76561197960265728) / 2}";
         try
         {
@@ -445,9 +444,9 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
         MenuManager.OpenCenterHtmlMenu(this, player, menu);
     }
 
-    private async Task ShowTop10(int slot)
+    private async Task ShowTop10(int slot, ulong steamId)
     {
-        var topList = new List<string>();
+        var topList = new List<(string Name, int Skill)>();
         try
         {
             using var conn = new MySqlConnection(GetConnString());
@@ -457,7 +456,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
             while (await r.ReadAsync())
             {
                 string name = r.IsDBNull(0) ? "Unknown" : r.GetString(0);
-                topList.Add($"{name}|{System.Convert.ToInt32(r[1])}");
+                topList.Add((name, System.Convert.ToInt32(r[1])));
             }
         }
         catch (Exception ex)
@@ -465,9 +464,10 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
             Console.WriteLine($"[HLStatsX_CS2] Error: {ex.Message}");
             if (slot != -1)
             {
-                Server.NextFrame(() => {
+                Server.NextFrame(() =>
+                {
                     var targetPlayer = Utilities.GetPlayerFromSlot(slot);
-                    if (targetPlayer != null && targetPlayer.IsValid)
+                    if (targetPlayer != null && targetPlayer.IsValid && targetPlayer.SteamID == steamId)
                         targetPlayer.PrintToChat(Localizer["error.general"]);
                 });
             }
@@ -477,22 +477,22 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
         Server.NextFrame(() =>
         {
             var targetPlayer = Utilities.GetPlayerFromSlot(slot);
-            if (targetPlayer == null || !targetPlayer.IsValid) return;
+            if (targetPlayer == null || !targetPlayer.IsValid || targetPlayer.SteamID != steamId) return;
             var formattedList = new List<string>();
             for (int i = 0; i < topList.Count; i++)
             {
-                var p = topList[i].Split('|');
+                var (name, skill) = topList[i];
                 string color = i == 0 ? "gold" : i == 1 ? "silver" : i == 2 ? "orange" : "white";
-                formattedList.Add($"<font color='{color}'>{i + 1}. {Escape(Trunc(p[0], 18))} - {p[1]}</font>");
+                formattedList.Add($"<font color='{color}'>{i + 1}. {Escape(Trunc(name, 18))} - {skill}</font>");
             }
             OpenPagedListMenu(targetPlayer, Localizer["hof.title"], formattedList, 0, (pl) => BuildAndOpenActionsMenu(pl));
         });
     }
 
-    private async Task ShowTopWeapons(int slot)
+    private async Task ShowTopWeapons(int slot, ulong steamId)
     {
         if (!_activeSessions.TryGetValue(slot, out var session)) return;
-        var weapons = new List<string>();
+        var weapons = new List<(string Name, int Kills)>();
         try
         {
             using var conn = new MySqlConnection(GetConnString());
@@ -506,16 +506,21 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
                 conn);
             cmd.Parameters.AddWithValue("@id", session.PlayerId);
             using var r = await cmd.ExecuteReaderAsync();
-            while (await r.ReadAsync()) weapons.Add($"{r.GetString(0)}|{System.Convert.ToInt32(r[1])}");
+            while (await r.ReadAsync())
+            {
+                string name = r.IsDBNull(0) ? "Unknown" : r.GetString(0);
+                weapons.Add((name, System.Convert.ToInt32(r[1])));
+            }
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[HLStatsX_CS2] Error: {ex.Message}");
             if (slot != -1)
             {
-                Server.NextFrame(() => {
+                Server.NextFrame(() =>
+                {
                     var targetPlayer = Utilities.GetPlayerFromSlot(slot);
-                    if (targetPlayer != null && targetPlayer.IsValid)
+                    if (targetPlayer != null && targetPlayer.IsValid && targetPlayer.SteamID == steamId)
                         targetPlayer.PrintToChat(Localizer["error.general"]);
                 });
             }
@@ -525,23 +530,23 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
         Server.NextFrame(() =>
         {
             var targetPlayer = Utilities.GetPlayerFromSlot(slot);
-            if (targetPlayer == null || !targetPlayer.IsValid) return;
+            if (targetPlayer == null || !targetPlayer.IsValid || targetPlayer.SteamID != steamId) return;
 
             var formattedList = new List<string>();
             for (int i = 0; i < weapons.Count; i++)
             {
-                var p = weapons[i].Split('|');
-                formattedList.Add($"{i + 1}. {Escape(Trunc(p[0].ToUpper(), 18))} - {p[1]}");
+                var (name, kills) = weapons[i];
+                formattedList.Add($"{i + 1}. {Escape(Trunc(name.ToUpper(), 18))} - {kills}");
             }
 
             OpenPagedListMenu(targetPlayer, Localizer["weapons.title"], formattedList, 0, (pl) => BuildAndOpenActionsMenu(pl));
         });
     }
 
-    private async Task ShowTopVictims(int slot)
+    private async Task ShowTopVictims(int slot, ulong steamId)
     {
         if (!_activeSessions.TryGetValue(slot, out var session)) return;
-        var victims = new List<string>();
+        var victims = new List<(string Name, int Count)>();
         try
         {
             using var conn = new MySqlConnection(GetConnString());
@@ -559,7 +564,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
             while (await r.ReadAsync())
             {
                 string name = r.IsDBNull(0) ? "Unknown" : r.GetString(0);
-                victims.Add($"{name}|{System.Convert.ToInt32(r[1])}");
+                victims.Add((name, System.Convert.ToInt32(r[1])));
             }
         }
         catch (Exception ex)
@@ -567,9 +572,10 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
             Console.WriteLine($"[HLStatsX_CS2] Error: {ex.Message}");
             if (slot != -1)
             {
-                Server.NextFrame(() => {
+                Server.NextFrame(() =>
+                {
                     var targetPlayer = Utilities.GetPlayerFromSlot(slot);
-                    if (targetPlayer != null && targetPlayer.IsValid)
+                    if (targetPlayer != null && targetPlayer.IsValid && targetPlayer.SteamID == steamId)
                         targetPlayer.PrintToChat(Localizer["error.general"]);
                 });
             }
@@ -579,47 +585,71 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
         Server.NextFrame(() =>
         {
             var targetPlayer = Utilities.GetPlayerFromSlot(slot);
-            if (targetPlayer == null || !targetPlayer.IsValid) return;
+            if (targetPlayer == null || !targetPlayer.IsValid || targetPlayer.SteamID != steamId) return;
 
             var formattedList = new List<string>();
             for (int i = 0; i < victims.Count; i++)
             {
-                var p = victims[i].Split('|');
-                formattedList.Add($"{i + 1}. {Escape(Trunc(p[0], 18))} - {p[1]}");
+                var (name, count) = victims[i];
+                formattedList.Add($"{i + 1}. {Escape(Trunc(name, 18))} - {count}");
             }
             OpenPagedListMenu(targetPlayer, Localizer["victims.title"], formattedList, 0, (pl) => BuildAndOpenActionsMenu(pl));
         });
     }
 
-    private async Task UpdateDbField(uint pId, string field, object val, int slot = -1)
+    private async Task UpdateDbField(uint pId, string field, object val, int slot = -1, ulong expectedSteamId = 0, bool reopenEditMenu = true)
     {
         try
         {
             if (field is not ("fullName" or "email" or "homepage" or "hideranking")) return;
+
+            // Game API calls are only safe on the main thread, so resolve the SteamID before the first await
+            if (expectedSteamId == 0 && slot != -1)
+            {
+                var p = Utilities.GetPlayerFromSlot(slot);
+                if (p != null && p.IsValid)
+                {
+                    expectedSteamId = p.SteamID;
+                }
+            }
+
+            string? fallbackSteam2Id = null;
+            if (expectedSteamId >= 76561197960265728 && (!_activeSessions.TryGetValue(slot, out var s0) || s0.PlayerId == 0))
+            {
+                fallbackSteam2Id = $"{(expectedSteamId - 76561197960265728) % 2}:{(expectedSteamId - 76561197960265728) / 2}";
+            }
+
             using var conn = new MySqlConnection(GetConnString());
             await conn.OpenAsync();
             uint targetId = pId;
             if (slot != -1 && _activeSessions.TryGetValue(slot, out var session)) targetId = session.PlayerId;
 
-            // Fallback: Resolve PlayerId directly from DB via SteamID if session does not exist yet
-            if (targetId == 0 && slot != -1)
+            // Fallback: resolve PlayerId directly from DB via SteamID if session does not exist yet
+            if (targetId == 0 && fallbackSteam2Id != null)
             {
-                var p = Utilities.GetPlayerFromSlot(slot);
-                if (p != null && p.IsValid)
+                using var findCmd = new MySqlCommand("SELECT playerId FROM hlstats_PlayerUniqueIds WHERE uniqueId = @sid AND game = 'cs2' LIMIT 1", conn);
+                findCmd.Parameters.AddWithValue("@sid", fallbackSteam2Id);
+                var pidObj = await findCmd.ExecuteScalarAsync();
+                if (pidObj != null && Convert.ToUInt32(pidObj) > 0)
                 {
-                    ulong steamId64 = p.SteamID;
-                    string steam2Id = $"{(steamId64 - 76561197960265728) % 2}:{(steamId64 - 76561197960265728) / 2}";
-                    using var findCmd = new MySqlCommand("SELECT playerId FROM hlstats_PlayerUniqueIds WHERE uniqueId = @sid AND game = 'cs2' LIMIT 1", conn);
-                    findCmd.Parameters.AddWithValue("@sid", steam2Id);
-                    var pidObj = await findCmd.ExecuteScalarAsync();
-                    if (pidObj != null && Convert.ToUInt32(pidObj) > 0)
-                    {
-                        targetId = Convert.ToUInt32(pidObj);
-                    }
+                    targetId = Convert.ToUInt32(pidObj);
                 }
             }
 
-            if (targetId == 0) return;
+            if (targetId == 0)
+            {
+                if (slot != -1)
+                {
+                    Server.NextFrame(() =>
+                    {
+                        var targetPlayer = Utilities.GetPlayerFromSlot(slot);
+                        if (targetPlayer != null && targetPlayer.IsValid && (expectedSteamId == 0 || targetPlayer.SteamID == expectedSteamId))
+                            targetPlayer.PrintToChat(Localizer["error.general"]);
+                    });
+                }
+                return;
+            }
+
             string sql = field switch
             {
                 "fullName" => "UPDATE hlstats_Players SET fullName = @v WHERE playerId = @id",
@@ -637,12 +667,12 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
             if (field == "hideranking")
             {
                 int intVal = Convert.ToInt32(val);
-                  cmd.Parameters.Add("@v", MySqlDbType.Int32).Value = intVal;
-                  string visibilityText = intVal == 1
-                      ? Localizer["label.hidden"]
-                      : Localizer["label.visible"];
+                cmd.Parameters.Add("@v", MySqlDbType.Int32).Value = intVal;
+                string visibilityText = intVal == 1
+                    ? Localizer["label.hidden"]
+                    : Localizer["label.visible"];
 
-                  displayValue = Localizer["status.visibility", visibilityText]; 
+                displayValue = Localizer["status.visibility", visibilityText];
             }
             else
             {
@@ -672,10 +702,13 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
                 Server.NextFrame(() =>
                 {
                     var targetPlayer = Utilities.GetPlayerFromSlot(slot);
-                    if (targetPlayer != null && targetPlayer.IsValid)
+                    if (targetPlayer != null && targetPlayer.IsValid && (expectedSteamId == 0 || targetPlayer.SteamID == expectedSteamId))
                     {
                         targetPlayer.PrintToChat(Localizer["status.updated", displayValue]);
-                        Server.NextFrame(() => ShowEditProfileMenu(targetPlayer));
+                        if (reopenEditMenu)
+                        {
+                            ShowEditProfileMenu(targetPlayer);
+                        }
                     }
                 });
             }
@@ -688,7 +721,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
                 Server.NextFrame(() =>
                 {
                     var targetPlayer = Utilities.GetPlayerFromSlot(slot);
-                    if (targetPlayer != null && targetPlayer.IsValid)
+                    if (targetPlayer != null && targetPlayer.IsValid && (expectedSteamId == 0 || targetPlayer.SteamID == expectedSteamId))
                         targetPlayer.PrintToChat(Localizer["error.general"]);
                 });
             }
@@ -792,8 +825,12 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
 
     private string GetConnString() => $"Server={Config.DatabaseHost};Port={Config.DatabasePort};User ID={Config.DatabaseUser};Password={Config.DatabasePassword};Database={Config.DatabaseName};SslMode=Preferred;Pooling=true;MaximumPoolSize=20;";
     private string Trunc(string s, int l) => s.Length > l ? s[..(l - 2)] + ".." : s;
-    private void RefreshActivity(CCSPlayerController player) { if (_activeSessions.TryGetValue(player.Slot, out var s)) s.LastActivity = DateTime.Now; }
-    private string Escape(string s) => System.Net.WebUtility.HtmlEncode(s);
+    private void RefreshActivity(CCSPlayerController player) { if (_activeSessions.TryGetValue(player.Slot, out var s)) s.LastActivity = DateTime.UtcNow; }
+    private string Escape(string s) => EscapeCenterHtml(s);
+    private string EscapeCenterHtml(string s) => s
+        .Replace("&", "&amp;")
+        .Replace("<", "&lt;")
+        .Replace(">", "&gt;");
 
     // ON-TICK PERSISTENT CENTER MESSAGE
     private void OnTick()
@@ -905,7 +942,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
 
         if (string.IsNullOrEmpty(cleanMessage)) return;
 
-        string htmlBody = ResolveCenterHtmlColors(cleanMessage);
+        string htmlBody = ResolveCenterHtmlColors(EscapeCenterHtml(cleanMessage));
         if (htmlBody.StartsWith("</font>"))
         {
             htmlBody = htmlBody.Substring(7);
@@ -1013,13 +1050,12 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
 
     private void HandleHlxHideRankingChat(CCSPlayerController player)
     {
-        _ = HandleHlxHideRankingChatAsync(player);
+        if (player == null || !player.IsValid || player.IsBot || player.IsHLTV || player.SteamID < 76561197960265728) return;
+        _ = HandleHlxHideRankingChatAsync(player.SteamID, player.Slot);
     }
 
-    private async Task HandleHlxHideRankingChatAsync(CCSPlayerController player)
+    private async Task HandleHlxHideRankingChatAsync(ulong steamId64, int slot)
     {
-        ulong steamId64 = player.SteamID;
-        int slot = player.Slot;
         string steam2Id = $"{(steamId64 - 76561197960265728) % 2}:{(steamId64 - 76561197960265728) / 2}";
 
         try
@@ -1047,7 +1083,16 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
                 }
             }
 
-            if (playerId == 0) return;
+            if (playerId == 0)
+            {
+                Server.NextFrame(() =>
+                {
+                    var p = Utilities.GetPlayerFromSlot(slot);
+                    if (p != null && p.IsValid && p.SteamID == steamId64)
+                        p.PrintToChat(Localizer["error.general"]);
+                });
+                return;
+            }
 
             int newHidden = currentHidden == 1 ? 0 : 1;
 
@@ -1066,7 +1111,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
             Server.NextFrame(() =>
             {
                 var p = Utilities.GetPlayerFromSlot(slot);
-                if (p != null && p.IsValid)
+                if (p != null && p.IsValid && p.SteamID == steamId64)
                 {
                     string statusText = newHidden == 1 
                         ? $"\u0007{Localizer["label.hidden"]}" 
@@ -1079,6 +1124,12 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
         catch (Exception ex)
         {
             Console.WriteLine($"[HLStatsX_CS2] HideRanking error: {ex.Message}");
+            Server.NextFrame(() =>
+            {
+                var p = Utilities.GetPlayerFromSlot(slot);
+                if (p != null && p.IsValid && p.SteamID == steamId64)
+                    p.PrintToChat(Localizer["error.general"]);
+            });
         }
     }
 
@@ -1086,7 +1137,7 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
     {
         if (_lastInputUsage.TryGetValue(player.SteamID, out var lastUsed))
         {
-            var diff = DateTime.Now - lastUsed;
+            var diff = DateTime.UtcNow - lastUsed;
             if (diff.TotalSeconds < Config.CooldownSeconds)
             {
                 int remaining = Config.CooldownSeconds - (int)diff.TotalSeconds;
@@ -1145,9 +1196,8 @@ public class HLStatsX_CS2 : BasePlugin, IPluginConfig<HLXConfig>
                 return;
         }
 
-        _ = UpdateDbField(0, dbField, validatedValue, player.Slot);
-        _lastInputUsage[player.SteamID] = DateTime.Now;
-        player.PrintToChat(Localizer["chat.set.success", option, validatedValue]);
+        _ = UpdateDbField(0, dbField, validatedValue, player.Slot, player.SteamID, false);
+        _lastInputUsage[player.SteamID] = DateTime.UtcNow;
     }
 
     private string ResolveChatColors(string message)

@@ -221,8 +221,23 @@ $db->query("INSERT INTO `hlstats_Games_Supported` (`code`, `name`) VALUES ('l4d2
 $db->query("INSERT INTO `hlstats_Games_Supported` (`code`, `name`) VALUES ('hl2ctf', 'Half-Life 2 CTF') ON DUPLICATE KEY UPDATE `name` = 'Half-Life 2 CTF'");
 
 // Copy default game settings for l4d2 and hl2ctf if not exists
-$db->query("INSERT IGNORE INTO `hlstats_Games_Defaults` (`code`, `parameter`, `value`) SELECT 'l4d2', `parameter`, `value` FROM `hlstats_Games_Defaults` WHERE `code` = 'l4d'");
-$db->query("INSERT IGNORE INTO `hlstats_Games_Defaults` (`code`, `parameter`, `value`) SELECT 'hl2ctf', `parameter`, `value` FROM `hlstats_Games_Defaults` WHERE `code` = 'hl2mp'");
+// Read the source rows first and insert them afterwards: INSERT ... SELECT from the same
+// table holds shared locks on the source rows and can deadlock with other InnoDB writers.
+foreach (array('l4d2' => 'l4d', 'hl2ctf' => 'hl2mp') as $hlx_new_code => $hlx_src_code) {
+    $hlx_src_esc = $db->escape($hlx_src_code);
+    $hlx_new_esc = $db->escape($hlx_new_code);
+    $hlx_rows = array();
+    $hlx_res = $db->query("SELECT `parameter`, `value` FROM `hlstats_Games_Defaults` WHERE `code` = '$hlx_src_esc'");
+    if ($hlx_res) {
+        while ($hlx_row = $db->fetch_array($hlx_res)) {
+            $hlx_rows[] = "('$hlx_new_esc', '" . $db->escape((string)$hlx_row['parameter']) . "', '" . $db->escape((string)$hlx_row['value']) . "')";
+        }
+        $db->free_result($hlx_res);
+    }
+    if ($hlx_rows) {
+        $db->query("INSERT IGNORE INTO `hlstats_Games_Defaults` (`code`, `parameter`, `value`) VALUES " . implode(', ', $hlx_rows));
+    }
+}
 
 // Ensure CS:GO has USP-S and CZ75-Auto in hlstats_Weapons
 $db->query("INSERT INTO `hlstats_Weapons` (`game`, `code`, `name`, `modifier`) VALUES ('csgo', 'usp_silencer', 'USP-S', 1.40) ON DUPLICATE KEY UPDATE `name` = 'USP-S'");
@@ -339,6 +354,13 @@ $has_neck = ($res_neck && $db->num_rows($res_neck) > 0);
 
 $res_gen = $db->query("SHOW COLUMNS FROM `hlstats_Events_Statsme2` LIKE 'generic'");
 $has_gen = ($res_gen && $db->num_rows($res_gen) > 0);
+
+if ($res_neck) {
+    $db->free_result($res_neck);
+}
+if ($res_gen) {
+    $db->free_result($res_gen);
+}
 
 if (!$has_neck && !$has_gen) {
     $db->query("ALTER TABLE `hlstats_Events_Statsme2` ADD `neck` INT(6) UNSIGNED NOT NULL DEFAULT '0' AFTER `head`, ADD `generic` INT(6) UNSIGNED NOT NULL DEFAULT '0' AFTER `rightleg`");

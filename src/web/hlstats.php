@@ -37,7 +37,118 @@ For support and installation notes visit http://www.hlxcommunity.com
 */
 
 define('IN_HLSTATS', true);
-require('config.php');
+
+$hlx_config_file = __DIR__ . '/config.php';
+$hlx_configured  = false;
+if (is_file($hlx_config_file)) {
+    require_once($hlx_config_file);
+    $hlx_configured = (defined('DB_USER') && defined('DB_NAME') && (string)constant('DB_USER') !== '' && (string)constant('DB_NAME') !== '');
+}
+
+if (!$hlx_configured) {
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+
+    if (is_file(__DIR__ . '/install.php')) {
+        header('Location: install.php');
+        exit;
+    }
+
+    // Neither config.php nor install.php exists: render a styled HLstatsX:CE error page directly
+    http_response_code(503);
+    header('Content-Type: text/html; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; object-src 'none'; form-action 'none'");
+
+    $hlx_script = (string)preg_replace('/[^A-Za-z0-9.\-\/_~]/', '', (string)($_SERVER['SCRIPT_NAME'] ?? $_SERVER['PHP_SELF'] ?? ''));
+    $hlx_webroot = rtrim(str_replace('\\', '/', dirname($hlx_script)), '/');
+    if ($hlx_webroot === '.') {
+        $hlx_webroot = '';
+    }
+    $hlx_webroot_esc = htmlspecialchars($hlx_webroot, ENT_QUOTES, 'UTF-8');
+    $hlx_icon_rel = is_dir(__DIR__ . '/hlstatsimg/icons/sourcebans') ? 'hlstatsimg/icons/sourcebans' : 'hlstatsimg/icons';
+    $hlx_has_logo = is_file(__DIR__ . '/' . $hlx_icon_rel . '/title.png');
+    $hlx_has_footer_img = is_file(__DIR__ . '/hlstatsimg/footer-small.png');
+    ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="theme-color" content="#1a1a1a" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>HLstatsX:CE - Configuration Missing</title>
+    <?php if (is_file(__DIR__ . '/favicon.ico')): ?>
+        <link rel="SHORTCUT ICON" href="<?php echo $hlx_webroot_esc; ?>/favicon.ico" />
+    <?php endif; ?>
+    <link rel="stylesheet" type="text/css" href="<?php echo $hlx_webroot_esc; ?>/hlstats.css" />
+    <?php if (is_file(__DIR__ . '/styles/sourcebans.css')): ?>
+        <link rel="stylesheet" type="text/css" href="<?php echo $hlx_webroot_esc; ?>/styles/sourcebans.css" />
+    <?php endif; ?>
+    <?php if (is_file(__DIR__ . '/styles/modern-responsive.css')): ?>
+        <link rel="stylesheet" type="text/css" href="<?php echo $hlx_webroot_esc; ?>/styles/modern-responsive.css?v=1.5" />
+    <?php endif; ?>
+    <style>
+        .headerblock { background-color: #282828; }
+        .location { background-color: #3a3a3a; }
+    </style>
+</head>
+<body>
+    <div class="block">
+        <div class="headerblock">
+            <div class="title">
+                <?php if ($hlx_has_logo): ?>
+                    <img src="<?php echo $hlx_webroot_esc . '/' . $hlx_icon_rel; ?>/title.png" alt="HLstatsX Community Edition" />
+                <?php else: ?>
+                    <span style="color:#FFFFFF; font-size:20px; font-weight:bold;">HLstatsX Community Edition</span>
+                <?php endif; ?>
+            </div>
+        </div>
+        <div class="location" style="clear:both;width:100%;">
+            <ul class="fNormal"><li>HLstatsX:CE <span class="arrow">&raquo;</span></li><li><strong>Setup Required</strong></li></ul>
+        </div>
+        <div class="location_under" style="clear:both;width:100%;"></div>
+    </div>
+    <br />
+    <div class="content" style="clear:both;">
+        <div style="max-width:640px; margin:20px auto; padding:0 12px;">
+            <table class="data-table">
+                <tr class="errorhead">
+                    <td>HLstatsX:CE - Configuration Missing</td>
+                </tr>
+                <tr class="bg1">
+                    <td style="padding:16px; line-height:1.6;">
+                        No database is configured, and <code>install.php</code> was not found in the web root directory.<br /><br />
+                        Set the database credentials in <code>config.php</code> (in Docker: the <code>DB_USER</code> and <code>DB_NAME</code> environment variables), or upload <code>install.php</code> to run the setup wizard.
+                        <?php if (is_file(__DIR__ . '/config.example.php')): ?>
+                        <br /><br />New installation without the wizard: copy <code>config.example.php</code> to <code>config.php</code> and edit it.
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <div style="clear:both;"></div>
+        <br /><br />
+        <div id="footer">
+            <?php if ($hlx_has_footer_img): ?>
+                <img src="<?php echo $hlx_webroot_esc; ?>/hlstatsimg/footer-small.png" alt="HLstatsX Community Edition" border="0" />
+            <?php endif; ?>
+        </div>
+        <br />
+        <div class="fSmall" style="text-align:center;">
+            Generated in real-time by HLstatsX Community Edition<br />
+            All images are copyrighted by their respective owners.<br />
+            This product includes GeoLite2 data created by MaxMind, <br />
+            available from https://www.maxmind.com.
+        </div>
+    </div>
+</body>
+</html>
+    <?php
+    exit;
+}
 $historical_cache = 0;
 if (defined('HISTORICAL_CACHE'))
 {

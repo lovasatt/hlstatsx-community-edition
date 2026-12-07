@@ -10,6 +10,8 @@
 
 /src/web/hlstatsimg/progress
 /src/web/hlstatsimg/graph
+src/web/config.php
+src/heatmaps/config.inc.php
 
 .env
 *.log

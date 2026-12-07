@@ -9,7 +9,7 @@ Modernized, high-performance Heatmap generation subsystem for **HLstatsX Communi
 ### How Heatmaps Work
 1. **Event Coordinate Ingestion:**
    During gameplay, server-side loggers (such as *CounterStrikeSharp* for CS2 or *SourceMod* for Source 1) record the 3D in-game positions (`pos_x`, `pos_y`, `pos_z`) of player frags and teamkills into `hlstats_Events_Frags` and `hlstats_Events_Teamkills`.
-2. **2D Canvas Projection:**  
+2. **2D Canvas Projection:**
    The heatmap generator retrieves these world coordinates and projects them onto a 2D top-down map radar texture using affine transformation parameters stored in `hlstats_Heatmap_Config`.
 3. **Density Accumulation & Color Grading:**  
    Each kill is rendered onto an alpha-blended overlay using radial gradient brushes (`brush_small.png` / `brush_large.png`). Concentrated kill zones dynamically transition across a color gradient: **Blue (low density) -> Green (medium density) -> Yellow / Red (high density / chokepoints)**.
@@ -27,7 +27,8 @@ heatmaps/
 │   ├── brush_large.png        # Large radial gradient brush
 │   ├── brush_small.png        # Small radial gradient brush
 │   └── cs2/                   # Master radar images & dynamic descriptors (e.g. de_nuke_sections.json)
-├── config.inc.php             # Engine configuration (DB credentials, web paths)
+├── config.inc.example.php     # Configuration template (copy to config.inc.php)
+├── config.inc.php             # Your local configuration (git-ignored: DB credentials, web paths)
 ├── DejaVuSans.ttf             # Primary TrueType font for HUD (system/GD fallbacks supported)
 ├── heatmapper.php             # Conversion tool (converts assets & updates DB)
 ├── heatmap.class.php          # Core rendering and database abstraction engine
@@ -40,7 +41,7 @@ heatmaps/
 ## 3. System Requirements & Configuration
 
 ### Requirements & Prerequisites
-* **PHP 8.0 or newer** (PHP 8.1, 8.2, 8.3+ supported).
+* **PHP 8.3 or newer** (PHP 8.4 supported).
 * **PHP GD Extension** with TrueType (`FreeType`) and JPEG/PNG support (`php-gd`).
 * **PHP MySQLi Extension** (`php-mysqli`).
 * **Memory Limit:** At least **256MB** (recommended: **512MB**).
@@ -49,11 +50,11 @@ heatmaps/
 * **Note:** Use `which php` in your terminal to verify the PHP CLI path. If it returns `/usr/local/bin/php`, use that path in your cron jobs instead of `/usr/bin/php`.
 
 ### Configuration (`config.inc.php`)
-Update the following directives before running the generator:
+Copy the template first (`cp config.inc.example.php config.inc.php`; the Docker image does this automatically), then update the following directives before running the generator. Every value can be overridden by an environment variable of the same name. **If you upgrade from a version that tracked `config.inc.php`, back it up before updating.**
 
 ```php
-// Set your server timezone (crucial for accurate HUD generation timestamps)
-date_default_timezone_set('Europe/Budapest'); // Change to your local timezone
+// Server timezone (crucial for accurate HUD generation timestamps); in Docker it follows the TZ variable from .env
+defineVar('TZ',         'Europe/Budapest');
 
 // Increase memory limit for processing high-resolution canvas layers
 iniSet("memory_limit", "512M");
@@ -72,6 +73,15 @@ defineVar('HLXCE_WEB',  '/var/www');
 // Public URL stamped on the HUD header
 defineVar('HUD_URL',    'http://www.hlxcommunity.com');
 
+// Map import only (heatmapper.php). generate.php renders all visible games from the database
+// regardless of engine, and ignores HEATMAP_GAME and HEATMAP_IMPORT_DIR.
+// HEATMAP_GAME       - realgame code (hlstats_Games.realgame) that heatmapper.php imports new maps for
+// HEATMAP_IMPORT_DIR - folder with the Valve overview .txt and radar .png files to import
+// HEATMAP_SRC_DIR    - radar and brush images, read by both scripts; heatmapper.php writes <dir>/<HEATMAP_GAME>/<map>.jpg
+defineVar('HEATMAP_GAME',       'cs2');
+defineVar('HEATMAP_SRC_DIR',    __DIR__ . '/src');
+defineVar('HEATMAP_IMPORT_DIR', __DIR__ . '/import');
+
 // Batch pagination chunk limit
 defineVar('KILL_LIMIT', 10000);
 
@@ -79,6 +89,7 @@ defineVar('KILL_LIMIT', 10000);
 defineVar('DEBUG', 1);
 ```
 
+`HEATMAP_GAME` and `HEATMAP_IMPORT_DIR` are only used by `heatmapper.php`, the tool that adds missing maps. `generate.php` renders the heatmaps of all visible games from the database regardless of engine, so it works without changing `HEATMAP_GAME`.
 ---
 
 ## 4. Coordinate Transformation Formula
@@ -110,6 +121,7 @@ Pixel Y = (yoffset - World Y) / scale
 ## 5. Adding Custom & Workshop Maps with `heatmapper.php`
 
 Official CS2 map radars are pre-configured. To add new community or Steam Workshop maps, use `heatmapper.php`.
+Set `HEATMAP_GAME` to the `realgame` of the game you are importing maps for (for example `cs2` or `css`) before running `heatmapper.php`.
 
 ### Step 1: Prepare Assets
 1. Export the map radar texture (`<map>.png` or `<map>_radar_psd.png` or `<map>_radar_tga.png`) and overview definitions (`<map>.txt`) using **Source 2 Viewer**.
@@ -123,7 +135,7 @@ php heatmapper.php
 
 `heatmapper.php` performs the following automated steps:
 * Parses `pos_x`, `pos_y`, `scale`, and `rotate` using a recursive Valve KeyValues (VDF) tokenizer.
-* Resamples the radar texture into a standardized 1024x1024 JPEG and writes it directly to src/cs2/<map>.jpg.
+* Resamples the radar texture into a standardized 1024x1024 JPEG and writes it to `<HEATMAP_SRC_DIR>/<HEATMAP_GAME>/<map>.jpg`.
 * Automatically performs an UPSERT operation on the hlstats_Heatmap_Config database table.
 * Generates update_heatmaps.sql containing universal UPSERT statements for backup.
 
@@ -182,10 +194,10 @@ sudo nano /etc/cron.d/hlstatsx-heatmaps
 ```
 
 Add the following schedule:
-# Run HLstatsX:CE Heatmap generation every 30 minutes under www-data
-```bash
-*/30 * * * * root su -s /bin/sh www-data -c "cd /usr/local/hlstatsx/heatmaps/ && /usr/bin/php generate.php" >/dev/null 2>&1
 
+```bash
+# Run HLstatsX:CE Heatmap generation every 30 minutes under www-data
+*/30 * * * * root su -s /bin/sh www-data -c "cd /usr/local/hlstatsx/heatmaps/ && /usr/bin/php generate.php" >/dev/null 2>&1
 ```
 
 Set appropriate file permissions:
@@ -213,3 +225,6 @@ sudo chmod 644 /etc/cron.d/hlstatsx-heatmaps
   SELECT code, realgame, hidden FROM hlstats_Games WHERE code = 'cs2';
   ```
 Ensure `realgame` is set to `cs2` and `hidden` is set to `0`. Also make sure `hlstats_Heatmap_Config` contains rows for your maps (run `php heatmapper.php` for new maps), otherwise the game is skipped.
+
+### `config.inc.php is outdated: HEATMAP_GAME is missing`
+* Your `config.inc.php` was created before the heatmap settings (`TZ`, `HEATMAP_GAME`, `HEATMAP_SRC_DIR`, `HEATMAP_IMPORT_DIR`) existed. Copy `config.inc.example.php` to `config.inc.php` again and carry your values over.

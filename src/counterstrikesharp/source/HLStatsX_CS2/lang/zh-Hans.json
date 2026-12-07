@@ -38,6 +38,5 @@
   "status.visibility": "排名可见性: {0}",
   "chat.set.syntax": " \u0004[HLX]\u0001 语法: \u0009/hlx_set <realname|email|homepage> <值>",
   "chat.set.unknown": " \u0007[HLX]\u0001 未知选项 \u0009'{0}'\u0001。支持: \u0004realname, email, homepage",
-  "chat.set.success": " \u0004[HLX]\u0001 已成功将 \u0009{0}\u0001 更新为: \u0004{1}",
   "chat.hideranking.status": " \u0004[HLX]\u0001 您的排名可见性现在为: {0}\u0001。"
 }

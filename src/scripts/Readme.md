@@ -87,19 +87,33 @@ docker compose up -d
 ```
 Ensure no other service is using the same ports (default: web 80, mariadb 3306, daemon 27500).
 
+The Docker image does not include the web installer: the stack creates `config.php` from `config.example.php` on first start and initialises the database itself.
+
 ### Standalone Installation Guide
 
 All required files are located within the **`/src`** directory.
+
+**Web installer (recommended):**
+1. Upload the contents of `/src/web/` to your web server and point the Document Root to that folder (see step 2 below for the ownership/permissions).
+2. Create an empty MySQL/MariaDB database and a database user for it.
+3. Open the site in your browser. You are sent to the installer (`install.php`), a five-step wizard: requirements, database, schema import, site and administrator account, finish. It lists any missing PHP extension together with its Debian/Ubuntu package name.
+4. At the end click **Delete install.php** (or remove the file yourself). The installer locks itself as soon as `config.php` contains a database, so it cannot be used to re-configure a running site.
+5. Continue with **3. Perl Daemon** below.
+
+*Requirements: PHP 8.3 or newer (8.4 recommended) with `mysqli`, `gd` (FreeType), `curl`, `mbstring` and `simplexml`. An existing HLstatsX:CE database can be reused ("Use Existing Tables"); the installer never imports over existing tables.*
+
+**Manual setup:** follow steps 1 and 2 below (they replace the installer), then continue with step 3.
 
 ### 1. Database Setup
 1. Create a MySQL/MariaDB database.
 2. Import the initial schema: `./src/sql/install.sql`
 3. *Note: For existing installations, log in to the Web Admin Panel and click the **HLX:CE Database Updater** button when a schema update is pending. Always back up the database first.*
+4. *When updating a standalone installation, keep your existing `config.php` and do not upload `install.php`. If you update with `git pull`, copy your `config.php` aside first and put it back afterwards, because the file is no longer tracked in the repository.*
 
 ### 2. Web Frontend (PHP 8.4)
 1. **Upload:** Transfer `/src/web/` contents to your web server's directory.
 2. **Document Root:** Point your webserver's Document Root specifically to the `/web` folder.
-3. **Configuration:** Edit database credentials in: `./src/web/config.php`
+3. **Configuration:** copy `./src/web/config.example.php` to `./src/web/config.php` and edit the database credentials (`DB_ADDR`, `DB_USER`, `DB_PASS`, `DB_NAME`). `config.php` is not part of the repository, so updates never overwrite it. Do not upload `install.php` on a manual setup.
 4. **Linux Permissions:** Ensure the web server user (e.g., `www-data`) has proper ownership:
    ```bash
    # Example for Ubuntu/Debian:

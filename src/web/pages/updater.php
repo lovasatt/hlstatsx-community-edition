@@ -24,6 +24,18 @@
     echo "<div class=\"warning\">\n" .
     "<span id=\"warning-header\"><strong>HLX:CE Database Updater log</strong></span><br /><br />\n";
 
+    // Allow only one updater run at a time. A second parallel run (reload, double click)
+    // executes the same statements concurrently and can deadlock InnoDB.
+    $hlx_lock_res = $db->query("SELECT GET_LOCK('hlx_updater_lock', 0) AS got", false);
+    $hlx_lock_row = $hlx_lock_res ? $db->fetch_array($hlx_lock_res) : null;
+    if ($hlx_lock_res) {
+        $db->free_result($hlx_lock_res);
+    }
+    if (!$hlx_lock_row || (int)($hlx_lock_row['got'] ?? 0) !== 1) {
+        echo "The updater is already running in another request. Wait until it has finished, then reload this page.<br />\n</div>\n";
+        return;
+    }
+
     $current_version = (string)($g_options['version'] ?? '0.0.0');
 
     // Check version since updater wasn't implemented until version 1.6.2
@@ -71,6 +83,8 @@
             echo "<br /><strong>Successfully updated to database version " . ($i - 1) . "!</strong>\n";
         }
     }
+
+    $db->query("DO RELEASE_LOCK('hlx_updater_lock')", false);
 
     echo "</div>\n";
 ?>

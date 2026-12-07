@@ -1,27 +1,39 @@
 <?php
 /**
- * HLstatsX:CE - CS2 Heatmap Image Converter & Multi-Level Radar Pipeline
+ * HLstatsX:CE - Heatmap Image Converter & Multi-Level Radar Pipeline
  *
  * Ingests Valve KeyValues overview definitions (.txt) using a robust recursive tokenizer.
  * Detects single and multi-level map radars, converts textures to standardized 1024x1024 JPEGs,
  * exports dynamic sidecar sections JSON files, and updates hlstats_Heatmap_Config.
  */
 
+if (!is_file(__DIR__ . '/config.inc.php')) {
+    die("[FATAL ERROR] config.inc.php not found. Copy config.inc.example.php to config.inc.php and edit it.\n");
+}
 require_once __DIR__ . '/config.inc.php';
-ini_set('memory_limit', '512M');
+
+foreach (['HEATMAP_GAME', 'HEATMAP_SRC_DIR', 'HEATMAP_IMPORT_DIR'] as $hlx_const) {
+    if (!defined($hlx_const)) {
+        die("[FATAL ERROR] config.inc.php is outdated: $hlx_const is missing. Copy config.inc.example.php to config.inc.php again and carry your values over.\n");
+    }
+}
 
 // =========================================================================
 // DIRECTORY CONFIGURATION
 // =========================================================================
 
-$txt_dir    = __DIR__ . '/import';
-$png_dir    = __DIR__ . '/import';
-$output_dir = __DIR__ . '/src/cs2';
+$game_code  = HEATMAP_GAME;
+$txt_dir    = HEATMAP_IMPORT_DIR;
+$png_dir    = HEATMAP_IMPORT_DIR;
+$output_dir = rtrim(HEATMAP_SRC_DIR, '/\\') . '/' . $game_code;
 $sql_file   = __DIR__ . '/update_heatmaps.sql';
-$game_code  = 'cs2';
+
+if (!preg_match('/\A[a-zA-Z0-9_-]+\z/D', $game_code)) {
+    die("[FATAL ERROR] Invalid HEATMAP_GAME value: $game_code\n");
+}
 
 echo "=======================================================\n";
-echo " HLstatsX:CE - CS2 Heatmap Converter & Level Pipeline\n";
+echo " HLstatsX:CE - Heatmap Converter & Level Pipeline\n";
 echo "=======================================================\n\n";
 
 if (!is_dir($txt_dir)) {

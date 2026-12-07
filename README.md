@@ -19,6 +19,7 @@ Counter-Strike 2 is natively supported: the updated hlstats.pl daemon handles bo
 
 | Date | Description / Feature | Support Status / Additional Information |
 | :--- | :--- | :--- |
+| 2026-12-07 | **CS2 Plugin Hardening, Heatmap Configuration & Installer Polish** | **feat(web): five-step web installer (`install.php`), `config.php` is no longer tracked (`config.example.php` is the template); fix(cs2-plugins): profile menu protected against slot reuse and failed updates, grenade and R8 weapon stats fixed, rebuilt on CounterStrikeSharp 1.0.381 (SuperLogs 2.7); refactor(heatmaps): `config.inc.example.php` (your `config.inc.php` is no longer overwritten on update), new `TZ` and `HEATMAP_*` settings** |
 | 2026-11-24 | **Team Handling for All Games, PHPStan Level 8 & PHP 9.0 Readiness** | **fix(daemon,rcon,db,web): team self-healing and map-change team retention for all games, ghost-player protection, CS2 bot RCON fix; XSS/escaping hardening; web code passes PHPStan Level 8: no new errors (legacy findings baselined)** |
 | 2026-11-12 | MistServer Live Streams, Cache Hardening & Proxy Security | feat(voice): MistServer HLS/WebRTC player, stampede-proof atomic cache & proxy fix |
 | 2026-10-20 | Modernized Heatmap Engine & Multi-Level CS2 Radars | feat(heatmaps)!: ground-up rewrite, multi-level Z radar, GLightbox carousel, reverse-proxy hardening (v1.12.7 / DB 99) |
@@ -52,6 +53,17 @@ Counter-Strike 2 is natively supported: the updated hlstats.pl daemon handles bo
 
 All required files are located within the **`/src`** directory.
 
+**Web installer (recommended):**
+1. Upload the contents of `/src/web/` to your web server and point the Document Root to that folder (see step 2 below for the ownership/permissions).
+2. Create an empty MySQL/MariaDB database and a database user for it.
+3. Open the site in your browser. You are sent to the installer (`install.php`), a five-step wizard: requirements, database, schema import, site and administrator account, finish. It lists any missing PHP extension together with its Debian/Ubuntu package name.
+4. At the end click **Delete install.php** (or remove the file yourself). The installer locks itself as soon as `config.php` contains a database, so it cannot be used to re-configure a running site.
+5. Continue with **3. Perl Daemon** below.
+
+*Requirements: PHP 8.3 or newer (8.4 recommended) with `mysqli`, `gd` (FreeType), `curl`, `mbstring` and `simplexml`. An existing HLstatsX:CE database can be reused ("Use Existing Tables"); the installer never imports over existing tables.*
+
+**Manual setup:** follow steps 1 and 2 below (they replace the installer), then continue with step 3.
+
 ### 1. Database Setup
 1. Create a MySQL/MariaDB database.
 2. Import the initial schema: `./src/sql/install.sql`
@@ -60,7 +72,7 @@ All required files are located within the **`/src`** directory.
 ### 2. Web Frontend (PHP 8.4)
 1. **Upload:** Transfer `/src/web/` contents to your web server's directory.
 2. **Document Root:** Point your webserver's Document Root specifically to the `/web` folder.
-3. **Configuration:** Edit database credentials in: `./src/web/config.php`
+3. **Configuration:** copy `./src/web/config.example.php` to `./src/web/config.php` and edit the database credentials (`DB_ADDR`, `DB_USER`, `DB_PASS`, `DB_NAME`). `config.php` is not part of the repository, so updates never overwrite it. Do not upload `install.php` on a manual setup.
 4. **Linux Permissions:** Ensure the web server user (e.g., `www-data`) has proper ownership:
    ```bash
    # Example for Ubuntu/Debian:
@@ -130,6 +142,8 @@ cpan> quit
 #### Scheduled Maintenance (Cron)
 Unlike the Docker setup (which runs cron automatically), a standalone installation requires scheduled jobs for daily awards, ribbons, player inactivity, database pruning, DNS resolution, and heatmap generation.
 
+Heatmap generation has its own configuration: copy `./src/heatmaps/config.inc.example.php` to `./src/heatmaps/config.inc.php` and set the database credentials (`DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME`), `HLXCE_WEB` (absolute path of the web root), `HUD_URL` and `TZ` (your timezone, e.g. `Europe/Budapest`; this is also the default, so set your own). `config.inc.php` is not part of the repository, so updates never overwrite it.
+
 Run the Perl scripts under a dedicated unprivileged user (e.g., `hlstats`, matching the Docker setup) and heatmap generation under the web server user (`www-data`). Create `/etc/cron.d/hlstatsx` (with `0644` permissions, owned by `root`):
 ```cron
 # Daily at 00:05 — awards, ribbons, player inactivity & DB pruning (default: -iarp)
@@ -143,7 +157,7 @@ Run the Perl scripts under a dedicated unprivileged user (e.g., `hlstats`, match
 ```
 *(Note: Replace `hlstats` with the unprivileged user running your daemon, and always `cd` into the target directory first so relative paths like `./hlstats.conf` resolve correctly.)*
 
-Detailed installation instructions below on the wikipedia page
+Detailed installation instructions on the wiki
 
 ---
 
@@ -201,6 +215,7 @@ The stack is managed via a single `docker-compose.yml` file. Database initializa
 - **Direct Logging:** Direct daemon logging (port 27500) is natively supported for all games including Counter-Strike 2. The Legacy UDP Forwarder is disabled by default to save resources.
 - **Enabling Legacy Forwarder:** If you run legacy UDP setups targeting port 26999, uncomment COMPOSE_PROFILES=forwarder in your .env or run docker compose --profile forwarder up -d.
 - **Automated Init:** The `install.sql` is automatically imported into the MariaDB container on the first run. 
+- **No installer in the image:** `install.php` is removed from the Docker image; the stack initialises the database itself. `config.php` is created from `config.example.php` on first start, and the values from your `.env` are applied. The heatmap configuration (`/opt/heatmaps/config.inc.php`) is created from `config.inc.example.php` the same way, and `TZ` from your `.env` sets the timezone of the generated heatmaps.
 - **Dynamic Setup:** The `PROXY_KEY` from your `.env` file is automatically injected into the database and configuration files during startup.
 - **Port Conflict:** If port 80 or 3306 etc is already in use on your host, change the mapping in your `.env` (e.g., `WEB_PORT=81`).
 
@@ -227,6 +242,13 @@ When adding your game server via the web interface, set the Daemon IP/Hostname t
     docker compose up -d
    ```
 3. **Database Migration:** Login to the **Web Admin Panel.** If a schema update is required, a notice will appear. Click the HLX:CE Database Updater button to finish the upgrade.
+
+### Upgrading (standalone)
+
+1. Back up your database, your `config.php` and your `heatmaps/config.inc.php`.
+2. Upload the new files over the old ones. Keep your existing `config.php` (it is not part of the release) and do **not** upload `install.php`; delete it if it is present. If you update with `git pull`, copy your `config.php` and `heatmaps/config.inc.php` aside first, because these files are no longer tracked in the repository (an edited `config.inc.php` would block the pull). Put `config.php` back afterwards. **Heatmaps (with either update method):** an existing `heatmaps/config.inc.php` does not contain the new settings, so heatmap generation stops with a "config.inc.php is outdated" message. Create a fresh `config.inc.php` from `config.inc.example.php` and carry your values over, or add the new `TZ`, `HEATMAP_GAME`, `HEATMAP_SRC_DIR` and `HEATMAP_IMPORT_DIR` lines to your existing file.
+3. Login to the **Web Admin Panel** and run the **HLX:CE Database Updater** if a notice appears.
+4. Replace the Perl daemon files in `./src/scripts/` and restart the daemon.
 
 ## Development
 

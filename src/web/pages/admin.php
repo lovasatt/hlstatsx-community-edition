@@ -181,12 +181,12 @@ function hlstats_ip_rate_limit(bool $record_failure = false, bool $reset = false
         $data['attempts'] = (int)$data['attempts'] + 1;
 
         $encoded = json_encode($data);
-        if (is_string($encoded)) {
-            ftruncate($handle, 0);
-            rewind($handle);
-            fwrite($handle, $encoded);
-            fflush($handle);
-        }
+            if (is_string($encoded)) {
+                ftruncate($handle, 0);
+                rewind($handle);
+                fwrite($handle, $encoded);
+                fflush($handle);
+            }
         }
 
         flock($handle, LOCK_UN);
@@ -1326,6 +1326,13 @@ if ($hlx_pw_hash !== '') {
     }
 }
 
+// Warn if install.php still exists in the web root directory (works across subfolders)
+$hlx_installer_file = dirname(__DIR__) . '/install.php';
+if (is_file($hlx_installer_file)) {
+    echo '<div class="warning"><span class="warning-header"><strong>Security warning:</strong></span> '
+        . 'The <code>install.php</code> file is still present in your web root directory. Please delete it immediately (<code>rm -f install.php</code>).</div><br />' . "\n";
+}
+
 $selTask = isset($_GET['task']) ? valid_request($_GET['task'], false) : false;
 $selGame = isset($_GET['game']) ? valid_request($_GET['game'], false) : false;
 $mode = isset($_GET['mode']) ? valid_request($_GET['mode'], false) : '';
@@ -1455,7 +1462,7 @@ if (!empty($selTask) && !empty($admintasks[$selTask]) && ($admintasks[$selTask]-
     $tool_html = (string)ob_get_clean();
 
     $csrf_input = '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(hlstats_csrf_token(), ENT_QUOTES, 'UTF-8') . '" />';
-    $tool_html = preg_replace('/(<form\b[^>]*>)/i', '$1' . "\n" . $csrf_input, $tool_html) ?? $tool_html;
+    $tool_html = preg_replace('/(<form\b[^>]*\bmethod\s*=\s*["\']?post["\']?[^>]*>)/i', '$1' . "\n" . $csrf_input, $tool_html) ?? $tool_html;
 
     echo $tool_html;
 }

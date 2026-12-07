@@ -48,6 +48,8 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" && \
     sed -i 's/display_startup_errors = On/display_startup_errors = Off/g' "$PHP_INI_DIR/php.ini"
 
 COPY src/web /var/www/
+RUN rm -f /var/www/install.php
+
 RUN find /var/www -type f -name "*.php" -exec sed -i 's/\r$//' {} + && \
     chown -R www-data:www-data /var/www/ \
     && chmod -R 755 /var/www
@@ -64,7 +66,9 @@ RUN find /opt/heatmaps -type f \( -name "*.php" -o -name "*.sh" \) -exec sed -i 
 
 WORKDIR /var/www/
 
-CMD sed -i "s|defineVar(\"DB_ADDR\", '[^']*');|defineVar(\"DB_ADDR\", 'hlx-db');|g" /var/www/config.php && \
+CMD [ -f /var/www/config.php ] || cp /var/www/config.example.php /var/www/config.php; \
+    [ -f /opt/heatmaps/config.inc.php ] || cp /opt/heatmaps/config.inc.example.php /opt/heatmaps/config.inc.php; \
+    sed -i "s|defineVar(\"DB_ADDR\", '[^']*');|defineVar(\"DB_ADDR\", 'hlx-db');|g" /var/www/config.php && \
     sed -i "s|defineVar(\"DB_USER\", '[^']*');|defineVar(\"DB_USER\", '$DB_USER');|g" /var/www/config.php && \
     sed -i "s|defineVar(\"DB_PASS\", '[^']*');|defineVar(\"DB_PASS\", '$DB_PASS');|g" /var/www/config.php && \
     sed -i "s|defineVar(\"DB_NAME\", '[^']*');|defineVar(\"DB_NAME\", '$DB_NAME');|g" /var/www/config.php && \
@@ -76,6 +80,7 @@ CMD sed -i "s|defineVar(\"DB_ADDR\", '[^']*');|defineVar(\"DB_ADDR\", 'hlx-db');
     sed -i "s|defineVar('DB_PASS',\s*'[^']*');|defineVar('DB_PASS', '$DB_PASS');|g" /opt/heatmaps/config.inc.php && \
     sed -i "s|defineVar('DB_NAME',\s*'[^']*');|defineVar('DB_NAME', '$DB_NAME');|g" /opt/heatmaps/config.inc.php && \
     sed -i "s|defineVar('HLXCE_WEB',\s*'[^']*');|defineVar('HLXCE_WEB', '/var/www');|g" /opt/heatmaps/config.inc.php && \
+    sed -i "s|defineVar('TZ',\s*'[^']*');|defineVar('TZ', '${TZ:-UTC}');|g" /opt/heatmaps/config.inc.php && \
     sed -i "s|defineVar('HUD_URL',\s*'[^']*');|defineVar('HUD_URL', '${HUD_URL:-http://localhost}');|g" /opt/heatmaps/config.inc.php && \
     chown www-data:www-data /var/www/config.php /opt/heatmaps/config.inc.php && \
     cron && \

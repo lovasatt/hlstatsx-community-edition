@@ -3,3 +3,6 @@
 README.md
 .dockerignore
 .gitattributes
+
+src/web/config.php
+src/heatmaps/config.inc.php
