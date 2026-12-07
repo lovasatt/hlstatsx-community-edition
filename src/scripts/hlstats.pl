@@ -226,7 +226,7 @@ sub track_hlstats_trend
 					WHERE
 						game=?
 				";
-				my $data = &execCached("get_game_stat_counts", $query, &quoteSQL($game));
+				my $data = &execCached("get_game_stat_counts", $query, $game);
 				my ($total_kills, $total_headshots, $total_servers, $act_slots, $max_slots) = $data->fetchrow_array;
 				if ($max_slots > 0) {
 					if ($act_slots > $max_slots) {

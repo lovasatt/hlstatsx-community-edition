@@ -546,18 +546,21 @@ sub getDifficulty
 #
 sub getPlayer
 {
-  my ($self, $uniqueid) = @_;
+  my ($self, $uniqueid, $name) = @_;
   my %players = $self->getPlayers();
 
-  if (defined($players{$uniqueid}))
+  if (defined($uniqueid) && $uniqueid ne "" && defined($players{$uniqueid}))
   {
     return $players{$uniqueid};
   }
-  else
+
+  if (defined($name) && $name ne "" && defined($players{$name}) && $players{$name}->{Name} eq $name)
   {
-    $self->{"rcon_error"} = "No such player # $uniqueid";
-    return 0;
+    return $players{$name};
   }
+
+  $self->{"rcon_error"} = "No such player # " . (defined($uniqueid) ? $uniqueid : "") . " / " . (defined($name) ? $name : "");
+  return 0;
 }
 
 1;

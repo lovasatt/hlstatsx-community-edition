@@ -433,12 +433,12 @@ sub dorcon_multi
 
 sub rcon_getaddress
 {
-        my ($self, $uniqueid) = @_;
+        my ($self, $uniqueid, $name) = @_;
         my $result;
         my $rcon_obj = $self->{rcon_obj};
         if (($rcon_obj) && ($::g_rcon == 1) && ($self->{rcon} ne ""))
         {
-                $result = $rcon_obj->getPlayer($uniqueid);
+                $result = $rcon_obj->getPlayer($uniqueid, $name);
         }
         else
         {
@@ -1223,7 +1223,7 @@ sub flushDB
         my $result = &::execCached(
                 "get_player_count",
                 "SELECT count(*) as players FROM hlstats_Players WHERE game=? and hideranking<>2",
-                &::quoteSQL($self->{game}));
+                $self->{game});
         $self->{players} = $result->fetchrow_array();
         $result->finish;
 
@@ -1262,7 +1262,7 @@ sub flushDB
                         serverId=?
         ";
         my @vals = (
-                &::quoteSQL($self->{name}),
+                $self->{name},
                 $self->{rounds},
                 $self->{kills},
                 $self->{suicides},
@@ -1274,7 +1274,7 @@ sub flushDB
                 $self->{ts_wins},
                 $self->{numplayers},
                 $self->{maxplayers},
-                &::quoteSQL($self->{map}),
+                $self->{map},
                 $self->{map_rounds},
                 $self->{map_ct_wins},
                 $self->{map_ts_wins},

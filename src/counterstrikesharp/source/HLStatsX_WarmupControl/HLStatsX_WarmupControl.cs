@@ -24,6 +24,7 @@ public class HLStatsX_WarmupControl : BasePlugin
 
         // Monitor round start (Runs on Warmup start AND Live match start)
         RegisterEventHandler<EventRoundStart>(OnRoundStart);
+        RegisterEventHandler<EventWarmupEnd>(OnWarmupEnd);
 
         if (hotReload)
         {
@@ -46,6 +47,12 @@ public class HLStatsX_WarmupControl : BasePlugin
         // Check status at the beginning of every round (warmup or live)
         // A small delay (0.5s) is needed to ensure GameRules updates m_bWarmupPeriod
         AddTimer(0.5f, CheckStatusAndSetLog);
+        return HookResult.Continue;
+    }
+
+    private HookResult OnWarmupEnd(EventWarmupEnd @event, GameEventInfo info)
+    {
+        SetLogging(true, "Warmup Ended (EventWarmupEnd)");
         return HookResult.Continue;
     }
 

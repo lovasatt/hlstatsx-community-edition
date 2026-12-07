@@ -909,8 +909,8 @@ sub getAddress
                 $s_addr = $self->{server};
 
                 &::printNotice("rcon_getaddress");
-                my $result = $::g_servers{$s_addr}->rcon_getaddress($self->{uniqueid});
-                if ($result->{Address} ne "") {
+                my $result = $::g_servers{$s_addr}->rcon_getaddress($self->{uniqueid}, $self->{name});
+                if ($result && $result->{Address} ne "") {
                         $haveAddress = 1;
                         $self->{address}  = $result->{Address};
                         $self->{cli_port} = $result->{ClientPort};
@@ -1101,7 +1101,7 @@ sub getRank
                                 )
                 ";
                 my @vals = (
-                        &::quoteSQL($self->{game}),
+                        $self->{game},
                         $self->{skill},
                         $self->{skill},
                         $kpd
@@ -1128,7 +1128,7 @@ sub getRank
                                 )
                 ";
                 my @vals = (
-                        &::quoteSQL($self->{game}),
+                        $self->{game},
                         $kills,
                         $kills,
                         $kpd
