@@ -386,13 +386,13 @@ sub init_rcon
 
 sub dorcon
 {
-        my ($self, $command)      = @_;
+        my ($self, $command, $splitted_answer) = @_;
         my $result;
         my $rcon_obj = $self->{rcon_obj};
         if (($rcon_obj) && ($::g_rcon == 1) && ($self->{rcon} ne "")) {
                 $command  =~ s/;//g;
                 &::printNotice("RCON", $command, 1);
-                $result = $rcon_obj->execute($command);
+                $result = $rcon_obj->execute($command, $splitted_answer);
         } else {
                 &::printNotice("Rcon error: No Object available");
         }
@@ -472,7 +472,7 @@ sub rcon_getplayers
 {
     my ($self) = @_;
     my %players = ();
-    my $res = $self->dorcon("status");
+    my $res = $self->dorcon("status", 1);
 
     return %players unless (defined($res) && $res ne "");
 
@@ -620,7 +620,7 @@ sub track_server_load
                 my $uptime;
                 my $fps;
                 if ($self->{play_game} == CS2()) {
-                    my $status_json = $self->dorcon("status_json");
+                    my $status_json = $self->dorcon("status_json", 1);
                     my @lines = split(/[\r\n]+/, $status_json);
                     foreach my $line (@lines) {
                         if ($line =~ /^\s*"map": "([^"]+)".*/) {

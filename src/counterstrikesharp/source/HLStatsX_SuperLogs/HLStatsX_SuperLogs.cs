@@ -504,7 +504,8 @@ public class HLStatsX_SuperLogs : BasePlugin, IPluginConfig<HLStatsXConfig>
             .Replace("\\", "")
             .Replace("\"", "");
 
-        int userId = p.UserId ?? p.Slot;
+        int rawUserId = p.UserId ?? p.Slot;
+        int userId = (rawUserId >= 65280 && rawUserId <= 65343) ? (rawUserId & 0xFF) : rawUserId;
 
         return $"{name}<{userId}><{steamId}><{team}>";
     }

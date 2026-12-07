@@ -46,6 +46,7 @@ use IO::Select;
 use Encode;
 use bytes;
 use Scalar::Util;
+use Time::HiRes ();
 
 do "$::opt_libdir/HLstats_GameConstants.plib";
 
@@ -164,7 +165,7 @@ sub sendrecv
     if ($auth == 1)  {
       $self->{"refresh_socket_counter"}++;
       $self->send_rcon($packet_id, $SERVERDATA_EXECCOMMAND, $msg);
-      if ($splitted_answer > 0) {
+      if (defined($splitted_answer) && $splitted_answer > 0) {
         $self->send_rcon($SPLIT_END_PACKET_ID, $SERVERDATA_EXECCOMMAND, "");
       }
       my ($id, $command, $response) = $self->recieve_rcon($packet_id, $splitted_answer);
@@ -207,66 +208,112 @@ sub send_rcon
 #
 # Receive a package
 #
+sub _read_exact
+{
+  my ($self, $sock, $wanted, $timeout) = @_;
+  my $buf = "";
+  return $buf if ($wanted <= 0);
+
+  my $deadline = Time::HiRes::time() + (defined($timeout) ? $timeout : $TIMEOUT);
+  my $sel = IO::Select->new($sock);
+
+  while (length($buf) < $wanted) {
+    my $rem = $deadline - Time::HiRes::time();
+    if ($rem <= 0) {
+      $self->{"refresh_socket_counter"} = 0;
+      return undef;
+    }
+    last unless ($sel->can_read($rem));
+
+    my $chunk = "";
+    my $ok = $sock->recv($chunk, $wanted - length($buf));
+    if (!defined($ok) || length($chunk) == 0) {
+      $self->{"refresh_socket_counter"} = 0;
+      return undef;
+    }
+    $buf .= $chunk;
+  }
+
+  if (length($buf) < $wanted) {
+    $self->{"refresh_socket_counter"} = 0;
+    return undef;
+  }
+  return $buf;
+}
+
+sub _read_packet
+{
+  my ($self, $sock, $timeout) = @_;
+  my $hdr = $self->_read_exact($sock, 4, $timeout);
+  return () unless (defined($hdr));
+
+  my $size = unpack("V", $hdr);
+  if (!defined($size) || $size < 8 || $size > 65536) {
+    $self->{"refresh_socket_counter"} = 0;
+    return ();
+  }
+
+  my $payload = $self->_read_exact($sock, $size, $timeout);
+  return () unless (defined($payload));
+
+  my $id = unpack("V", substr($payload, 0, 4));
+  $id -= 4294967296 if ($id >= 2147483648);
+  my $command = unpack("V", substr($payload, 4, 4));
+  my $body = ($size > 8) ? substr($payload, 8, $size - 8) : "";
+  $body =~ s/\x00+$//;
+
+  return ($id, $command, $body);
+}
+
 sub recieve_rcon
 {
   my ($self, $packet_id, $splitted_answer) = @_;
-  my ($size, $id, $command, $msg);
-  my $tmp = "";
-
-  my $r_socket  = $self->{"rcon_socket"};
-  my $server    = $self->{"server_object"};
-  my $auth      = $self->{"auth"};
+  my $r_socket = $self->{"rcon_socket"};
 
   if (($r_socket) && ($r_socket->connected())) {
-    if (IO::Select->new($r_socket)->can_read($TIMEOUT)) {
-      $r_socket->recv($tmp, 1500);
-      $size = unpack("V", substr($tmp, 0, 4));
-      if (!defined($size) || $size == 0) {
-        $self->{"refresh_socket_counter"} = 0;
-        return (-1, -1, -1);
-      }
-      $id      = unpack("V", substr($tmp, 4, 4));
-      $command = unpack("V", substr($tmp, 8, 4));
-      if ($id == $packet_id)  {
-        $tmp = substr($tmp, 12, length($tmp) - 12);
-        if ($splitted_answer > 0) {
-          my $last_packet_id = $id;
-          while ($last_packet_id != $SPLIT_END_PACKET_ID) {
-            if (IO::Select->new($r_socket)->can_read($TIMEOUT)) {
-              my $split_data = "";
-              $r_socket->recv($split_data, 1500);
-              my $split_size    = unpack("V", substr($split_data, 0, 4));
-              my $split_id      = unpack("V", substr($split_data, 4, 4));
-              my $split_command = unpack("V", substr($split_data, 8, 4));
-              if (defined($split_id) && $split_id == $last_packet_id) {
-                $split_data = substr($split_data, 12, length($split_data) - 12);
-                $tmp .= $split_data;
-              }
-              if (!defined($split_id) || $split_id == $SPLIT_END_PACKET_ID) {
-                $last_packet_id = $SPLIT_END_PACKET_ID;
-              } else {
-                $last_packet_id = $split_id;
-              }
-            } else {
-              &::printNotice("TRCON", "Multiple packet error");
-              $last_packet_id = $SPLIT_END_PACKET_ID;
-            }
-          }
-        }
-        if (length($tmp) > 0)  {
-          $tmp .= "\x00";
-          my ($string1, $string2) = unpack("Z*Z*", $tmp);
-          $msg = $string1 . $string2;
-        } else {
-          $msg = "";
-        }
-      }
-      $msg = decode('utf8', $msg) if (defined($msg) && $msg ne "");
-      return ($id, $command, $msg);
-    } else {
+    my ($id, $command, $msg) = $self->_read_packet($r_socket, $TIMEOUT);
+    if (!defined($id)) {
       $self->{"refresh_socket_counter"} = 0;
       return (-1, -1, -1);
     }
+
+    # Skip any leftover SPLIT_END_PACKET_ID mirror packet from a previous multi-packet command
+    my $guard = 0;
+    while ($id == $SPLIT_END_PACKET_ID && $packet_id != $SPLIT_END_PACKET_ID && $guard < 10) {
+      $guard++;
+      ($id, $command, $msg) = $self->_read_packet($r_socket, 0.25);
+      if (!defined($id)) {
+        $self->{"refresh_socket_counter"} = 0;
+        return (-1, -1, -1);
+      }
+    }
+
+    if ($id == $packet_id && defined($splitted_answer) && $splitted_answer > 0) {
+      my $packets = 0;
+      while ($packets < 64) {
+        $packets++;
+        my ($split_id, $split_command, $split_body) = $self->_read_packet($r_socket, $TIMEOUT);
+        if (!defined($split_id)) {
+          &::printNotice("TRCON", "Multiple packet error");
+          last;
+        }
+        if ($split_id == $SPLIT_END_PACKET_ID) {
+          # Drain optional secondary Source 1 mirror packet (0x00010000) without stalling
+          if (IO::Select->new($r_socket)->can_read(0.02)) {
+            $self->_read_packet($r_socket, 0.02);
+          }
+          last;
+        }
+        if ($split_id == $packet_id) {
+          $msg .= $split_body;
+        } else {
+          last;
+        }
+      }
+    }
+
+    $msg = decode('utf8', $msg) if (defined($msg) && $msg ne "");
+    return ($id, $command, $msg);
   } else {
     $self->{"refresh_socket_counter"} = 0;
     return (-1, -1, -1);

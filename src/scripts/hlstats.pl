@@ -1122,6 +1122,11 @@ sub getPlayerInfo
 		# Strip binary control characters (null-byte, bell, backspace) to prevent MySQL string truncation
 		$name =~ s/[\x00-\x1f\x7f]//g;
 
+		# Normalize Source 2 high-byte masked userids (e.g. 65280 + slot)
+		if (is_source2($g_servers{$s_addr}) && $userid >= 65280 && $userid <= 65343) {
+		    $userid = $userid & 0xFF;
+		}
+
 		$plainuniqueid = $uniqueid;
 		$uniqueid =~ s!\[U:1:(\d+)\]!'STEAM_0:'.($1 % 2).':'.int($1 / 2)!eg;
 		$uniqueid =~ s/^STEAM_[0-9]+?\://;
@@ -1334,8 +1339,14 @@ sub getPlayerInfo
 				if ($player->{uniqueid} eq $uniqueid) {
 				    $haveplayer = 1;
 				    if ($player->{userid} != $userid) {
-				        if (is_source2($g_servers{$s_addr})) {
-				                my $old_uid = $player->{userid};
+					if (is_source2($g_servers{$s_addr})) {
+				            if ($create_player > 0 && $userid >= 0 && $g_servers{$s_addr}->{"srv_players"}) {
+				                my @stale = grep { $_ && $_->{userid} == $userid && $_->{uniqueid} ne $uniqueid } values %{$g_servers{$s_addr}->{"srv_players"}};
+				                foreach my $old_pl (@stale) {
+				                    &removePlayer($s_addr, $old_pl->{userid}, $old_pl->{uniqueid});
+				                }
+				            }
+				            my $old_uid = $player->{userid};
 				            delete($g_servers{$s_addr}->{"srv_players"}->{"$old_uid/$uniqueid"});
 				            $player->{userid} = $userid;
 				            $g_servers{$s_addr}->{"srv_players"}->{"$userid/$uniqueid"} = $player;
@@ -1380,7 +1391,13 @@ sub getPlayerInfo
 			# For all other games, userid is always above '0'
 			if ($userid != 0 || is_source2($g_servers{$s_addr})) {
 				if ($create_player > 0) {
-					my $preIpAddr = "";
+				    if (is_source2($g_servers{$s_addr}) && $userid >= 0 && $g_servers{$s_addr}->{"srv_players"}) {
+					my @stale = grep { $_ && $_->{userid} == $userid && $_->{uniqueid} ne $uniqueid } values %{$g_servers{$s_addr}->{"srv_players"}};
+					foreach my $old_pl (@stale) {
+					    &removePlayer($s_addr, $old_pl->{userid}, $old_pl->{uniqueid}, 1);
+					}
+				    }
+				    my $preIpAddr = "";
 					if ($g_preconnect->{"$s_addr/$userid/$name"}) {
 						$preIpAddr = $g_preconnect->{"$s_addr/$userid/$name"}->{"ipaddress"};
 					}
@@ -3513,19 +3530,21 @@ while ($loop = &getLine()) {
 				}
 			}
 			elsif (like($ev_verb, "STEAM USERID validated") || like($ev_verb, "VALVE USERID validated")) {               
-				
-				my $isCSGO = ($g_servers{$s_addr}->{play_game} == CSGO());
-				my $playerinfo = &getPlayerInfo($ev_player, $isCSGO ? 1 : 0);
-	
-				if ($playerinfo) {                       
-					
-					$ev_type = 1;
-					
-					if ($isCSGO) {
-						$ev_status = &doEvent_Connect($playerinfo->{userid}, $playerinfo->{uniqueid}, $playerinfo->{address});
-					}	
-				}
+		
+			my $isCSGO = ($g_servers{$s_addr}->{play_game} == CSGO());
+			my $playerinfo = &getPlayerInfo($ev_player, $isCSGO ? 1 : 0);
+    
+			if ($playerinfo) {                       
+			    
+			    $ev_type = 1;
+			    
+			    if ($isCSGO) {
+				$ev_status = &doEvent_Connect($playerinfo->{userid}, $playerinfo->{uniqueid}, $playerinfo->{address});
+			    } else {
+				$ev_status = "(IGNORED) STEAM USERID validated: " . $playerinfo->{"name"};
+			    }
 			}
+		    }
 		} elsif ($s_output =~ /^Team "(.+?)" ([^"\(]+) "([^"]+)"(.*)$/) {
 			# Prototype: Team "team" verb "obj_a"[properties]
 			# Matches:
@@ -3657,18 +3676,23 @@ while ($loop = &getLine()) {
 			$ev_obj_c  = $3; # command
 			$ev_isbad  = $4; # if bad, "Bad"
 			if ($g_rcon_ignoreself == 0 || $ev_obj_a ne $s_ip) {
-				if ($ev_isbad ne "Bad") {
+				if (($ev_isbad // '') ne "Bad") {
+				    if ($ev_obj_c eq "") {
+					$ev_type = 20;
+					$ev_status = "(IGNORED) Empty Rcon from \"$ev_obj_a:$ev_obj_b\"";
+				    } else {
 					$ev_type = 20;
 					@cmds = split(/;/,$ev_obj_c);
 					foreach(@cmds)
 					{
-						$ev_status = &doEvent_Rcon(
-							"OK",
-							substr($_, 0, 255),
-							"",
-							$ev_obj_a
-						);
+					    $ev_status = &doEvent_Rcon(
+						"OK",
+						substr($_, 0, 255),
+						"",
+						$ev_obj_a
+					    );
 					}
+				    }
 				} else {
 					$ev_type = 20;
 					$ev_status = &doEvent_Rcon(
@@ -4015,11 +4039,11 @@ EOT
 						# - they probably disconnected silently somehow.
 						#if (($player->{is_bot} == 0) || ($g_stdin)) {
 						if (1) {
-						    # Multi-key check: UniqueID -> UserID -> Name -> Address
+						    # Multi-key check: bots strictly by Name; CS2 humans by UniqueID/Name/Address (no slot-only collision)
 						    my $p_exists = (defined($uniqueid) && $uniqueid ne "" && defined($status_players{$uniqueid}))
-						                || (defined($userid) && $userid ne "" && defined($status_players{$userid}))
 						                || (defined($player->{name}) && $player->{name} ne "" && defined($status_players{$player->{name}}))
-						                || (defined($player->{address}) && $player->{address} ne "" && defined($status_players{$player->{address}}));
+						                || (!$player->{is_bot} && defined($player->{address}) && $player->{address} ne "" && defined($status_players{$player->{address}}))
+						                || (!$player->{is_bot} && !is_source2($g_servers{$server}) && defined($userid) && $userid ne "" && defined($status_players{$userid}));
 						    if ($p_exists) {
 							# Don't remove player who exists in server 'status'
 							&printNotice("Not auto-disconnecting " . $player->getInfoString() . " (verified active on $server)");
