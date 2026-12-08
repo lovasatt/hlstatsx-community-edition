@@ -1035,7 +1035,7 @@ class EditList
         }
         $onClick = '';
         if (!empty($this->helpKey) && !empty($rowdata[$this->helpKey])) {
-        $help_js = json_encode(strtolower((string)$rowdata[$this->helpKey]), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+        $help_js = htmlspecialchars((string)json_encode(strtolower((string)$rowdata[$this->helpKey]), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8');
         $onClick = 'onmouseover="showHelp(' . $help_js . ')" onmouseout="hideHelp()"';
         }
 
