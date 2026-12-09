@@ -12,6 +12,7 @@
 /src/web/hlstatsimg/graph
 src/web/config.php
 src/heatmaps/config.inc.php
+src/scripts/hlstats.conf
 
 .env
 *.log

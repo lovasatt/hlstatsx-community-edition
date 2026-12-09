@@ -2256,7 +2256,7 @@ $can_remote_fetch = extension_loaded('curl') || filter_var(ini_get('allow_url_fo
                         </tr>
                         <tr class="bg2">
                             <td><strong>Daemon Config</strong></td>
-                            <td>Edit <code>src/scripts/hlstats.conf</code> (<code>DBHost</code>, <code>DBName</code>, <code>DBUsername</code>, <code>DBPassword</code>)</td>
+                            <td>Copy <code>src/scripts/hlstats.example.conf</code> to <code>hlstats.conf</code> and edit <code>src/scripts/hlstats.conf</code> (<code>DBHost</code>, <code>DBName</code>, <code>DBUsername</code>, <code>DBPassword</code>)</td>
                         </tr>
                         <tr class="bg1">
                             <td><strong>Game Server Logging</strong></td>

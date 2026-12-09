@@ -80,6 +80,21 @@ $db->query("UPDATE `hlstats_Awards` SET `name` = 'Machinegun Turret Destroyer' W
 echo "OK.<br />";
 flush();
 
+// 3b. Document the CounterStrikeSharp (CSHARP) mod value in the 'Mod' server parameter help text
+echo "Updating 'Mod' parameter description (CSHARP) in hlstats_Servers_Config_Default... ";
+flush();
+
+// Idempotent: only rewrites the stock text and only while CSHARP is not mentioned yet (safe to re-run, keeps custom texts)
+$db->query("
+    UPDATE `hlstats_Servers_Config_Default`
+    SET `description` = 'Valid values are SOURCEMOD, MINISTATS, BEETLE, MANI, AMXX and CSHARP if one of such plugins are installed.'
+    WHERE `parameter` = 'Mod'
+      AND `description` LIKE 'Valid values are SOURCEMOD%'
+      AND `description` NOT LIKE '%CSHARP%'
+");
+echo "OK.<br />";
+flush();
+
 // 4. Update system version
 $db->query("UPDATE `hlstats_Options` SET `value` = '$version' WHERE `keyname` = 'version'");
 $db->query("UPDATE `hlstats_Options` SET `value` = '$dbversion' WHERE `keyname` = 'dbversion'");
@@ -93,5 +108,6 @@ echo "- <b>Fistful of Frags 4-Team Support:</b> Added missing `Bandidos` and `Ra
 echo "- <b>CSPromod Team Codes:</b> Aligned the `csp` team codes in `hlstats_Teams` with the codes logged by the game (`TERRORIST`, `CT`).<br />";
 echo "- <b>Nuclear Dawn Award Cleanup:</b> Corrected duplicated `Armoury Destroyer` award titles for structure destruction awards in `hlstats_Awards`.<br />";
 echo "- <b>Multi-Level Z Radar Architecture:</b> Full integration ready for layered maps (`de_nuke`, `de_vertigo`, `ar_baggage`) utilizing sections manifest dispatching.<br />";
+echo "- <b>CSHARP Mod Help Text:</b> The `Mod` server parameter description in `hlstats_Servers_Config_Default` now lists `CSHARP` among the valid values.<br />";
 echo "<br />Update completed successfully.<br />";
 ?>

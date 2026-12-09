@@ -87,7 +87,7 @@ docker compose up -d
 ```
 Ensure no other service is using the same ports (default: web 80, mariadb 3306, daemon 27500).
 
-The Docker image does not include the web installer: the stack creates `config.php` from `config.example.php` on first start and initialises the database itself.
+The Docker image does not include the web installer: the stack creates `config.php` from `config.example.php` and `hlstats.conf` from `hlstats.example.conf` on first start and initialises the database itself.
 
 ### Standalone Installation Guide
 
@@ -108,7 +108,7 @@ All required files are located within the **`/src`** directory.
 1. Create a MySQL/MariaDB database.
 2. Import the initial schema: `./src/sql/install.sql`
 3. *Note: For existing installations, log in to the Web Admin Panel and click the **HLX:CE Database Updater** button when a schema update is pending. Always back up the database first.*
-4. *When updating a standalone installation, keep your existing `config.php` and do not upload `install.php`. If you update with `git pull`, copy your `config.php` aside first and put it back afterwards, because the file is no longer tracked in the repository.*
+4. *When updating a standalone installation, keep your existing `config.php` and `hlstats.conf` and do not upload `install.php`. If you update with `git pull`, copy your `config.php` and `hlstats.conf` aside first and put them back afterwards, because these files are no longer tracked in the repository.*
 
 ### 2. Web Frontend (PHP 8.4)
 1. **Upload:** Transfer `/src/web/` contents to your web server's directory.
@@ -178,7 +178,7 @@ cpan> install GeoIP2::Database::Reader
 cpan> quit
 ```
 
-4. **Configuration & Startup:** edit your database credentials in `./src/scripts/hlstats.conf`, then start the daemon from `./src/scripts/` with `./run_hlstats` (or `perl hlstats.pl --port 27500`).
+4. **Configuration & Startup:** copy `./src/scripts/hlstats.example.conf` to `./src/scripts/hlstats.conf` and edit your database credentials there, then start the daemon from `./src/scripts/` with `./run_hlstats` (or `perl hlstats.pl --port 27500`).
 
 #### Scheduled Maintenance (Cron)
 Unlike the Docker setup (which runs cron automatically), a standalone installation requires scheduled jobs for daily awards, ribbons, player inactivity, database pruning, DNS resolution, and heatmap generation.
