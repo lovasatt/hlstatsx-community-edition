@@ -24,6 +24,12 @@ Counter-Strike 2 is natively supported: the updated hlstats.pl daemon handles bo
 | 2026-11-12 | MistServer Live Streams, Cache Hardening & Proxy Security | feat(voice): MistServer HLS/WebRTC player, stampede-proof atomic cache & proxy fix |
 | 2026-10-20 | Modernized Heatmap Engine & Multi-Level CS2 Radars | feat(heatmaps)!: ground-up rewrite, multi-level Z radar, GLightbox carousel, reverse-proxy hardening (v1.12.7 / DB 99) |
 | 2026-09-22 | Steam Cache, Optimize Profile tabs | perf(core): modernize steam cache, optimize profile tabs, and harden database schema (v1.12.6 / DB 98) |
+
+<details>
+<summary>Older changes (2020 – September 2026)</summary>
+
+| Date | Description / Feature | Support Status / Additional Information |
+| :--- | :--- | :--- |
 | 2026-09-08 | Native Discord Integration & Voice Server Modernization | feat(discord): Widget API, live rooms & game badges; feat(ts3): ServerQuery & ts3server://; fix(admin): Strict validation, ports 0 & deletion |
 | 2026-09-04 | Database Overhaul, Web Security & CS2 Meta Completion (v1.12.5) | feat(db): Full InnoDB/UTF8MB4, Y2038 & Update 97; feat(sec): Argon2id, CSRF & Leaflet; feat(cs2): Neck hitgroups & daemon hardening |
 | 2026-08-13 | Avatar Fixes, Docker MariaDB 11.8 LTS & Lock Prevention | fix(web): SteamID3 avatars, cURL gzip & HTML syntax; perf(db): MariaDB 11.8 & temporary table locks |
@@ -47,6 +53,8 @@ Counter-Strike 2 is natively supported: the updated hlstats.pl daemon handles bo
 | | Calculations | EloRank System & SuperLogs plugin integration |
 | | Architecture | Modernized `/src` directory structure |
 | 07.01.2020 | #45 GeoIP2 Update | Linux script updated, GeoLite2 MaxMind database (GDPR) [Ref](https://blog.maxmind.com/2019/12/18/significant-changes-to-accessing-and-using-geolite2-databases/) |
+
+</details>
 
 ---
 ### Standalone Installation Guide
@@ -210,14 +218,15 @@ The stack is managed via a single `docker-compose.yml` file. Database initializa
 | **Web** | 80 | **80** | TCP | Web Interface (Admin: `admin` / `123456`) |
 | **Forwarder (Optional)**| 26999 | **26999** | TCP/UDP | Legacy UDP proxying (Enable via COMPOSE_PROFILES=forwarder) |
 | **Daemon** | 27500 | **27500** | TCP/UDP | Direct log processor (+logaddress_add_http or direct UDP) |
-| **Database** | 3306 | **3306** | TCP | MariaDB server |
+| **Database** | 3306 | **3306** (this host only by default, see `DB_BIND`) | TCP | MariaDB server |
 
 - **Direct Logging:** Direct daemon logging (port 27500) is natively supported for all games including Counter-Strike 2. The Legacy UDP Forwarder is disabled by default to save resources.
 - **Enabling Legacy Forwarder:** If you run legacy UDP setups targeting port 26999, uncomment COMPOSE_PROFILES=forwarder in your .env or run docker compose --profile forwarder up -d.
-- **Automated Init:** The `install.sql` is automatically imported into the MariaDB container on the first run. 
+- **Automated Init:** The `install.sql` is automatically imported into the MariaDB container on the first run.
 - **No installer in the image:** `install.php` is removed from the Docker image; the stack initialises the database itself. `config.php` is created from `config.example.php` on first start, and the values from your `.env` are applied. The heatmap configuration (`/opt/heatmaps/config.inc.php`) is created from `config.inc.example.php` the same way, and `TZ` from your `.env` sets the timezone of the generated heatmaps. The daemon configuration (`/home/hlstats/scripts/hlstats.conf`) is created from `hlstats.example.conf` the same way; its database values come from your `.env`.
 - **Dynamic Setup:** The `PROXY_KEY` from your `.env` file is automatically injected into the database and configuration files during startup.
 - **Port Conflict:** If port 80 or 3306 etc is already in use on your host, change the mapping in your `.env` (e.g., `WEB_PORT=81`).
+- **Database access:** The database port is published on `127.0.0.1` only (`DB_BIND=127.0.0.1` in `.env`). If external plugins (for example CS2 servers on other hosts) must reach the database, set `DB_BIND=0.0.0.0` (or the IP of one interface), restrict the port to your game servers with a firewall (Docker bypasses `ufw`, use the `DOCKER-USER` chain) and give every plugin its own database user limited to its host and database.
 
 Note: The UDP Forwarder is optional and disabled by default.
 When adding your game server via the web interface, set the Daemon IP/Hostname to `hlx-daemon` (not `localhost`) so that HLX:CE can properly communicate with the daemon. After making configuration changes, reload or restart the daemon for them to take effect.
@@ -291,12 +300,15 @@ If you use external plugins (like CounterStrikeSharp, EloRank, or MatchZy) that 
 #Create a new database:
 docker compose exec -T db mariadb -u root -p"DB_ROOT_PASS" -e "CREATE DATABASE IF NOT EXISTS other_plugin_db;"
 
-#Grant access to the existing user:
+#For local plugins (same host): grant access to your existing DB_USER (from .env):
+docker compose exec -T db mariadb -u root -p"DB_ROOT_PASS" -e "GRANT ALL PRIVILEGES ON other_plugin_db.* TO 'DB_USER'@'%'; FLUSH PRIVILEGES;"
+
+#For remote game servers (recommended): create a dedicated user limited to its own database and server IP:
 docker compose exec -T db mariadb \
   -u root \
   -p"DB_ROOT_PASS" \
-  -e "CREATE USER IF NOT EXISTS 'DB_USER'@'%' IDENTIFIED BY 'DB_PASS';
-      GRANT ALL PRIVILEGES ON DB_NAME.* TO 'DB_USER'@'%';
+  -e "CREATE USER IF NOT EXISTS 'PLUGIN_USER'@'GAME_SERVER_IP' IDENTIFIED BY 'PLUGIN_PASS';
+      GRANT ALL PRIVILEGES ON other_plugin_db.* TO 'PLUGIN_USER'@'GAME_SERVER_IP';
       FLUSH PRIVILEGES;"
 
 #Populate the new database from an SQL file:
@@ -306,15 +318,16 @@ docker compose exec -T db mariadb -u root -p"DB_ROOT_PASS" other_plugin_db < you
 docker compose exec -T db mariadb -u root -p"DB_ROOT_PASS" -e "DROP DATABASE IF EXISTS other_plugin_db;"
 ```
 #### Plugin Connection Details
-Use these settings in your plugin's configuration file (e.g., `config.json`). 
+Use these settings in your plugin's configuration file (e.g., `config.json`).
 Do not use variables here; type the actual values you defined in your `.env` file.
+The "Remote Server" column requires `DB_BIND=0.0.0.0` (or a specific interface IP) in your `.env`; by default the database is reachable from this host only.
 
 | Setting | Value (Local Host) | Value (Remote Server) |
 | :--- | :--- | :--- |
 | **Database Host** | `127.0.0.1` | `Your_Server_Public_IP` |
-| **Database Port** | `3306` (or your `DB_PORT`) | `3306` |
-| **Database User** | `hlstatsx` (or your `DB_USER`) | `hlstatsx` |
-| **Database Password** | `Your secret DB_PASS` | `Your secret DB_PASS` |
+| **Database Port** | `3306` (or your `DB_PORT`) | `3306` (or your `DB_PORT`) |
+| **Database User** | `hlstatsx` (or your `DB_USER`) | `PLUGIN_USER` |
+| **Database Password** | `Your secret DB_PASS` | `PLUGIN_PASS` |
 | **Database Name** | `other_plugin_db` | `other_plugin_db` |
 
 

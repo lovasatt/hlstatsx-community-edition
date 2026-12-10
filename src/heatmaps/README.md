@@ -90,6 +90,7 @@ defineVar('DEBUG', 1);
 ```
 
 `HEATMAP_GAME` and `HEATMAP_IMPORT_DIR` are only used by `heatmapper.php`, the tool that adds missing maps. `generate.php` renders the heatmaps of all visible games from the database regardless of engine, so it works without changing `HEATMAP_GAME`.
+
 ---
 
 ## 4. Coordinate Transformation Formula

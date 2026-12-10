@@ -11,7 +11,7 @@ services:
       --table_open_cache=${DB_TABLE_OPEN_CACHE:-2000}
 
     ports:
-      - "${DB_PORT:-3306}:3306"
+      - "${DB_BIND:-127.0.0.1}:${DB_PORT:-3306}:3306"
     environment:
       MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASS:-root_password}"
       MYSQL_DATABASE: "${DB_NAME:-hlstatsx}"

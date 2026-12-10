@@ -175,6 +175,9 @@ if ($historical_cache == 1 && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
     if (is_file($cachetarget) && (time() - (int)@filemtime($cachetarget)) < $cache_ttl)
     {
         header('Content-Type: text/html; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('X-Frame-Options: SAMEORIGIN');
         readfile($cachetarget);
         exit;
     }

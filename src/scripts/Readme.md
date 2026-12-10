@@ -85,9 +85,9 @@ docker compose up -d
 # Default Admin: admin
 # Default Password: 123456
 ```
-Ensure no other service is using the same ports (default: web 80, mariadb 3306, daemon 27500).
+Ensure no other service is using the same ports (default: web 80, mariadb 3306 on `127.0.0.1` only, daemon 27500). By default, `DB_BIND=127.0.0.1` keeps the database reachable from this host only; see the main repository `README.md` if remote game servers need direct database access.
 
-The Docker image does not include the web installer: the stack creates `config.php` from `config.example.php` and `hlstats.conf` from `hlstats.example.conf` on first start and initialises the database itself.
+The Docker image does not include the web installer: the stack creates `config.php` from `config.example.php`, `hlstats.conf` from `hlstats.example.conf`, and `config.inc.php` (heatmaps) from `config.inc.example.php` on first start and initialises the database itself.
 
 ### Standalone Installation Guide
 
@@ -108,7 +108,7 @@ All required files are located within the **`/src`** directory.
 1. Create a MySQL/MariaDB database.
 2. Import the initial schema: `./src/sql/install.sql`
 3. *Note: For existing installations, log in to the Web Admin Panel and click the **HLX:CE Database Updater** button when a schema update is pending. Always back up the database first.*
-4. *When updating a standalone installation, keep your existing `config.php` and `hlstats.conf` and do not upload `install.php`. If you update with `git pull`, copy your `config.php` and `hlstats.conf` aside first and put them back afterwards, because these files are no longer tracked in the repository.*
+4. *When updating a standalone installation, keep your existing `config.php`, `heatmaps/config.inc.php`, and `hlstats.conf`, and do not upload `install.php`. If you update with `git pull`, copy those three files aside first and put them back afterwards, because they are no longer tracked in the repository (when upgrading heatmaps from an older release, merge your values into a fresh copy of `heatmaps/config.inc.example.php`).*
 
 ### 2. Web Frontend (PHP 8.4)
 1. **Upload:** Transfer `/src/web/` contents to your web server's directory.
@@ -183,6 +183,8 @@ cpan> quit
 #### Scheduled Maintenance (Cron)
 Unlike the Docker setup (which runs cron automatically), a standalone installation requires scheduled jobs for daily awards, ribbons, player inactivity, database pruning, DNS resolution, and heatmap generation.
 
+For heatmap generation, copy `./src/heatmaps/config.inc.example.php` to `./src/heatmaps/config.inc.php` and set your database credentials (`DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME`), `HLXCE_WEB`, `HUD_URL`, and `TZ`.
+
 Run the Perl scripts under a dedicated unprivileged user (e.g., `hlstats`, matching the Docker setup) and heatmap generation under the web server user (`www-data`). Create `/etc/cron.d/hlstatsx` (with `0644` permissions, owned by `root`):
 ```cron
 # Daily at 00:05 — awards, ribbons, player inactivity & DB pruning (default: -iarp)
@@ -196,7 +198,7 @@ Run the Perl scripts under a dedicated unprivileged user (e.g., `hlstats`, match
 ```
 *(Note: Replace `hlstats` with the unprivileged user running your daemon, and always `cd` into the target directory first so relative paths like `./hlstats.conf` resolve correctly.)*
 
-Detailed installation instructions below on the wikipedia page
+Detailed installation instructions on the wiki:
 
 ## :book: Documentation
 
