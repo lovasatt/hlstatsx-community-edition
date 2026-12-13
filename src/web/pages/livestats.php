@@ -36,12 +36,18 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
 
 // Maps team codes to database win columns (1: map_ct_wins, 2: map_ts_wins) and fixes legacy CS/DoD score inversions.
 if (!function_exists('getTeamBucket')) {
+    /**
+     * @param mixed $team_code
+     * @param mixed $team_idx
+     * @return int
+     */
     function getTeamBucket($team_code, $team_idx) {
         $ucode = strtoupper((string)$team_code);
         if (in_array($ucode, array('CT', 'COUNTER-TERRORISTS', 'COUNTER-TERRORIST', 'ALLIES', 'SURVIVORS', 'SURVIVOR', 'U.S. MARINES', 'MARINES'))) {
@@ -54,6 +60,10 @@ if (!function_exists('getTeamBucket')) {
     }
 }
 
+/**
+ * @param mixed $server_id
+ * @return void
+ */
 function printserverstats($server_id)
 {
     global $db, $g_options;
@@ -277,164 +287,41 @@ function printserverstats($server_id)
             while (isset($playerdata[$curteam][$j]))
             {
                 $thisplayer = $playerdata[$curteam][$j];
+                $p_name = isset($thisplayer['name']) ? (string)$thisplayer['name'] : '';
+                if (mb_strlen($p_name, 'UTF-8') > 50) {
+                    $p_name = mb_substr($p_name, 0, 50, 'UTF-8');
+                }
+                $hpk = ($thisplayer['kills'] > 0) ? sprintf('%.2f', $thisplayer['headshots'] / $thisplayer['kills']) : sprintf('%.2f', 0);
+                $acc = ($thisplayer['shots'] > 0) ? sprintf('%.0f', ($thisplayer['hits'] / $thisplayer['shots']) * 100) : sprintf('%.0f', 0);
+
+                if ($thisplayer['connected'] > 0) {
+                    $stamp = max(0, time() - (int)$thisplayer['connected']);
+                    $time_str = sprintf('%02d:%02d:%02d', floor($stamp / 3600), floor(($stamp % 3600) / 60), floor($stamp % 60));
+                } else {
+                    $time_str = 'Unknown';
+                }
 
 ?>
     <tr style="<?php echo $teamcolor ?>">
-        <td class="fSmall"><?php
-                if (isset($thisplayer) && $team_display_name)
-                {
-                    echo ($j+1);
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
+        <td class="fSmall"><?php echo $team_display_name ? ($j + 1) : '&nbsp;'; ?></td>
         <td style="text-align:left;<?php echo $teamcolor ?>" class="fSmall"><?php
-                if (isset($thisplayer))
-                {
-                    $p_name = isset($thisplayer['name']) ? (string)$thisplayer['name'] : '';
-                    if (mb_strlen($p_name, 'UTF-8') > 50) {
-                        $p_name = mb_substr($p_name, 0, 50, 'UTF-8');
-                    }
-                    if (isset($g_options['countrydata']) && $g_options['countrydata'] == 1)
-                    {
-                        $country_name = isset($thisplayer['cli_country']) ? strtolower((string)$thisplayer['cli_country']) : 'unknown';
-                        echo '<img src="'.getFlag($thisplayer['cli_flag']).'" alt="'.ucfirst($country_name).'" title="'.ucfirst($country_name).'" />&nbsp;';
-                    }
-                    echo '<a style="color:'.$thisteam['playerlist_color'].'" href="'.htmlspecialchars((string)($g_options['scripturl'] ?? 'hlstats.php'), ENT_QUOTES, 'UTF-8').'?mode='.$mode.'&amp;player='.(int)$thisplayer['player_id'].'">';
-                    echo htmlspecialchars($p_name, ENT_QUOTES, 'UTF-8').'</a>';
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
-        <td style="text-align:right;width:2%;<?php echo $teamcolor ?>" class="fSmall"><?php
-                if (isset($thisplayer))
-                {
-                    echo $thisplayer['kills'];
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
-        <td style="width:1%;<?php echo $teamcolor ?>" class="fSmall"><?php
-                if (isset($thisplayer))
-                {
-                    echo ':';
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
-        <td style="text-align:left;width:2%;<?php echo $teamcolor ?>" class="fSmall"><?php
-                if (isset($thisplayer))
-                {
-                    echo $thisplayer['deaths'];
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
-        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php
-                if (isset($thisplayer))
-                {
-                    echo $thisplayer['headshots'];
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
-        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php
-                if (isset($thisplayer))
-                {
-                    $hpk = sprintf('%.2f', 0);
-                    if ($thisplayer['kills'] > 0)
-                    {
-                        $hpk = sprintf('%.2f', $thisplayer['headshots']/$thisplayer['kills']);
-                    }
-                    echo $hpk;
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
-        <td style="<?php echo $teamcolor ?>" class="fSmall">
-            <?php
-                if (isset($thisplayer))
-                {
-                    $acc = sprintf('%.0f', 0);
-
-                    if ($thisplayer['shots'] > 0)
-                    {
-                        $acc = sprintf('%.0f', ($thisplayer['hits']/$thisplayer['shots'])*100);
-                    }
-                    echo "$acc%";
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-            ?>
-        </td>
-        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php
-                if (isset($thisplayer))
-                {
-                    echo sprintf('%.0f', (int)$thisplayer['ping'] / 2);
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
-        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php
-                if (isset($thisplayer))
-                {
-                    if ($thisplayer['connected']>0)
-                    {
-                        // Prevent negative elapsed times due to minor server clock skew
-                        $stamp = max(0, time() - (int)$thisplayer['connected']);
-                        $hours = sprintf('%02d', floor($stamp / 3600));
-                        $min   = sprintf('%02d', floor(($stamp % 3600) / 60));
-                        $sec   = sprintf('%02d', floor($stamp % 60));
-                        echo $hours.':'.$min.':'.$sec;
-                    }
-                    else
-                    {
-                        echo 'Unknown';
-                    }
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
-        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php
-                if (isset($thisplayer))
-                {
-                    echo $thisplayer['skill_change'];
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
-        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php
-                if (isset($thisplayer))
-                {
-                    echo number_format((int)$thisplayer['skill']);
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-?>              </td>
+            if (isset($g_options['countrydata']) && $g_options['countrydata'] == 1) {
+                $country_name = isset($thisplayer['cli_country']) ? strtolower((string)$thisplayer['cli_country']) : 'unknown';
+                echo '<img src="' . getFlag($thisplayer['cli_flag']) . '" alt="' . ucfirst($country_name) . '" title="' . ucfirst($country_name) . '" />&nbsp;';
+            }
+            echo '<a style="color:' . $thisteam['playerlist_color'] . '" href="' . htmlspecialchars((string)($g_options['scripturl'] ?? 'hlstats.php'), ENT_QUOTES, 'UTF-8') . '?mode=' . $mode . '&amp;player=' . (int)$thisplayer['player_id'] . '">';
+            echo htmlspecialchars($p_name, ENT_QUOTES, 'UTF-8') . '</a>';
+        ?></td>
+        <td style="text-align:right;width:2%;<?php echo $teamcolor ?>" class="fSmall"><?php echo $thisplayer['kills']; ?></td>
+        <td style="width:1%;<?php echo $teamcolor ?>" class="fSmall">:</td>
+        <td style="text-align:left;width:2%;<?php echo $teamcolor ?>" class="fSmall"><?php echo $thisplayer['deaths']; ?></td>
+        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php echo $thisplayer['headshots']; ?></td>
+        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php echo $hpk; ?></td>
+        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php echo "$acc%"; ?></td>
+        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php echo sprintf('%.0f', (int)$thisplayer['ping'] / 2); ?></td>
+        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php echo $time_str; ?></td>
+        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php echo $thisplayer['skill_change']; ?></td>
+        <td style="<?php echo $teamcolor ?>" class="fSmall"><?php echo number_format((int)$thisplayer['skill']); ?></td>
     </tr>
 
 <?php

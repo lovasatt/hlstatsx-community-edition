@@ -36,6 +36,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/**
+ * @var DB_mysql $db
+ * @var array<string, mixed> $g_options
+ */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -73,6 +77,9 @@ if (!headers_sent()) {
     }
 }
 
+/**
+ * @return string
+ */
 function hlstats_password_algo()
 {
     if (defined('PASSWORD_ARGON2ID') && in_array('argon2id', password_algos(), true)) {
@@ -209,15 +216,23 @@ function hlstats_verify_csrf(): bool
 #[AllowDynamicProperties]
 class Auth
 {
+    /** @var bool */
     public $ok = false;
+    /** @var string|false */
     public $error = false;
 
+    /** @var string */
     public $username;
+    /** @var string */
     public $password;
+    /** @var mixed */
     public $savepass;
+    /** @var int */
     public $sessionStart;
+    /** @var bool */
     public $session;
 
+    /** @var array<string, mixed> */
     public $userdata = array();
 
     function __construct()
@@ -332,6 +347,7 @@ class Auth
         }
     }
 
+    /** @return bool */
     function checkPass()
     {
         global $db;
@@ -421,6 +437,7 @@ class Auth
         }
     }
 
+    /** @return void */
     function doCookies()
     {
         $f_proto = isset($_SERVER['HTTP_X_FORWARDED_PROTO'])
@@ -447,6 +464,7 @@ class Auth
         setcookie('authpassword', '', time() - 3600, '/');
     }
 
+    /** @return void */
     function printAuth()
     {
     global $g_options;
@@ -458,12 +476,24 @@ class Auth
 #[AllowDynamicProperties]
 class AdminTask
 {
+    /** @var string */
     public $title = '';
+    /** @var int */
     public $acclevel = 0;
+    /** @var string */
     public $type = '';
+    /** @var string */
     public $description = '';
+    /** @var string */
     public $group = '';
 
+    /**
+     * @param string $title
+     * @param int $acclevel
+     * @param string $type
+     * @param string $description
+     * @param string $group
+     */
     function __construct($title, $acclevel, $type = 'general', $description = '', $group = '')
     {
     $this->title = $title;
@@ -477,22 +507,44 @@ class AdminTask
 #[AllowDynamicProperties]
 class EditList
 {
+    /** @var list<EditListColumn> */
     public $columns;
+    /** @var string */
     public $keycol;
+    /** @var string */
     public $table;
+    /** @var callable|string|null */
     public $deleteCallback;
+    /** @var string */
     public $icon;
+    /** @var bool */
     public $showid;
+    /** @var bool */
     public $drawDetailsLink;
+    /** @var string */
     public $DetailsLink;
 
+    /** @var array<int, string> */
     public $errors;
+    /** @var bool */
     public $newerror;
 
+    /** @var array<string, string> */
     public $helpTexts;
+    /** @var string */
     public $helpKey;
+    /** @var string */
     public $helpDIV;
 
+    /**
+     * @param string $keycol
+     * @param string $table
+     * @param string $icon
+     * @param bool $showid
+     * @param bool $drawDetailsLink
+     * @param string $DetailsLink
+     * @param callable|string|null $deleteCallback
+     */
     function __construct($keycol, $table, $icon, $showid = true, $drawDetailsLink = false, $DetailsLink = '', $deleteCallback = null)
     {
     $this->keycol = $keycol;
@@ -507,6 +559,12 @@ class EditList
     $this->newerror = false;
     }
 
+    /**
+     * @param string $div
+     * @param string $key
+     * @param array<string, string> $texts
+     * @return string
+     */
     function setHelp($div, $key, $texts)
     {
         $this->helpDIV = $div;
@@ -543,6 +601,9 @@ class EditList
         return $returnstr;
     }
 
+    /**
+     * @return bool
+     */
     function update()
     {
         global $db;
@@ -752,6 +813,11 @@ class EditList
         return true;
     }
 
+    /**
+     * @param mixed $result
+     * @param bool $draw_new
+     * @return void
+     */
     function draw($result, $draw_new = true)
     {
     global $g_options, $db;
@@ -855,6 +921,12 @@ class EditList
 <?php
     }
 
+    /**
+     * @param array<mixed> $rowdata
+     * @param bool $new
+     * @param bool $stripslashes
+     * @return void
+     */
     function drawfields($rowdata = array(), $new = false, $stripslashes = false)
     {
     global $g_options, $db;
@@ -913,10 +985,10 @@ class EditList
             if ($sections == 2)
             {
                 $parts = explode('.', $v, 2);
-                $col_table = $parts[0] ?? '';
+                $col_table = $parts[0];
                 $col_rest  = $parts[1] ?? '';
                 $col_parts = explode('/', $col_rest, 3);
-                $col_col   = $col_parts[0] ?? '';
+                $col_col   = $col_parts[0];
                 $col_key   = $col_parts[1] ?? '';
                 $col_where = $col_parts[2] ?? '';
 
@@ -1071,30 +1143,42 @@ class EditList
         }
     }
 
+    /**
+     * @return string
+     */
     function error()
     {
-        if (is_array($this->errors))
-        {
-            return implode("<br /><br />\n\n", $this->errors);
-        }
-        else
-        {
-            return false;
-        }
+        return implode("<br /><br />\n\n", $this->errors);
     }
 }
 
 #[AllowDynamicProperties]
 class EditListColumn
 {
+    /** @var string */
     public $name;
+    /** @var string */
     public $title;
+    /** @var int */
     public $width;
+    /** @var bool */
     public $required;
+    /** @var string */
     public $type;
+    /** @var string */
     public $datasource;
+    /** @var int|string */
     public $maxlength;
 
+    /**
+     * @param string $name
+     * @param string $title
+     * @param int $width
+     * @param bool $required
+     * @param string $type
+     * @param string $datasource
+     * @param int|string $maxlength
+     */
     function __construct($name, $title, $width = 20, $required = false, $type = 'text', $datasource = '', $maxlength = 0)
     {
     $this->name = $name;
@@ -1110,11 +1194,21 @@ class EditListColumn
 #[AllowDynamicProperties]
 class PropertyPage
 {
+    /** @var string */
     public $table;
+    /** @var string */
     public $keycol;
+    /** @var int|string */
     public $keyval;
+    /** @var list<PropertyPage_Group> */
     public $propertygroups = array();
 
+    /**
+     * @param string $table
+     * @param string $keycol
+     * @param int|string $keyval
+     * @param list<PropertyPage_Group> $groups
+     */
     function __construct($table, $keycol, $keyval, $groups)
     {
     $this->table = $table;
@@ -1123,14 +1217,21 @@ class PropertyPage
     $this->propertygroups = $groups;
     }
 
+    /**
+     * @param array<mixed> $data
+     * @return void
+     */
     function draw($data)
     {
-    foreach ($this->propertygroups as $group)
-    {
-        $group->draw($data);
-    }
+        foreach ($this->propertygroups as $group)
+        {
+            $group->draw($data);
+        }
     }
 
+    /**
+     * @return void
+     */
     function update()
     {
         global $db;
@@ -1182,15 +1283,25 @@ class PropertyPage
 #[AllowDynamicProperties]
 class PropertyPage_Group
 {
+    /** @var string */
     public $title = '';
+    /** @var list<PropertyPage_Property> */
     public $properties = array();
 
+    /**
+     * @param string $title
+     * @param list<PropertyPage_Property> $properties
+     */
     function __construct($title, $properties)
     {
     $this->title = $title;
     $this->properties = $properties;
     }
 
+    /**
+     * @param array<mixed> $data
+     * @return void
+     */
     function draw($data)
     {
         global $g_options;
@@ -1212,11 +1323,21 @@ class PropertyPage_Group
 #[AllowDynamicProperties]
 class PropertyPage_Property
 {
+    /** @var string */
     public $name;
+    /** @var string */
     public $title;
+    /** @var string */
     public $type;
+    /** @var string */
     public $datasource;
 
+    /**
+     * @param string $name
+     * @param string $title
+     * @param string $type
+     * @param string $datasource
+     */
     function __construct($name, $title, $type, $datasource = '')
     {
     $this->name = $name;
@@ -1225,6 +1346,10 @@ class PropertyPage_Property
     $this->datasource = $datasource;
     }
 
+    /**
+     * @param mixed $value
+     * @return void
+     */
     function draw($value)
     {
     global $g_options;
@@ -1286,6 +1411,11 @@ class PropertyPage_Property
     }
 }
 
+/**
+ * @param string $icon
+ * @param string $msg
+ * @return void
+ */
 function message($icon, $msg)
 {
     global $g_options;

@@ -13,15 +13,29 @@ if (!defined('IN_HLSTATS')) {
 #[\AllowDynamicProperties]
 class CDiscordStatus
 {
+    /** @var string */
     public $m_name = '';
+    /** @var int */
     public $m_online = 0;
+    /** @var string */
     public $m_icon = '';
+    /** @var int */
     public $m_channels = 0;
+    /** @var string */
     public $m_invite = '';
+    /** @var string */
     public $m_error = '';
+    /** @var array<mixed> */
     public $m_voice_tree = [];
+    /** @var list<array<string, mixed>> */
     public $m_directory = [];
 
+    /**
+     * @param string $file
+     * @param mixed $content
+     * @param int $flags
+     * @return bool
+     */
     private function writeCache($file, $content, $flags = 0)
     {
         if (!is_string($content) || $content === '') {
@@ -34,6 +48,10 @@ class CDiscordStatus
         return @rename($tmp, $file);
     }
 
+    /**
+     * @param mixed $url
+     * @return string
+     */
     private function sanitizeInviteUrl($url)
     {
         $url = trim((string)$url);
@@ -54,6 +72,11 @@ class CDiscordStatus
         return '';
     }
 
+    /**
+     * @param string $invite_url
+     * @param string $guild_id
+     * @return string
+     */
     private function fetchGuildIcon($invite_url, $guild_id)
     {
         if (!preg_match('~(?:discord\.gg/|discord\.com/invite/)([A-Za-z0-9_.-]+)~i', $invite_url, $m)) {
@@ -82,7 +105,7 @@ class CDiscordStatus
             CURLOPT_REDIR_PROTOCOLS_STR  => 'https'
         ]);
         $inv_raw = curl_exec($inv_ch);
-        $inv_http = curl_getinfo($inv_ch, CURLINFO_HTTP_CODE);
+        $inv_http = (int)curl_getinfo($inv_ch, CURLINFO_HTTP_CODE);
         $inv_ch = null;
 
         if ($inv_http === 200 && is_string($inv_raw) && $inv_raw !== '') {
@@ -96,6 +119,11 @@ class CDiscordStatus
         return '';
     }
 
+    /**
+     * @param mixed $guild_id
+     * @param mixed $fallback_invite
+     * @return bool
+     */
     public function Request($guild_id, $fallback_invite = '')
     {
         $this->m_name = '';
@@ -122,8 +150,8 @@ class CDiscordStatus
 
         $stale_raw = null;
 
-        if (file_exists($cache_file)) {
-            $age = time() - filemtime($cache_file);
+        if (is_file($cache_file)) {
+            $age = time() - (int)@filemtime($cache_file);
             $cached_raw = @file_get_contents($cache_file);
             if ($cached_raw) {
                 $test = json_decode($cached_raw, true);
@@ -182,7 +210,7 @@ class CDiscordStatus
             ]);
 
             $json = curl_exec($ch);
-            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $curl_err = curl_error($ch);
             $curl_errno = curl_errno($ch);
             $ch = null;

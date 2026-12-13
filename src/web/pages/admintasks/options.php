@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -56,14 +57,22 @@ For support and installation notes visit http://www.hlxcommunity.com
     #[AllowDynamicProperties]
     class OptionGroup
     {
+        /** @var string */
         public $title = '';
+        /** @var list<Option> */
         public $options = array();
 
+        /**
+         * @param string $title
+         */
         function __construct($title)
         {
             $this->title = $title;
         }
 
+        /**
+         * @return void
+         */
         function draw ()
         {
             global $g_options;
@@ -80,6 +89,9 @@ For support and installation notes visit http://www.hlxcommunity.com
 <?php
         }
 
+        /**
+         * @return void
+         */
         function update ()
         {
             global $db;
@@ -87,7 +99,7 @@ For support and installation notes visit http://www.hlxcommunity.com
             foreach ($this->options as $opt)
             {
                 // PHP 8 Fix: Check if key exists
-                if (!isset($_POST[$opt->name])) {
+                if (!isset($_POST[$opt->name]) || !is_scalar($_POST[$opt->name])) {
                     continue;
                 }
 
@@ -153,10 +165,18 @@ For support and installation notes visit http://www.hlxcommunity.com
     #[AllowDynamicProperties]
     class Option
     {
+        /** @var string */
         public $name;
+        /** @var string */
         public $title;
+        /** @var string */
         public $type;
 
+        /**
+         * @param string $name
+         * @param string $title
+         * @param string $type
+         */
         function __construct($name, $title, $type)
         {
             $this->name = $name;
@@ -164,6 +184,9 @@ For support and installation notes visit http://www.hlxcommunity.com
             $this->type = $type;
         }
 
+        /**
+         * @return void
+         */
         function draw()
         {
             global $g_options, $optiondata, $db;

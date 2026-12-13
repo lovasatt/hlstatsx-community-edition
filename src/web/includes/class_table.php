@@ -18,7 +18,7 @@ HLstatsX is an enhanced version of HLstats made by Simon Garner
 HLstats - Real-time player and clan rankings and statistics for Half-Life
 http://sourceforge.net/projects/hlstats/
 Copyright (C) 2001  Simon Garner
-            
+
 This program is free software; you can redistribute it and/or
 modify it under the terms of the GNU General Public License
 as published by the Free Software Foundation; either version 2
@@ -34,11 +34,12 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 For support and installation notes visit http://www.hlxcommunity.com
+*/
 
-
+/**
  * Table
  * Generates an HTML table.
- * 
+ *
  * @package HLstatsX Community Edition
  * @author Nicholas Hastings (nshastings@gmail.com)
  * @copyright HLstatsX Community Edition
@@ -49,27 +50,57 @@ For support and installation notes visit http://www.hlxcommunity.com
 #[AllowDynamicProperties]
 class Table
 {
+    /** @var list<TableColumn> */
     public $columns;
+    /** @var string */
     public $keycol;
+    /** @var string */
     public $sort;
+    /** @var string */
     public $sortorder;
+    /** @var string */
     public $sort2;
+    /** @var int */
     public $page;
+    /** @var bool */
     public $showranking;
+    /** @var int */
     public $numperpage;
+    /** @var string */
     public $var_page;
+    /** @var string */
     public $var_sort;
+    /** @var string */
     public $var_sortorder;
+    /** @var string */
     public $sorthash;
+    /** @var bool */
     public $ajax;
 
+    /** @var list<string> */
     public $columnlist;
+    /** @var int */
     public $startitem;
+    /** @var string */
     public $sort_default_order;
 
+    /** @var int */
     public $maxpagenumbers = 20;
 
-
+    /**
+     * @param list<TableColumn> $columns
+     * @param string $keycol
+     * @param string $sort_default
+     * @param string $sort_default2
+     * @param bool $showranking
+     * @param int $numperpage
+     * @param string $var_page
+     * @param string $var_sort
+     * @param string $var_sortorder
+     * @param string $sorthash
+     * @param string $sort_default_order
+     * @param bool $ajax
+     */
     function __construct($columns, $keycol, $sort_default, $sort_default2,
                     $showranking=false, $numperpage=50, $var_page='page',
                     $var_sort='sort', $var_sortorder='sortorder', $sorthash='',
@@ -109,7 +140,7 @@ class Table
             }
         }
 
-	if (!is_array($this->columnlist) || !in_array($this->sort, $this->columnlist))
+	if (!in_array($this->sort, $this->columnlist, true))
 	{
 	    $this->sort = $sort_default;
 	}
@@ -128,12 +159,18 @@ class Table
 	    $this->sort2 = $sort_default2;
 	}
     }
-    
+
+    /**
+     * @param mixed $numitems
+     * @param int $width
+     * @param string $align
+     * @return void
+     */
     function start($numitems, $width=100, $align='center')
     {
 	global $g_options, $game, $realgame, $db;
         $perpage  = max(1, (int)$this->numperpage);
-        $numpages = ceil($numitems / $perpage);
+        $numpages = (int)ceil($numitems / $perpage);
 ?>
 
 <div class="subblock">
@@ -177,12 +214,19 @@ class Table
 	$rank = ($this->page - 1) * $this->numperpage + 1;
 
     }
-    
+
+    /**
+     * @param mixed $result
+     * @param mixed $numitems
+     * @param int $width
+     * @param string $align
+     * @return void
+     */
     function draw ($result, $numitems, $width=100, $align='center')
     {
 	global $g_options, $game, $realgame, $db;
         $perpage  = max(1, (int)$this->numperpage);
-        $numpages = ceil($numitems / $perpage);
+        $numpages = (int)ceil($numitems / $perpage);
 ?>
 
 <div class="subblock" style="text-align:<?php echo $align; ?>;">
@@ -336,10 +380,9 @@ class Table
 		    	    break;
 		      
 		    case 'weaponimg':
-			// Check if game has the image -- if not, failback to real game.  If not, no image.
+                        // Check if game has the image -- if not, failback to real game.  If not, no image.
                         // PHP 8 Fix: Safe ternary operator priority
-                        $fname_val = hlx_h((!empty($col->fname) && is_array($col->fname) && isset($col->fname[$colval_lower])) ? $col->fname[$colval_lower] : ucwords(str_replace('_', ' ', (string)$colval)));
-                        
+                        $fname_val = hlx_h((!empty($col->fname) && isset($col->fname[$colval_lower])) ? $col->fname[$colval_lower] : ucwords(str_replace('_', ' ', (string)$colval)));
 			$image = getImage("/games/$game/weapons/" . $colval_lower);
 			if ($image)
 			{
@@ -391,7 +434,9 @@ class Table
                             $gallery_attr = $has_gallery ? ' data-gallery="heatmap-' . htmlspecialchars((string)$colval, ENT_QUOTES, 'UTF-8') . '"' : '';
 
                             $primary_layer_title = '';
-                            if ($has_gallery && is_array($sec_list)) {
+                            // $sec_list may be empty at runtime (decoded JSON); PHPStan cannot see that
+                            // @phpstan-ignore empty.variable
+                            if ($has_gallery && !empty($sec_list)) {
                                 foreach ($sec_list as $sItem) {
                                     if (($sItem['suffix'] ?? '') === '') {
                                         $primary_layer_title = !empty($sItem['title'])
@@ -536,6 +581,13 @@ class Table
 	}
     }
 
+    /**
+     * @param int $number
+     * @param string|int $label
+     * @param string $prefix
+     * @param string $postfix
+     * @return void
+     */
     function _echoPageNumber ($number, $label, $prefix='', $postfix='')
     {
 	global $g_options;
@@ -561,23 +613,44 @@ class Table
 #[AllowDynamicProperties]
 class TableColumn
 {
+    /** @var string */
     public $name;
+    /** @var string */
     public $title;
 
+    /** @var string */
     public $align = 'left';
+    /** @var int|numeric-string */
     public $width = 20;
+    /** @var string|null */
     public $icon;
+    /** @var string|null */
     public $mmrank;
+    /** @var string|null */
     public $link;
+    /** @var string */
     public $sort = 'yes';
+    /** @var string|null */
     public $append;
+    /** @var string */
     public $type = 'text';
+    /** @var string */
     public $embedlink = 'no';
+    /** @var string|null */
     public $flag;
+    /** @var string|null */
     public $skill_change;
+    /** @var string|null */
     public $heatmap;
+    /** @var array<string, string>|null */
     public $fname;
 
+    /**
+     * @param string $name
+     * @param string $title
+     * @param string|null $attrs
+     * @param array<string, string>|null $fname
+     */
     function __construct($name, $title, $attrs="", $fname=null)
     {
 	$this->name = $name;

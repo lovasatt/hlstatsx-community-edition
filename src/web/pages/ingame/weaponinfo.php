@@ -36,11 +36,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
 
     global $db, $game, $g_options;
+    $game = isset($game) ? (string)$game : '';
+    $gamename = ucfirst($game);
 
     // Weapon Details
 
@@ -52,7 +55,7 @@ For support and installation notes visit http://www.hlxcommunity.com
         error('No weapon ID specified.');
     }
 
-    $game = (string)($game ?? '');
+    $game = (string)($game);
 
     // Security: Escape variables
     $game_esc = $db->escape($game);
@@ -128,7 +131,6 @@ For support and installation notes visit http://www.hlxcommunity.com
     );
 
     // Logic Fix: Count total items for pagination (missing in original code)
-// Logic Fix: Count total items for pagination (missing in original code)
     $db->query("
         SELECT
             COUNT(DISTINCT hlstats_Events_Frags.killerId)

@@ -166,7 +166,10 @@ sub send_rcon
 sub receive_rcon
 {
     my $self = shift;
-    my ($size, $id, $command, $msg);
+    my $size = "";
+    my $id = "";
+    my $command = "";
+    my $msg = "";
     my $rin = "";
     my $tmp = "";
 
@@ -177,7 +180,14 @@ sub receive_rcon
         {
             $tmp = "";
             recv($self->{"socket"}, $tmp, (4-length($size)), 0);
+            last if (!defined($tmp) || length($tmp) == 0);
             $size .= $tmp;
+        }
+        if (length($size) < 4)
+        {
+            close($self->{"socket"});
+            $self->{error} = "Truncated packet size header";
+            return (-1, -1, -1);
         }
         $size = unpack("V", $size);
         if($size < 10 || $size > 16384)
@@ -191,28 +201,44 @@ sub receive_rcon
         {
             $tmp = "";
             recv($self->{"socket"}, $tmp, (4-length($id)), 0);
+            last if (!defined($tmp) || length($tmp) == 0);
             $id .= $tmp;
+        }
+        if (length($id) < 4)
+        {
+            close($self->{"socket"});
+            $self->{error} = "Truncated packet id header";
+            return (-1, -1, -1);
         }
         $id = unpack("V", $id);
         $size = $size - 4;
+
         while(length($command)<4)
         {
             $tmp ="";
             recv($self->{"socket"}, $tmp, (4-length($command)),0);
+            last if (!defined($tmp) || length($tmp) == 0);
             $command.=$tmp;
+        }
+        if (length($command) < 4)
+        {
+            close($self->{"socket"});
+            $self->{error} = "Truncated packet command header";
+            return (-1, -1, -1);
         }
         $command = unpack("V", $command);
         $size = $size - 4;
-        my $msg = "";
+
         while($size >= 1)
         {
             $tmp = "";
             recv($self->{"socket"}, $tmp, $size, 0);
+            last if (!defined($tmp) || length($tmp) == 0);
             $size -= length($tmp);
             $msg .= $tmp;
         }
         my ($string1,$string2) = unpack("Z*Z*",$msg);
-        $msg = $string1.$string2;
+        $msg = (defined($string1) ? $string1 : "") . (defined($string2) ? $string2 : "");
         return ($id, $command, $msg);
     }
     else

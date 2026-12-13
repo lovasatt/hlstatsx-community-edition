@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -52,6 +53,9 @@ For support and installation notes visit http://www.hlxcommunity.com
 
 <?php
 if (!function_exists('check_writable')) {
+    /**
+     * @return bool
+     */
     function check_writable() {
 
         $ok = '';
@@ -70,6 +74,11 @@ if (!function_exists('check_writable')) {
 }
 
 if (!function_exists('getTableFields')) {
+    /**
+     * @param string $table
+     * @param bool|int $auto_increment
+     * @return list<mixed>
+     */
     function getTableFields($table, $auto_increment) {
        global $db;
 
@@ -95,6 +104,12 @@ if (!function_exists('getTableFields')) {
 }
 
 if (!function_exists('copySettings')) {
+    /**
+     * @param string $table
+     * @param mixed $game1
+     * @param mixed $game2
+     * @return string
+     */
     function copySettings($table, $game1, $game2) {
         global $db;
 
@@ -136,6 +151,10 @@ if (!function_exists('copySettings')) {
 }
 
 if (!function_exists('mkdir_recursive')) {
+    /**
+     * @param string $pathname
+     * @return bool
+     */
     function mkdir_recursive($pathname) {
         is_dir(dirname($pathname)) || mkdir_recursive(dirname($pathname));
         return is_dir($pathname) || @mkdir($pathname);
@@ -143,6 +162,11 @@ if (!function_exists('mkdir_recursive')) {
 }
 
 if (!function_exists('copyFile')) {
+    /**
+     * @param string $source
+     * @param string $dest
+     * @return string
+     */
     function copyFile($source, $dest) {
         if ($source != '') {
             $source_path = IMAGE_PATH . "/games/$source";
@@ -165,6 +189,11 @@ if (!function_exists('copyFile')) {
 }
 
 if (!function_exists('scanCopyFiles')) {
+    /**
+     * @param string $source
+     * @param string $dest
+     * @return void
+     */
     function scanCopyFiles($source, $dest) {
         global $files;
         if (!isset($files) || !is_array($files)) {
@@ -247,6 +276,8 @@ if (!function_exists('scanCopyFiles')) {
 
             scanCopyFiles("$game1/", "$game2/");
 
+            // $files is filled by scanCopyFiles() through a global; PHPStan sees it as empty
+            // @phpstan-ignore foreach.emptyArray
             foreach ($files as $f) {
                 echo '<li>';
                 echo copyFile($f[0], $f[1]);

@@ -23,10 +23,19 @@ if (!defined('IN_HLSTATS')) {
 #[\AllowDynamicProperties]
 class teamspeakDisplayClass
 {
+    /** @var bool */
     public $is_ts3 = false;
+    /** @var bool */
     public $is_ts6 = false;
+    /** @var string */
     public $error = '';
 
+    /**
+     * @param string $file
+     * @param mixed $content
+     * @param int $flags
+     * @return bool
+     */
     private function writeCache($file, $content, $flags = 0)
     {
         if (!is_string($content) || $content === '') {
@@ -39,6 +48,10 @@ class teamspeakDisplayClass
         return @rename($tmp, $file);
     }
 
+    /**
+     * @param mixed $evalString
+     * @return string
+     */
     function _stripEOL($evalString) {
         if ($evalString === false || $evalString === null) {
             return '';
@@ -52,6 +65,13 @@ class teamspeakDisplayClass
     }
 
     // Connects and auto-detects TS2 vs TS3 protocol
+    /**
+     * @param mixed $socket
+     * @param string $host
+     * @param int|string $port
+     * @param float|int $timeout
+     * @return bool
+     */
     function _openConnection(&$socket, $host, $port, $timeout) {
         $errno = 0;
         $errstr = '';
@@ -84,6 +104,10 @@ class teamspeakDisplayClass
         return false;
     }
 
+    /**
+     * @param mixed $socket
+     * @return void
+     */
     function _closeConnection($socket) {
         if ($socket) {
             @fputs($socket, "quit\n");
@@ -94,6 +118,13 @@ class teamspeakDisplayClass
     // ==========================================
     // --- TS6 HTTP REST WEBQUERY ENGINE (JSON) ---
     // ==========================================
+    /**
+     * @param string $host
+     * @param int $queryPort
+     * @param int $udpPort
+     * @param string $apiKey
+     * @return array<mixed>|false
+     */
     private function _queryTS6Http($host, $queryPort, $udpPort, $apiKey) {
         $base_url = "http://{$host}:{$queryPort}/1";
 
@@ -203,6 +234,10 @@ class teamspeakDisplayClass
     }
 
     // --- TS3 SPECIFIC PROTOCOL HANDLERS ---
+    /**
+     * @param mixed $str
+     * @return string
+     */
     private function _unescapeTS3($str) {
         $map = [
             '\\s' => ' ',
@@ -219,6 +254,10 @@ class teamspeakDisplayClass
         return strtr((string)$str, $map);
     }
 
+    /**
+     * @param mixed $str
+     * @return string
+     */
     private function _escapeTS3($str) {
         $map = [
             '\\' => '\\\\',
@@ -236,6 +275,10 @@ class teamspeakDisplayClass
         return strtr((string)$str, $map);
     }
 
+    /**
+     * @param mixed $str
+     * @return array<string, mixed>
+     */
     private function _parseTS3KeyValues($str) {
         $result = [];
         $parts = explode(' ', trim((string)$str));
@@ -252,6 +295,10 @@ class teamspeakDisplayClass
         return $result;
     }
 
+    /**
+     * @param mixed $str
+     * @return list<array<string, mixed>>
+     */
     private function _parseTS3List($str) {
         $items = [];
         if (trim((string)$str) === '') return $items;
@@ -262,6 +309,10 @@ class teamspeakDisplayClass
         return $items;
     }
 
+    /**
+     * @param mixed $socket
+     * @return string
+     */
     private function _readTS3Response($socket) {
         $data = '';
         $max_lines = 2000;
@@ -282,6 +333,12 @@ class teamspeakDisplayClass
     }
 
     // Query TeamSpeak 3 Virtual Server
+    /**
+     * @param mixed $socket
+     * @param int|string $udpPort
+     * @param string $password
+     * @return array<mixed>|false
+     */
     private function _queryTS3Server($socket, $udpPort, $password = '') {
         // If password is provided, login as serveradmin for full access
         if (!empty($password)) {
@@ -369,6 +426,10 @@ class teamspeakDisplayClass
     }
 
     // --- LEGACY TS2 PROTOCOL METHODS ---
+    /**
+     * @param mixed $evalString
+     * @return string
+     */
     function _stripPartFromString(&$evalString) {
         $evalString = (string)$evalString;
         $pos = strpos($evalString, "\t");
@@ -382,6 +443,10 @@ class teamspeakDisplayClass
         return $result;
     }
 
+    /**
+     * @param mixed $evalString
+     * @return string
+     */
     function _stripQuotes($evalString) {
         $evalString = (string)$evalString;
         $len = strlen($evalString);
@@ -392,6 +457,10 @@ class teamspeakDisplayClass
         return $evalString;
     }
 
+    /**
+     * @param mixed $socket
+     * @return array<string, string>
+     */
     function _getServerInfoTS2($socket) {
         fputs($socket, "si\n");
         $result = array();
@@ -414,6 +483,10 @@ class teamspeakDisplayClass
         return $result;
     }
 
+    /**
+     * @param mixed $socket
+     * @return array<mixed>
+     */
     function _getPlayerListTS2($socket) {
         fputs($socket, "pl\n");
         $first_line = fgets($socket, 4096);
@@ -441,6 +514,10 @@ class teamspeakDisplayClass
         return $result;
     }
 
+    /**
+     * @param mixed $socket
+     * @return array<mixed>
+     */
     function _getChannelListTS2($socket) {
         fputs($socket, "cl\n");
         $first_line = fgets($socket, 4096);
@@ -467,6 +544,11 @@ class teamspeakDisplayClass
         return $result;
     }
 
+    /**
+     * @param mixed $socket
+     * @param int|string $port
+     * @return bool
+     */
     function _selectServerTS2($socket, $port) {
         fputs($socket, "sel ".$port . "\n");
         $line = fgets($socket, 4096);
@@ -476,6 +558,10 @@ class teamspeakDisplayClass
     // ==========================================
     // --- MAIN DISPATCHER: TS6 -> TS3 -> TS2 ---
     // ==========================================
+    /**
+     * @param array<string, mixed> $settings
+     * @return array<mixed>
+     */
     function queryTeamspeakServerEx($settings) {
         $this->is_ts3 = false;
         $this->is_ts6 = false;
@@ -559,6 +645,8 @@ class teamspeakDisplayClass
         }
 
         // Branch by detected protocol
+        // _openConnection() sets is_ts3 as a side effect, so this is not always false
+        // @phpstan-ignore if.alwaysFalse
         if ($this->is_ts3) {
             $ts3_pass = ($api_key !== '') ? $api_key : $raw_pass;
             $ts3_result = $this->_queryTS3Server($socket, $uport, $ts3_pass);
@@ -587,6 +675,12 @@ class teamspeakDisplayClass
         }
     }
 
+    /**
+     * @param string $serverAddress
+     * @param int $serverUDPPort
+     * @param int $serverQueryPort
+     * @return array<mixed>
+     */
     function queryTeamspeakServer($serverAddress, $serverUDPPort, $serverQueryPort) {
         $settings = $this->getDefaultSettings();
         $settings["serveraddress"] = $serverAddress;
@@ -595,6 +689,9 @@ class teamspeakDisplayClass
         return $this->queryTeamspeakServerEx($settings);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     function getDefaultSettings() {
         return [
             "serveraddress"   => "127.0.0.1",

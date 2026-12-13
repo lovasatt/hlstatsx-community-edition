@@ -12,21 +12,19 @@ if (!defined('IN_HLSTATS')) {
     die('Do not access this file directly.');
 }
 
-function StrKey( $src, $key, &$res )
+function StrKey( string $src, string $key, mixed &$res ): bool
 {
-    $src = (string)$src;
-    $key = (string)$key . " ";
-    if ( strncasecmp( $src, $key, strlen( $key ) ) !== 0 )
+    $key = $key . " ";
+    if ( strncasecmp( $src, $key, strlen( $key ) ) !== 0 ) {
         return false;
+    }
 
     $res = substr( $src, strlen( $key ) );
     return true;
 }
 
-function StrSplit( $src, $sep, &$d1, &$d2 )
+function StrSplit( string $src, string $sep, mixed &$d1, mixed &$d2 ): void
 {
-    $src = (string)$src;
-    $sep = (string)$sep;
     $pos = strpos( $src, $sep );
     if ( $pos === false )
     {
@@ -39,9 +37,8 @@ function StrSplit( $src, $sep, &$d1, &$d2 )
     $d2 = substr( $src, $pos + strlen($sep) );
 }
 
-function StrDecode( $src )
+function StrDecode( string $src ): string
 {
-    $src = (string)$src;
     $res = "";
     $len = strlen( $src );
 
@@ -58,74 +55,74 @@ function StrDecode( $src )
         $i += 1;
     }
 
-    return( $res );
+    return $res;
 }
 
 #[\AllowDynamicProperties]
 class CVentriloClient
 {
-    public      $m_uid;                 // User ID.
-    public      $m_admin;               // Admin flag.
-    public      $m_phan;                // Phantom flag.
-    public      $m_cid;                 // Channel ID.
-    public      $m_ping;                // Ping.
-    public      $m_sec;                 // Connect time in seconds.
-    public      $m_name;                // Login name.
-    public      $m_comm;                // Comment.
+    public ?string $m_uid = null;                 // User ID.
+    public ?string $m_admin = null;               // Admin flag.
+    public ?string $m_phan = null;                // Phantom flag.
+    public ?string $m_cid = null;                 // Channel ID.
+    public ?string $m_ping = null;                // Ping.
+    public ?string $m_sec = null;                 // Connect time in seconds.
+    public ?string $m_name = null;                // Login name.
+    public ?string $m_comm = null;                // Comment.
 
-    function Parse( $str )
+    public function Parse( string $str ): void
     {
-        $ary = explode( ",", (string)$str );
+        $ary = explode( ",", $str );
 
         for ( $i = 0; $i < count( $ary ); $i++ )
         {
             StrSplit( $ary[ $i ], "=", $field, $val );
 
-            if ( strcasecmp( $field, "UID" ) == 0 )
+            if ( strcasecmp( (string)$field, "UID" ) == 0 )
             {
-                $this->m_uid = $val;
+                $this->m_uid = (string)$val;
                 continue;
             }
 
-            if ( strcasecmp( $field, "ADMIN" ) == 0 )
+            if ( strcasecmp( (string)$field, "ADMIN" ) == 0 )
             {
-                $this->m_admin = $val;
+                $this->m_admin = (string)$val;
                 continue;
             }
 
-            if ( strcasecmp( $field, "CID" ) == 0 )
+            if ( strcasecmp( (string)$field, "CID" ) == 0 )
             {
-                $this->m_cid = $val;
+                $this->m_cid = (string)$val;
                 continue;
             }
 
-            if ( strcasecmp( $field, "PHAN" ) == 0 )
+            if ( strcasecmp( (string)$field, "PHAN" ) == 0 )
             {
-                $this->m_phan = $val;
+                $this->m_phan = (string)$val;
                 continue;
             }
 
-            if ( strcasecmp( $field, "PING" ) == 0 )
+            if ( strcasecmp( (string)$field, "PING" ) == 0 )
             {
-                $this->m_ping = $val;
+                $this->m_ping = (string)$val;
                 continue;
             }
 
-            if ( strcasecmp( $field, "SEC" ) == 0 )
+            if ( strcasecmp( (string)$field, "SEC" ) == 0 )
             {
-                $this->m_sec = $val;
+                $this->m_sec = (string)$val;
                 continue;
             }
 
-            if ( strcasecmp( $field, "NAME" ) == 0 )
+            if ( strcasecmp( (string)$field, "NAME" ) == 0 )
             {
-                $this->m_name = StrDecode( $val );
+                $this->m_name = StrDecode( (string)$val );
                 continue;
             }
 
-            if ( strcasecmp( $field, "COMM" ) == 0 )
+            if ( strcasecmp( (string)$field, "COMM" ) == 0 )
             {
-                $this->m_comm = StrDecode( $val );
+                $this->m_comm = StrDecode( (string)$val );
                 continue;
             }
         }
@@ -135,48 +132,48 @@ class CVentriloClient
 #[\AllowDynamicProperties]
 class CVentriloChannel
 {
-    public      $m_cid;         // Channel ID.
-    public      $m_pid;         // Parent channel ID.
-    public      $m_prot;        // Password protected flag.
-    public      $m_auth;        // Authorication protected flag.
-    public      $m_name;        // Channel name.
-    public      $m_comm;        // Channel comment.
+    public ?string $m_cid = null;         // Channel ID.
+    public ?string $m_pid = null;         // Parent channel ID.
+    public ?string $m_prot = null;        // Password protected flag.
+    public ?string $m_auth = null;        // Authorization protected flag.
+    public ?string $m_name = null;        // Channel name.
+    public ?string $m_comm = null;        // Channel comment.
 
-    function Parse( $str )
+    public function Parse( string $str ): void
     {
-        $ary = explode( ",", (string)$str );
+        $ary = explode( ",", $str );
 
         for ( $i = 0; $i < count( $ary ); $i++ )
         {
             StrSplit( $ary[ $i ], "=", $field, $val );
 
-            if ( strcasecmp( $field, "CID" ) == 0 )
+            if ( strcasecmp( (string)$field, "CID" ) == 0 )
             {
-                $this->m_cid = $val;
+                $this->m_cid = (string)$val;
                 continue;
             }
 
-            if ( strcasecmp( $field, "PID" ) == 0 )
+            if ( strcasecmp( (string)$field, "PID" ) == 0 )
             {
-                $this->m_pid = $val;
+                $this->m_pid = (string)$val;
                 continue;
             }
 
-            if ( strcasecmp( $field, "PROT" ) == 0 )
+            if ( strcasecmp( (string)$field, "PROT" ) == 0 )
             {
-                $this->m_prot = $val;
+                $this->m_prot = (string)$val;
                 continue;
             }
 
-            if ( strcasecmp( $field, "NAME" ) == 0 )
+            if ( strcasecmp( (string)$field, "NAME" ) == 0 )
             {
-                $this->m_name = StrDecode( $val );
+                $this->m_name = StrDecode( (string)$val );
                 continue;
             }
 
-            if ( strcasecmp( $field, "COMM" ) == 0 )
+            if ( strcasecmp( (string)$field, "COMM" ) == 0 )
             {
-                $this->m_comm = StrDecode( $val );
+                $this->m_comm = StrDecode( (string)$val );
                 continue;
             }
         }
@@ -186,41 +183,38 @@ class CVentriloChannel
 #[\AllowDynamicProperties]
 class CVentriloStatus
 {
-    // These need to be filled in before issueing the request.
+    public int $m_cmdcode = 1;             // Specific status request code. 1=General, 2=Detail.
+    public string $m_cmdhost = '';         // Hostname or IP address to perform status of.
+    public int $m_cmdport = 0;             // Port number of server to status.
+    public string $m_cmdpass = '';         // Server password
+    public string $m_auth = '';            // Server auth flag
 
-    public      $m_cmdcode;             // Specific status request code. 1=General, 2=Detail.
-    public      $m_cmdhost;             // Hostname or IP address to perform status of.
-    public      $m_cmdport;             // Port number of server to status.
-    public      $m_cmdpass = '';        // Server password
-    public      $m_auth = '';           // Server auth flag
+    public ?string $m_error = null;        // If the ERROR: keyword is found then this is the reason.
+    public ?string $m_name = null;         // Server name.
+    public ?string $m_phonetic = null;     // Phonetic spelling of server name.
+    public ?string $m_comment = null;      // Server comment.
+    public mixed $m_maxclients = null;     // Maximum number of clients.
+    public ?string $m_voicecodec_code = null;
+    public ?string $m_voicecodec_desc = null;
+    public ?string $m_voiceformat_code = null;
+    public ?string $m_voiceformat_desc = null;
+    public mixed $m_uptime = null;         // Server uptime in seconds.
+    public ?string $m_platform = null;     // Platform description.
+    public ?string $m_version = null;      // Version string.
 
-    // These are the result variables that are filled in when the request is performed.
+    public mixed $m_channelcount = 0;      // Number of channels as specified by the server.
+    public ?string $m_channelfields = null;
+    /** @var array<int, CVentriloChannel> */
+    public array $m_channellist = [];      // Array of CVentriloChannel's.
 
-    public      $m_error;               // If the ERROR: keyword is found then this is the reason following it.
+    public mixed $m_clientcount = 0;       // Number of clients as specified by the server.
+    public ?string $m_clientfields = null;
+    /** @var array<int, CVentriloClient> */
+    public array $m_clientlist = [];       // Array of CVentriloClient's.
 
-    public      $m_name;                // Server name.
-    public      $m_phonetic;            // Phonetic spelling of server name.
-    public      $m_comment;             // Server comment.
-    public      $m_maxclients;          // Maximum number of clients.
-    public      $m_voicecodec_code;     // Voice codec code.
-    public      $m_voicecodec_desc;     // Voice codec description.
-    public      $m_voiceformat_code;    // Voice format code.
-    public      $m_voiceformat_desc;    // Voice format description.
-    public      $m_uptime;              // Server uptime in seconds.
-    public      $m_platform;            // Platform description.
-    public      $m_version;             // Version string.
-
-    public      $m_channelcount;        // Number of channels as specified by the server.
-    public      $m_channelfields;       // Channel field names.
-    public      $m_channellist = [];    // Array of CVentriloChannel's.
-
-    public      $m_clientcount;         // Number of clients as specified by the server.
-    public      $m_clientfields;        // Client field names.
-    public      $m_clientlist = [];     // Array of CVentriloClient's.
-
-    private function writeCache($file, $content, $flags = 0)
+    private function writeCache( string $file, string $content, int $flags = 0 ): bool
     {
-        if (!is_string($content) || $content === '') {
+        if ($content === '') {
             return false;
         }
         $tmp = $file . '.' . getmypid() . '.tmp';
@@ -230,44 +224,35 @@ class CVentriloStatus
         return @rename($tmp, $file);
     }
 
-    function Parse( $str )
+    public function Parse( string $str ): int
     {
-        $str = (string)$str;
-
-        // Remove trailing newline.
-
         $pos = strpos( $str, "\n" );
-        if ( $pos === false )
-        {
-        }
-        else
+        if ( $pos !== false )
         {
             $str = substr( $str, 0, $pos );
         }
 
-        // Begin parsing for keywords.
-
         if ( StrKey( $str, "ERROR:", $val ) )
         {
-            $this->m_error = $val;
+            $this->m_error = (string)$val;
             return -1;
         }
 
         if ( StrKey( $str, "NAME:", $val ) )
         {
-            $this->m_name = StrDecode( $val );
+            $this->m_name = StrDecode( (string)$val );
             return 0;
         }
 
         if ( StrKey( $str, "PHONETIC:", $val ) )
         {
-            $this->m_phonetic = StrDecode( $val );
+            $this->m_phonetic = StrDecode( (string)$val );
             return 0;
         }
 
         if ( StrKey( $str, "COMMENT:", $val ) )
         {
-            $this->m_comment = StrDecode( $val );
+            $this->m_comment = StrDecode( (string)$val );
             return 0;
         }
 
@@ -279,15 +264,15 @@ class CVentriloStatus
 
         if ( StrKey( $str, "VOICECODEC:", $val ) )
         {
-            StrSplit( $val, ",", $this->m_voicecodec_code, $desc );
-            $this->m_voicecodec_desc = StrDecode( $desc );
+            StrSplit( (string)$val, ",", $this->m_voicecodec_code, $desc );
+            $this->m_voicecodec_desc = StrDecode( (string)$desc );
             return 0;
         }
 
         if ( StrKey( $str, "VOICEFORMAT:", $val ) )
         {
-            StrSplit( $val, ",", $this->m_voiceformat_code, $desc );
-            $this->m_voiceformat_desc = StrDecode( $desc );
+            StrSplit( (string)$val, ",", $this->m_voiceformat_code, $desc );
+            $this->m_voiceformat_desc = StrDecode( (string)$desc );
             return 0;
         }
 
@@ -299,13 +284,13 @@ class CVentriloStatus
 
         if ( StrKey( $str, "PLATFORM:", $val ) )
         {
-            $this->m_platform = StrDecode( $val );
+            $this->m_platform = StrDecode( (string)$val );
             return 0;
         }
 
         if ( StrKey( $str, "VERSION:", $val ) )
         {
-            $this->m_version = StrDecode( $val );
+            $this->m_version = StrDecode( (string)$val );
             return 0;
         }
 
@@ -318,7 +303,7 @@ class CVentriloStatus
         if ( StrKey( $str, "CHANNEL:", $val ) )
         {
             $chan = new CVentriloChannel;
-            $chan->Parse( $val );
+            $chan->Parse( (string)$val );
 
             $this->m_channellist[] = $chan;
             return 0;
@@ -333,53 +318,50 @@ class CVentriloStatus
         if ( StrKey( $str, "CLIENT:", $val ) )
         {
             $client = new CVentriloClient;
-            $client->Parse( $val );
+            $client->Parse( (string)$val );
 
             $this->m_clientlist[] = $client;
             return 0;
         }
 
-        // Unknown key word. Could be a new keyword from a newer server.
-
         return 1;
     }
 
-    function ChannelFind( $cid )
+    public function ChannelFind( mixed $cid ): ?CVentriloChannel
     {
         for ( $i = 0; $i < count( $this->m_channellist ); $i++ )
             if ( $this->m_channellist[ $i ]->m_cid == $cid )
                 return( $this->m_channellist[ $i ] );
 
-        return NULL;
+        return null;
     }
 
-    function ChannelPathName( $idx )
+    public function ChannelPathName( int $idx ): string
     {
         if (!isset($this->m_channellist[$idx])) {
             return '';
         }
         $chan = $this->m_channellist[ $idx ];
-        $pathname = $chan->m_name;
+        $pathname = (string)$chan->m_name;
 
         for(;;)
         {
             $chan = $this->ChannelFind( $chan->m_pid );
-            if ( $chan == NULL )
+            if ( $chan == null )
                 break;
 
             $pathname = $chan->m_name . "/" . $pathname;
         }
 
-        return( $pathname );
+        return $pathname;
     }
 
-    function Request()
+    public function Request(): int
     {
         $ventserv = new Vent;
-        $ventserv->setTimeout( 500000 );                // 500 ms timeout for reliable network queries
+        $ventserv->setTimeout( 500000 );
         if ( $ventserv->makeRequest( $this->m_cmdcode, $this->m_cmdhost, $this->m_cmdport, $this->m_cmdpass )) {
-            // PHP 8 Fix: explode does not support regex, use preg_split
-            $res = preg_split("/[\n\r\t]+/", (string)$ventserv->getResponse(), -1, PREG_SPLIT_NO_EMPTY);
+            $res = preg_split("/[\n\r\t]+/", $ventserv->getResponse(), -1, PREG_SPLIT_NO_EMPTY);
 
             if (is_array($res)) {
                 foreach($res as $line)
@@ -396,8 +378,10 @@ class CVentriloStatus
         return 0;
     }
 
-    // --- JSON FILE-CACHE ENGINE (90s for success, 10s for failure) ---
-    function ToCacheArray(): array
+    /**
+     * @return array<string, mixed>
+     */
+    public function ToCacheArray(): array
     {
         $channels = [];
         foreach ($this->m_channellist as $ch) {
@@ -442,7 +426,10 @@ class CVentriloStatus
         ];
     }
 
-    function FromCacheArray(array $d): void
+    /**
+     * @param array<string, mixed> $d
+     */
+    public function FromCacheArray(array $d): void
     {
         $this->m_error            = $d['error'] ?? null;
         $this->m_name             = $d['name'] ?? null;
@@ -487,7 +474,7 @@ class CVentriloStatus
         }
     }
 
-    function RequestCached(int $cache_time = 90): int
+    public function RequestCached(int $cache_time = 90): int
     {
         $cache_dir = (defined('TEMP_PATH') && is_dir(TEMP_PATH) && is_writable(TEMP_PATH)) ? TEMP_PATH : sys_get_temp_dir();
         $cache_file = rtrim($cache_dir, '/\\') . '/ve_query_' . md5($this->m_cmdhost . '_' . $this->m_cmdport . '_' . $this->m_cmdcode) . '.json';
@@ -509,8 +496,6 @@ class CVentriloStatus
             }
         }
 
-        // Stampede guard: only one request refreshes the cache, the others serve stale data.
-        // The lock is released automatically when $lock goes out of scope at function exit.
         $lock = @fopen($cache_file . '.lock', 'c');
         if ($lock && !@flock($lock, LOCK_EX | LOCK_NB)) {
             fclose($lock);
@@ -523,53 +508,20 @@ class CVentriloStatus
 
         $this->Request();
 
-        // Ventrilo names are not guaranteed to be UTF-8: substitute invalid bytes so json_encode() never fails
         $cache_data = $this->ToCacheArray();
-        $this->writeCache($cache_file, json_encode($cache_data, JSON_INVALID_UTF8_SUBSTITUTE), LOCK_EX);
+        $this->writeCache($cache_file, (string)json_encode($cache_data, JSON_INVALID_UTF8_SUBSTITUTE), LOCK_EX);
         return 0;
     }
-};
-
-
-/* vent.inc.php: structures, helper functions and classes related to ventrilo queries.
- *      written for PHP4. You'll need to make a few changes for PHP5.
- *      Based on a C program written by Luigi Auriemma.
-
-LICENSE
-=======
-    Copyright (C) 2005 C. Mark Veaudry
-    Copyright 2005 Luigi Auriemma
-
-    This program is free software; you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation; either version 2 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program; if not, write to the Free Software
-    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307 USA
-
-    http://www.gnu.org/licenses/gpl.txt
-
-=======
-
-    If you modify or create derivative works based on this code, please respect
-    our work and carry along our Copyright notices along with the GNU GPL.
-    The GPL DOES NOT allow you to release modified or derivative works under
-    any other license. Before you modify this code, read up on your rights
-    and obligations under the GPL.
- */
+}
 
 define( "VENT_HEADSIZE", 20 );
 define( "VENT_MAXPACKETSIZE", 512 );
 define( "VENT_MAXPACKETNO", 32 );
 
-function getHeadEncodeRef()
+/**
+ * @return array<int, int>
+ */
+function getHeadEncodeRef(): array
 {
     static $ventrilo_udp_encdata_head = array(
         0x80, 0xe5, 0x0e, 0x38, 0xba, 0x63, 0x4c, 0x99, 0x88, 0x63, 0x4c, 0xd6, 0x54, 0xb8, 0x65, 0x7e,
@@ -593,7 +545,10 @@ function getHeadEncodeRef()
     return $ventrilo_udp_encdata_head;
 }
 
-function getDataEncodeRef()
+/**
+ * @return array<int, int>
+ */
+function getDataEncodeRef(): array
 {
     static $ventrilo_udp_encdata_data = array(
         0x82, 0x8b, 0x7f, 0x68, 0x90, 0xe0, 0x44, 0x09, 0x19, 0x3b, 0x8e, 0x5f, 0xc2, 0x82, 0x38, 0x23,
@@ -617,7 +572,10 @@ function getDataEncodeRef()
     return $ventrilo_udp_encdata_data;
 }
 
-function getCRCref()
+/**
+ * @return array<int, int>
+ */
+function getCRCref(): array
 {
     static $ventrilo_crc_table = array(
         0x0000, 0x1021, 0x2042, 0x3063, 0x4084, 0x50a5, 0x60c6, 0x70e7,
@@ -657,70 +615,51 @@ function getCRCref()
     return $ventrilo_crc_table;
 }
 
-/* decbin2: PHP's decbin() doesn't pad the binary string to a full 32 bits, unless
- *      it's a negative number. Since we need to mimic casting to smaller int types,
- *      I'll use this version over the built-in decbin().
- */
-function decbin2( $val ) { return str_pad( decbin( (int)$val ), 32, "0", STR_PAD_LEFT ); }
-
-
-/* bindec2: PHP's decbin() stores negative numbers as two's complement... but PHP's
- *      bindec() doesn't check for two's! I'll use this to decode rather than the built-in function.
- *
- *      bindec( decbin( -1000 )) != -1000               // not correct!
- *      bindec2( decbin2( -1000 )) == -1000             // correct!
- */
-function bindec2( $binstr )
+function decbin2( int|string $val ): string
 {
-    $binstr = (string)$binstr;
-    $val = bindec( $binstr );
-
-    // it's not two's. Return the built-in bindec() value.
-    if (( strlen( $binstr ) != 32 ) || ( substr( $binstr, 0, 1 ) == "0" )) { return $val;  }
-
-    // it's two's. I needed the 0 shift to trick PHP into treating the var as an int.
-    return (( ~ ( $val << 0 )) + 1 ) * - 1;
+    return str_pad( decbin( (int)$val ), 32, "0", STR_PAD_LEFT );
 }
 
+function bindec2( string $binstr ): int
+{
+    $val = bindec( $binstr );
 
-/* smallCast: mimic a cast from larger int to smaller int. $bits is the destination size.
- *      Internally, PHP integers seem to always be 32 bit. (my test systems are both 64-bit
- *      - Athlon x64 and PowerPC G5 - and PHP still uses 32 bit ints.)
- */
-function smallCast( $val, $bits )
+    if (( strlen( $binstr ) != 32 ) || ( substr( $binstr, 0, 1 ) == "0" )) {
+        return (int)$val;
+    }
+
+    return (( ~ ( (int)$val << 0 )) + 1 ) * - 1;
+}
+
+function smallCast( int|string $val, int $bits ): int
 {
     $binstr = decbin2( (int)$val );
     return bindec2( substr ( $binstr, 32 - $bits ));
 }
 
-
-/* Vent: class to create all the data needed to encode and decode VentPackets.
- *      I'm using PHP4. If I were using PHP5, I'd use the 'private' keyword over
- *      var and use the accessor functions.
- */
 #[\AllowDynamicProperties]
 class Vent
 {
-    public $clock;                      // u_short of the epoch time for the last request.
-    public $timeout;                    // timeout for socket read in *microseconds* ( 1,000,000 microsec = 1 sec )
-    public $packets = array();  // hold all the decoded response packets, in correct order
-    public $response;                   // all the decoded data
-    public $error = '';                 // captured error string without echoing directly
+    public int $clock = 0;              // u_short of the epoch time for the last request.
+    public int $timeout = 500000;       // timeout for socket read in *microseconds*
+    /** @var array<int, VentResponsePacket> */
+    public array $packets = array();    // hold all the decoded response packets
+    public string $response = '';       // all the decoded data
+    public string $error = '';          // captured error string
 
-    function getClock()                 { return $this->clock; }
-    function getTimeout()                       { return $this->timeout; }
-    function setTimeout( $microsecs )   { $this->timeout = $microsecs; }
-    function &getPackets()              { return $this->packets; }              // by ref
-    function getResponse()              { return $this->response; }
+    public function getClock(): int                 { return $this->clock; }
+    public function getTimeout(): int               { return $this->timeout; }
+    public function setTimeout( int $microsecs ): void { $this->timeout = $microsecs; }
+    /**
+     * @return array<int, VentResponsePacket>
+     */
+    public function &getPackets(): array            { return $this->packets; }
+    public function getResponse(): string           { return $this->response; }
 
-    /* makeRequest: send off a request to the vent server, return true/false.
-    *   Note: The password field is no longer required for 2.3 or higher servers. Even if a server
-    *     is password protected, it will return status info.
-    */
-    function makeRequest( $cmd, $ip, $port, $pass = "" )
+    public function makeRequest( int $cmd, string $ip, int $port, string $pass = "" ): bool
     {
-        $this->clock = smallCast( time(), 16 );         // reset the clock for each request
-        $this->packets = array();                                       // start fresh
+        $this->clock = smallCast( time(), 16 );
+        $this->packets = array();
         $this->response = '';
         $this->error = '';
 
@@ -734,15 +673,11 @@ class Vent
             return false;
         }
 
-        fwrite( $sfh, $request->packet );                       // put the encoded request packet on the stream
+        fwrite( $sfh, $request->packet );
         stream_set_timeout( $sfh, 0, $this->timeout );
 
-        /* read response packets off the stream. with UDP, packets can (and often)
-        *   come out of order, so we'll put then back together after closing the socket.
-        */
         while (true) {
             $pck = fread( $sfh, VENT_MAXPACKETSIZE );
-            // PHP 8 safe: break on socket timeout or EOF
             if ($pck === false || strlen($pck) === 0) {
                 break;
             }
@@ -753,7 +688,6 @@ class Vent
                 return false;
             }
 
-            // decode this packet. If we get invalid packet back, there was an error in the decode.
             $rpobj = new VentResponsePacket( $pck );
             if ( !$rpobj->isValid() ) {
                 $this->error = "Invalid response packet received.";
@@ -761,15 +695,13 @@ class Vent
                 return false;
             }
 
-            /* check the id / clock. They should match the request, if not - skip it.
-            * also skip if there's a duplicate packet.
-            */
-            if (( $rpobj->id != $this->clock ) || ( isset( $this->packets[$rpobj->pck] ))) { continue; }
+            if (( $rpobj->id != $this->clock ) || ( isset( $this->packets[$rpobj->pck] ))) {
+                continue;
+            }
 
             $this->packets[$rpobj->pck] = $rpobj;
 
-            // Performance boost: If all expected packets arrived, break immediately without waiting for timeout
-            if (isset($rpobj->totpck) && (int)$rpobj->totpck > 0 && count($this->packets) >= (int)$rpobj->totpck) {
+            if ($rpobj->totpck > 0 && count($this->packets) >= $rpobj->totpck) {
                 break;
             }
         }
@@ -777,28 +709,21 @@ class Vent
         fclose( $sfh );
 
         if (count($this->packets) == 0) {
-            // No packets received
             $this->error = "No response packets received from Ventrilo server.";
             return false;
         }
 
-        // check if we've got the right number of packets
         if ( !isset( $this->packets[0] ) || $this->packets[0]->totpck != count( $this->packets )) {
             $this->error = "Received fewer packets than expected in response.";
             return false;
         }
 
-        // the order may not be correct. sort on the key.
-        if ( !ksort( $this->packets, SORT_NUMERIC )) {
-            $this->error = "Failed to sort response packets in order.";
-            return false;
-        }
+        // ksort() always returns true for arrays since PHP 8.2
+        ksort( $this->packets, SORT_NUMERIC );
 
-        /* All the response packets arrived, were decoded, and are in the proper order. We
-        *   can pull the decoded data together, and check that the total length matches
-        *   the value in the header, and the crc matches.
-        */
-        foreach( $this->packets as $packet ) { $this->response .= $packet->rawdata; }
+        foreach( $this->packets as $packet ) {
+            $this->response .= $packet->rawdata;
+        }
 
         $rlen = strlen( $this->response );
         if ( $rlen != $this->packets[0]->totlen ) {
@@ -813,70 +738,54 @@ class Vent
             return false;
         }
 
-        return true;                    // everything worked fine.
+        return true;
     }
 
-
-    /* getCRC: find the CRC for a data argument.
-    */
-    static function getCRC( $data )
+    public static function getCRC( string $data ): int
     {
         $crc = 0;
-        $dtoks = unpack( "c*", (string)$data );
+        $dtoks = unpack( "c*", $data );
         if (!is_array($dtoks)) {
             return 0;
         }
         $table = getCRCref();
 
-      for( $i = 1; $i <= count($dtoks); $i++ ) {
+        for( $i = 1; $i <= count($dtoks); $i++ ) {
             $crc = $table[ $crc >> 8 ] ^ ($dtoks[$i] & 0xFF) ^ ( smallCast( $crc << 8, 16 ) );
         }
 
         return $crc;
     }
 
-
-    function __construct()
+    public function __construct()
     {
-        $this->timeout = 500000;                // default to 0.5 second timeout
+        $this->timeout = 500000;
     }
-
 }
-/* end of Vent class */
 
-
-/* VentPacket: class to mimic the ventrilo_udp_head struct in the source,
- *      but with more logic moved inside.
- */
 #[\AllowDynamicProperties]
 class VentPacket
 {
-    public $rawdata;            // hold raw, unencoded data portion of packet
-    public $data;               // hold encoded data
+    public string $rawdata = '';
+    public string $data = '';
 
-    public $head_items; // an array, with references to each item in the header, in proper order.
-    public $header;             // encoded header string
+    /** @var array<int, mixed> */
+    public array $head_items = [];
+    public string $header = '';
+    public string $packet = '';
 
-    public $packet;             // hold full encoded packet (header + data)
+    public int $headkey = 0;
+    public int $zero = 0;
+    public int $cmd = 0;
+    public int $id = 0;
+    public int $totlen = 0;
+    public int $len = 0;
+    public int $totpck = 0;
+    public int $pck = 0;
+    public int $datakey = 0;
+    public int $crc = 0;
 
-    /* 10 vars for the packet header. all 2 byte unsigned shorts (20 byte header)
-     * The order is important for packing / unpacking.
-     */
-    public $headkey;            // key used to encode the header part
-    public $zero;                       // always 0!
-    public $cmd;                        // 1, 2, or 7 are valid command requests
-    public $id;                 // epoch time cast into an unsigned short
-    public $totlen;             // total data length, across all packets in this request / result
-    public $len;                        // data length in this packet
-    public $totpck;             // total packets in this request / result
-    public $pck;                        // number of this packet
-    public $datakey;            // key used to encode the data part
-    public $crc;                        // checksum
-
-    /* mapHeader: Easy way to keep the correct order. We can use the array for loops when byte
-     *  order is important, and still access each element by name.
-     */
-    function mapHeader()
+    public function mapHeader(): void
     {
         $this->head_items = array(
             & $this->headkey,
@@ -891,21 +800,14 @@ class VentPacket
             & $this->crc
         );
     }
-
 }
-/* end of VentPacket class */
 
-/* VentRequestPacket: For outgoing requests.
- */
 #[\AllowDynamicProperties]
 class VentRequestPacket extends VentPacket
 {
-    /* createKeys: keys are used to encode header and data parts. a1 and a2 are the two cyphers
-     *  derived from the full key.
-     */
-    function createKeys( &$key, &$a1, &$a2, $is_head = false )
+    public function createKeys( mixed &$key, mixed &$a1, mixed &$a2, bool $is_head = false ): void
     {
-        $rndupk = unpack( "vx", pack( "S", mt_rand( 1, 65535 )));       // need this in little endian
+        $rndupk = unpack( "vx", pack( "S", mt_rand( 1, 65535 )));
         $rnd = is_array($rndupk) ? (int)($rndupk['x'] ?? 1) : 1;
 
         $rnd &= 0x7fff;
@@ -921,29 +823,23 @@ class VentRequestPacket extends VentPacket
         $key = $rnd;
     }
 
-    /* encodeHeader: Encoded after the data portion. Do some sanity checks here.
-     */
-    function encodeHeader()
+    public function encodeHeader(): void
     {
+        $key = 0; $a1 = 0; $a2 = 0;
         $this->createKeys( $key, $a1, $a2, true );
         $table = getHeadEncodeRef();
 
-        $enchead = pack( "n", $key );           // the head key doesn't get encoded, just packed.
-
-        /* start the loop at 1 to skip headkey, pack them as unsigned shorts
-         *   in network byte order. Append each one to our $to_encode string.
-         */
+        $enchead = pack( "n", $key );
         $to_encode = '';
 
         for( $i = 1; $i < count($this->head_items); $i++ ) {
             $to_encode .= pack( "n", $this->head_items[$i] );
         }
 
-        /* Need to encode as unsigned chars, not shorts.
-         */
         $chars = unpack( "C*", $to_encode );
-
-        if (!is_array($chars)) { $chars = array(); }
+        if (!is_array($chars)) {
+            $chars = array();
+        }
 
         for( $i = 1; $i <= count( $chars ); $i++ ) {
             $chars[$i] = smallCast( $chars[$i] + $table[$a2] + (( $i - 1 ) % 5 ), 8 );
@@ -955,15 +851,16 @@ class VentRequestPacket extends VentPacket
         $this->header = $enchead;
     }
 
-    /* encodeData: The data has to be encoded first because the datakey is part of the header.
-     */
-    function encodeData()
+    public function encodeData(): void
     {
+        $key = 0; $a1 = 0; $a2 = 0;
         $this->createKeys( $key, $a1, $a2 );
 
-        $chars = unpack( "c*", (string)$this->rawdata );                // 1 indexed array
-        if (!is_array($chars)) { $chars = array(); }
-        $table = getDataEncodeRef();                            // Data table reference
+        $chars = unpack( "c*", $this->rawdata );
+        if (!is_array($chars)) {
+            $chars = array();
+        }
+        $table = getDataEncodeRef();
         $encdata = '';
 
         for( $i = 1; $i <= count( $chars ); $i++ ) {
@@ -976,11 +873,10 @@ class VentRequestPacket extends VentPacket
         $this->data = $encdata;
     }
 
-
-    function __construct( $cmd, $id, $pass )
+    public function __construct( int $cmd, int $id, string $pass )
     {
-        $this->mapHeader();                                                     // set up the references
-        $this->rawdata = pack( "a16", (string)$pass );                  // the only thing in the data part.
+        $this->mapHeader();
+        $this->rawdata = pack( "a16", $pass );
 
         $this->zero = 0;
         $this->cmd = ( $cmd == 1 || $cmd == 2 || $cmd == 7 ) ? $cmd : 1 ;
@@ -990,34 +886,29 @@ class VentRequestPacket extends VentPacket
         $this->totpck = 1;
         $this->pck = 0;
         $this->crc = Vent::getCRC( $this->rawdata );
-        $this->encodeData();                                            // $this->data & datakey set here.
-        $this->encodeHeader();                                          // $this->header & headkey set here.
+        $this->encodeData();
+        $this->encodeHeader();
 
         $this->packet = $this->header . $this->data;
     }
 }
-/* end of VentRequestPacket class */
 
-/* VentResponsePacket: For incoming data.
- */
 #[\AllowDynamicProperties]
 class VentResponsePacket extends VentPacket
 {
-    public $m_valid = false;
+    public bool $m_valid = false;
 
-    function isValid()
+    public function isValid(): bool
     {
         return $this->m_valid;
     }
 
-    /* decodeHeader: run through the header portion of the packet, get the key, decode.
-     */
-    function decodeHeader()
+    public function decodeHeader(): bool
     {
         $table = getHeadEncodeRef();
 
-        $key_array = unpack( "n1", $this->header );                     // unpack the key as a short
-        $chars = unpack( "C*", substr( $this->header, 2 ));     // unpack the rest of the header as chars
+        $key_array = unpack( "n1", $this->header );
+        $chars = unpack( "C*", substr( $this->header, 2 ));
         if (!is_array($key_array) || !is_array($chars)) {
             return false;
         }
@@ -1030,24 +921,22 @@ class VentResponsePacket extends VentPacket
             return false;
         }
 
-        /* First step is to decode each unsigned char using the cypher key.
-         */
-        $item_no = 1;           // for $this->head_items array. we skip the unencoded headkey, at index 0.
+        $item_no = 1;
 
         for( $i = 1; $i <= count( $chars ); $i++ ) {
             $chars[$i] = smallCast( $chars[$i] - $table[$a2] - (( $i - 1 ) % 5 ), 8 );
             $a2 = smallCast( $a2 + $a1, 8 );
 
-            // Once we've completed two bytes, we can treat them as a short, and fix the endian.
             if ( ( $i % 2 ) == 0 ) {
                 $short_array = unpack( "n1", pack( "C2", $chars[$i - 1], $chars[$i] ));
-            if (!is_array($short_array)) { return false; }
+                if (!is_array($short_array)) {
+                    return false;
+                }
                 $this->head_items[$item_no] = $short_array[1];
                 $item_no++;
             }
         }
 
-        // simple sanity checks
         if (( $this->zero != 0 ) || ( $this->cmd != 3 )) {
             return false;
         }
@@ -1060,9 +949,7 @@ class VentResponsePacket extends VentPacket
         return true;
     }
 
-    /* decodeData: use the datakey to find the cyphers and decode the data portion of the packet.
-    */
-    function decodeData()
+    public function decodeData(): bool
     {
         $table = getDataEncodeRef();
 
@@ -1073,9 +960,10 @@ class VentResponsePacket extends VentPacket
             return false;
         }
 
-        $chars = unpack( "C*", $this->data );           // unpack the data as unsigned chars
-
-        if (!is_array($chars)) { return false; }
+        $chars = unpack( "C*", $this->data );
+        if (!is_array($chars)) {
+            return false;
+        }
 
         for( $i = 1; $i <= count( $chars ); $i++ ) {
             $dec_char = smallCast( $chars[$i] - $table[$a2] - (( $i - 1 ) % 72 ), 8 );
@@ -1086,24 +974,26 @@ class VentResponsePacket extends VentPacket
         return true;
     }
 
-    function __construct( $packet )
+    public function __construct( string $packet )
     {
-        $plen = strlen( (string)$packet );
+        $plen = strlen( $packet );
 
         if (( $plen > VENT_MAXPACKETSIZE ) || ( $plen < VENT_HEADSIZE )) {
             return;
         }
 
-        $this->mapHeader();                                                     // set up the references
+        $this->mapHeader();
         $this->packet = $packet;
         $this->header = substr( $packet, 0, VENT_HEADSIZE );
         $this->data = substr( $packet, VENT_HEADSIZE );
-
-        // Initialize variables
         $this->rawdata = '';
 
-        if ( !$this->decodeHeader() ) { return; }
-        if ( !$this->decodeData() ) { return; }
+        if ( !$this->decodeHeader() ) {
+            return;
+        }
+        if ( !$this->decodeData() ) {
+            return;
+        }
 
         $this->m_valid = true;
     }

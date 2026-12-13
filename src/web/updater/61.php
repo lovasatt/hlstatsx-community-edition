@@ -1,4 +1,5 @@
 <?php
+/** @var DB_mysql $db */
 	if ( !defined('IN_UPDATER') )
 	{
 		die('Do not access this file directly.');
@@ -43,7 +44,7 @@
 		{
 			$serverclause = 'serverId='.$tfservers[0];
 		}
-		else if ($cnt > 1)
+		else
 		{
 			$serverclause = 'serverId IN ('.implode (',', $tfservers).')';
 		}

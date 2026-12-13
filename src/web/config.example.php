@@ -40,11 +40,11 @@ if (!defined("IN_HLSTATS")) {
 	die("Do not access this file directly.");
 }
 
-function defineVar($name, $default) {
-	$value = getenv($name) ? getenv($name) : $default;
-	$value = gettype($default) == 'boolean' && $value == 'false' ? false : $value; // Fix string 'false' becoming true for boolean when using settype
-	settype($value, gettype($default));
-	define($name, $value);
+function defineVar(string $name, mixed $default): void {
+    $value = getenv($name) ? getenv($name) : $default;
+    $value = gettype($default) == 'boolean' && $value == 'false' ? false : $value; // Fix string 'false' becoming true for boolean when using settype
+    settype($value, gettype($default));
+    define($name, $value);
 }
 
 // DB_ADDR - The address of the database server, in host:port format.
@@ -102,7 +102,7 @@ defineVar("PAGE_PATH", './pages');
 // 		Note: the progress directory under hlstatsimg must be writable!!
 defineVar("IMAGE_PATH", './hlstatsimg');
 
-// How often dynamicly generated images are updated (in seconds)
+// How often dynamically generated images are updated (in seconds)
 defineVar("IMAGE_UPDATE_INTERVAL", 300);
 
 defineVar('GOOGLE_MAPS_API_KEY', "");

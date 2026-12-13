@@ -60,20 +60,39 @@ if (!defined('IN_HLSTATS')) {
 #[AllowDynamicProperties]
 class DB_mysql
 {
+    /** @var string */
     public $db_addr;
+    /** @var string */
     public $db_user;
+    /** @var string */
     public $db_pass;
+    /** @var string */
     public $db_name;
 
+    /** @var \mysqli|false|null */
     public $link = null;
+    /** @var \mysqli_result|bool|null */
     public $last_result = null;
+    /** @var string */
     public $last_query = '';
+    /** @var int|string */
     public $last_insert_id = 0;
+    /** @var int|bool */
     public $profile = 0;
+    /** @var int */
     public $querycount = 0;
+    /** @var int */
     public $last_calc_rows = 0;
+    /** @var string */
     public $last_error_msg = '';
 
+    /**
+     * @param string $db_addr
+     * @param string $db_user
+     * @param string $db_pass
+     * @param string $db_name
+     * @param bool|int $use_pconnect
+     */
     function __construct($db_addr, $db_user, $db_pass, $db_name, $use_pconnect = false)
     {
 	$this->db_addr = $db_addr;
@@ -136,7 +155,7 @@ class DB_mysql
 	    mysqli_select_db($this->link, $db_name);
 	}
             } catch (\Throwable $e) {
-                if ($this->link) mysqli_close($this->link);
+                mysqli_close($this->link);
                 $this->error("Database initialization failed: " . $e->getMessage());
             }
 	}
@@ -146,6 +165,11 @@ class DB_mysql
 	}
     }
 
+    /**
+     * @param int $row_number
+     * @param \mysqli_result|bool|int|null $query_id
+     * @return bool
+     */
     function data_seek($row_number, $query_id = 0)
     {
 	if ( !$query_id )
@@ -162,6 +186,11 @@ class DB_mysql
 	return false;
     }
 
+    /**
+     * @param \mysqli_result|bool|int|null $query_id
+     * @param int $mode
+     * @return mixed
+     */
     function fetch_array($query_id = 0, $mode = MYSQLI_BOTH)
     {
 	if ( !$query_id )
@@ -176,6 +205,10 @@ class DB_mysql
     return false;
     }
 
+    /**
+     * @param \mysqli_result|bool|int|null $query_id
+     * @return mixed
+     */
     function fetch_row($query_id = 0)
     {
 	if ( !$query_id )
@@ -190,6 +223,10 @@ class DB_mysql
 	return false;
     }
 
+    /**
+     * @param \mysqli_result|bool|int|null $query_id
+     * @return mixed
+     */
     function fetch_row_set($query_id = 0)
     {
 	if ( !$query_id )
@@ -208,6 +245,10 @@ class DB_mysql
 	return false;
     }
 
+    /**
+     * @param \mysqli_result|bool|int|null $query_id
+     * @return bool
+     */
     function free_result($query_id = 0)
     {
 	if ( !$query_id )
@@ -230,11 +271,18 @@ class DB_mysql
 	return false;
     }
 
+    /**
+     * @return int|string
+     */
     function insert_id()
     {
 	return $this->last_insert_id;
     }
 
+    /**
+     * @param \mysqli_result|bool|int|null $query_id
+     * @return int|string|false
+     */
     function num_rows($query_id = 0)
     {
 	if ( !$query_id )
@@ -249,11 +297,20 @@ class DB_mysql
 	return false;
     }
 
+    /**
+     * @return int
+     */
     function calc_rows()
     {
 	return $this->last_calc_rows;
     }
 
+    /**
+     * @param string $query
+     * @param bool|int $showerror
+     * @param bool|int $calcrows
+     * @return mixed
+     */
     function query($query, $showerror=true, $calcrows=false)
     {
         if (!$this->link) {
@@ -266,7 +323,10 @@ class DB_mysql
 	if($calcrows == true)
 	{
 	    /* Add sql_calc_found_rows to this query */
-	    $query = preg_replace('/^\s*select/i', 'SELECT SQL_CALC_FOUND_ROWS', $query, 1);
+            $replaced = preg_replace('/^\s*select/i', 'SELECT SQL_CALC_FOUND_ROWS', $query, 1);
+            if (is_string($replaced)) {
+                $query = $replaced;
+            }
 	}
         
         try {
@@ -330,7 +390,7 @@ class DB_mysql
 	        if ($showerror)
 	        {
 	                // Retrieve actual error from MySQLi exception handling logic
-	                $error_msg = ($this->link instanceof mysqli && mysqli_error($this->link)) ? mysqli_error($this->link) : ($this->last_error_msg ?? 'Unknown query error');
+	                $error_msg = (mysqli_error($this->link) !== '') ? mysqli_error($this->link) : ($this->last_error_msg !== '' ? $this->last_error_msg : 'Unknown query error');
 		$this->error('Bad query. ' . $error_msg);
             }
             else
@@ -340,6 +400,12 @@ class DB_mysql
         }
     }
 
+    /**
+     * @param int $row_idx
+     * @param mixed $field
+     * @param \mysqli_result|bool|int|null $query_id
+     * @return mixed
+     */
     function result($row_idx, $field, $query_id = 0)
     {
 	if ( !$query_id )
@@ -362,6 +428,10 @@ class DB_mysql
 	return false;
     }
 
+    /**
+     * @param mixed $string
+     * @return string
+     */
     function escape($string)
     {
 	if ( $this->link )
@@ -372,6 +442,12 @@ class DB_mysql
     
 	return '';
     }
+
+    /**
+     * @param string $message
+     * @param bool $exit
+     * @return void
+     */
     function error($message, $exit=true)
     {
         // Always log the full details server-side

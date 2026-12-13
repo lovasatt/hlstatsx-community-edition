@@ -360,7 +360,7 @@ foreach ($txt_files as $file) {
     $sections_file = "$clean_out_dir/{$map}_sections.json";
     if (count($verified_sections) > 1) {
         $temp_json = $sections_file . '.' . bin2hex(random_bytes(8)) . '.tmp';
-        if (@file_put_contents($temp_json, json_encode($verified_sections, JSON_PRETTY_PRINT)) !== false) {
+        if (@file_put_contents($temp_json, json_encode($verified_sections, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) !== false) {
             @rename($temp_json, $sections_file);
             echo "    [+] [SECTIONS SAVED] Dynamic descriptor created: {$map}_sections.json\n";
         }

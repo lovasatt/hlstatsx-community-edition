@@ -6,6 +6,7 @@
    Author:  lovasatt (2026)
 */
 
+/** @var DB_mysql $db */
 if (!defined('IN_HLSTATS')) {
     die('Do not access this file directly.');
 }
@@ -56,7 +57,8 @@ $safe_descr  = htmlspecialchars((string)($s['descr'] ?? ''), ENT_QUOTES | ENT_SU
 $is_online = ($request_success === true && empty($dc->m_error));
 
 // --- VISUAL TEST MODE (Set to true to preview all channels, badges, rich presence and pagination) ---
-$test_mode = false;
+// To preview mock data and badges, add define('HLX_TEST_MODE', true); in config.php
+$test_mode = defined('HLX_TEST_MODE') && HLX_TEST_MODE;
 
 if ($test_mode) {
     $request_success = true;
@@ -138,6 +140,11 @@ if ($g_res) {
 
 // Render game badge: local HLstatsX game icon if matched, otherwise fallback controller emoji
 if (!function_exists('getGameBadgeHtml')) {
+    /**
+     * @param mixed $activity_name
+     * @param array<string, string> $hlx_games
+     * @return string
+     */
     function getGameBadgeHtml($activity_name, $hlx_games) {
         $act = trim((string)$activity_name);
         if ($act === '') {
@@ -203,7 +210,7 @@ if (!function_exists('getGameBadgeHtml')) {
     <?php printSectionTitle('Discord Server Information'); ?>
     <div class="subblock">
         <table class="data-table" style="width:100%;">
-          <?php $info_idx = 0; ?>
+          <?php /** @var int $info_idx */ $info_idx = 0; ?>
           <tr class="<?php echo ($info_idx++ % 2 == 0) ? 'bg1' : 'bg2'; ?>">
               <td style="width:20%; font-weight:bold;">Community:</td>
               <td style="vertical-align:middle;">

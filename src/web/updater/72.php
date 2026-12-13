@@ -1,4 +1,5 @@
 <?php
+/** @var DB_mysql $db */
     if ( !defined('IN_UPDATER') )
     {
         die('Do not access this file directly.');
@@ -35,6 +36,7 @@
     // Verb is the "action" described on the award
     // Modifier is used to adjust points given for a kill with the weapon
     // Award name sets the name of the award
+    /** @var array<int, array<string, mixed>> $weapons */
     $weapons = array(
         array(
             "weapon_code" => "unique_pickaxe_escape",
@@ -48,6 +50,7 @@
     {
         // Get list of all Team Fortress 2 servers so we can update weapon counts later.
         $tfservers = array();
+        $serverstring = '';
         $result = $db->query("SELECT serverId FROM hlstats_Servers WHERE game = '$game'");
         while ($rowdata = $db->fetch_row($result))
         {
@@ -186,7 +189,7 @@
 
         // Insert weapons
         print "Adding new weapons for game $game.<br />";
-        if (isset($weapons) && count($weapons) > 0)
+        if (count($weapons) > 0)
         {
             $award_query = "INSERT IGNORE INTO `hlstats_Awards` (`awardType`, `game`, `code`, `name`, `verb`) VALUES ";
             $ribbon_query = "INSERT IGNORE INTO `hlstats_Ribbons` (`awardCode`, `awardCount`, `special`, `game`, `image`, `ribbonName`) VALUES ";

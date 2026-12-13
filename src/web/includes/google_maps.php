@@ -36,6 +36,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/**
+ * @param string $type
+ * @return void
+ */
 function printMap($type = 'main')
 {
     global $db, $game, $g_options, $clandata, $clan;
@@ -362,6 +366,10 @@ function printMap($type = 'main')
 <?php
 }
 
+/**
+ * @param mixed $country
+ * @return void
+ */
 function printMapCenter($country)
 {
     global $db;
@@ -438,6 +446,10 @@ function printMapCenter($country)
     }
     echo "\n";
 }
+/**
+ * @param mixed $maptype
+ * @return void
+ */
 function printMapType($maptype)
 {
     $maptype = strtoupper((string)$maptype);

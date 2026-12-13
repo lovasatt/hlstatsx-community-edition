@@ -409,6 +409,5 @@ else
 {
     header('HTTP/1.1 404 File Not Found', false, 404);
     error('Unable to find ' . PAGE_PATH . "/$mode.php");
-    pageFooter();
 }
 ?>

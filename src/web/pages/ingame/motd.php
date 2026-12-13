@@ -44,6 +44,7 @@ For support and installation notes visit http://www.hlxcommunity.com
  For support and installation notes visit http://ovrsized.neo-soft.org!
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }

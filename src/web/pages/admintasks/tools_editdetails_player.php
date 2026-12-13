@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -62,7 +63,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 <img src="<?php echo IMAGE_PATH; ?>/spacer.gif" width="1" height="8" alt="" /><br />
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<img src="<?php echo IMAGE_PATH; ?>/downarrow.gif" width="9" height="6" class="imageformat" alt="" /><b>&nbsp;<?php echo "Edit Player #" . (int)$id; ?></b><br /><br />
 
-<form method="post" action="<?php echo htmlspecialchars($g_options['scripturl'] ?? '', ENT_QUOTES, 'UTF-8') . "?mode=admin&amp;task=" . urlencode((string)($selTask ?? 'tools_editdetails_player')) . "&amp;id=" . (int)$id . (defined('SID') && SID ? '&amp;' . strip_tags(SID) : ''); ?>">
+<form method="post" action="<?php echo htmlspecialchars($g_options['scripturl'] ?? '', ENT_QUOTES, 'UTF-8') . "?mode=admin&amp;task=" . urlencode((string)($selTask ?? 'tools_editdetails_player')) . "&amp;id=" . (int)$id . (defined('SID') && constant('SID') ? '&amp;' . strip_tags((string)constant('SID')) : ''); ?>">
 <?php
 
     // get available country flag files
@@ -142,7 +143,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     echo '</span>';
 
     echo '<span class="fNormal">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'
-        . '<a href="' . htmlspecialchars($g_options['scripturl'] ?? '', ENT_QUOTES, 'UTF-8') . "?mode=playerinfo&amp;player=" . (int)$id . (defined('SID') && SID ? '&amp;' . strip_tags(SID) : '') . '">'
+        . '<a href="' . htmlspecialchars($g_options['scripturl'] ?? '', ENT_QUOTES, 'UTF-8') . "?mode=playerinfo&amp;player=" . (int)$id . (defined('SID') && constant('SID') ? '&amp;' . strip_tags((string)constant('SID')) : '') . '">'
         . '(View Player Details)</a></span>';
 ?><br /><br />
 

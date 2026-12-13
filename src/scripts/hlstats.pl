@@ -1110,7 +1110,7 @@ sub getPlayerInfo
 {
 	my ($player, $create_player, $ipAddr) = @_;
 
-	if ($player =~ /^(.*)<(\d+)><([^<>]*)><([^<>]*)>(?:<([^<>]*)>)?.*$/) {
+	if ($player =~ /^(.*)<(\d+)><([^<>]*)><([^<>]*)>(?:<([^<>]*)>)?(?:<[^<>"]*>)*\s*$/) {
 		my $name		= $1;
 		my $userid		= $2;
 		my $uniqueid	= $3;
@@ -2281,7 +2281,7 @@ while ($loop = &getLine()) {
 	    	        foreach my $line (@lines) {
 			    $line =~ s/\r//g;
 			    next if $line =~ /^\s*$/;
-			    if ($line =~ /^PROXY\s+Key=([a-fA-F0-9]+)\s+([\d\.]+):(\d+)PROXY\s+(.*)$/s) {
+			    if ($line =~ /^PROXY\s+Key=([a-fA-F0-9]+)\s+([\d\.]+):(\d+)\s*PROXY\s+(.*)$/s) {
 			        my $key = $1;
 			        my $gs_ip = $2;
 			        my $gs_port = $3;
@@ -4024,37 +4024,36 @@ EOT
 				my %status_players=$g_servers{$server}->rcon_getplayers();
 				# use Data::Dumper;
 				# print Dumper(\%status_players);
+				my $has_rcon_status = (scalar keys %status_players) > 0 ? 1 : 0;
 				while ( my($pl, $player) = each(%players_temp) ) {
-					my $timeout = 250; # 250;
-					if ($g_mode eq "LAN")  {
-						$timeout = $timeout * 2;
+				    my $timeout = $has_rcon_status ? 250 : 600;
+				    if ($g_mode eq "LAN")  {
+		    			$timeout = $timeout * 2;
+				    }
+				    my $userid = $player->{userid};
+				    my $uniqueid = $player->{uniqueid};
+				        if ( ($ev_daemontime - $player->{timestamp}) > $timeout ) {
+					# we delete any player who is inactive for over $timeout sec
+					# - they probably disconnected silently somehow.
+					if (1) {
+					    # Multi-key check: bots strictly by Name; CS2 humans by UniqueID/Name/Address (no slot-only collision)
+					    my $p_exists = (defined($uniqueid) && $uniqueid ne "" && defined($status_players{$uniqueid}))
+					                || (defined($player->{name}) && $player->{name} ne "" && defined($status_players{$player->{name}}))
+					                || (!$player->{is_bot} && defined($player->{address}) && $player->{address} ne "" && defined($status_players{$player->{address}}))
+					                || (!$player->{is_bot} && !is_source2($g_servers{$server}) && defined($userid) && $userid ne "" && defined($status_players{$userid}));
+					    if ($has_rcon_status && $p_exists) {
+					    # Don't remove player who exists in server 'status'
+					    &printNotice("Not auto-disconnecting " . $player->getInfoString() . " (verified active on $server)");
+					    $player->updateTimestamp();
+					    } elsif (!$has_rcon_status && ($ev_daemontime - $player->{timestamp}) <= $timeout) {
+					    $player->updateTimestamp();
+					    } else {
+					    # Remove player who does not exist in server 'status' or completely timed out
+					    &printEvent(400, "Auto-disconnecting " . $player->getInfoString() ." for idling (" . ($ev_daemontime - $player->{timestamp}) . " sec) on server (".$server.")");
+					    removePlayer($server, $userid, $uniqueid);
+					    }
 					}
-					#if (($player->{is_bot} == 0) && (($ev_unixtime - $player->get("timestamp")) > ($timeout - 20))) {
-					#	&printEvent(400, $player->getInfoString()." is ".($ev_unixtime - $player->get("timestamp"))."s idle");
-					#}  
-					my $userid = $player->{userid};
-					my $uniqueid = $player->{uniqueid};
-					    if ( ($ev_daemontime - $player->{timestamp}) > $timeout ) {
-						# we delete any player who is inactive for over $timeout sec
-						# - they probably disconnected silently somehow.
-						#if (($player->{is_bot} == 0) || ($g_stdin)) {
-						if (1) {
-						    # Multi-key check: bots strictly by Name; CS2 humans by UniqueID/Name/Address (no slot-only collision)
-						    my $p_exists = (defined($uniqueid) && $uniqueid ne "" && defined($status_players{$uniqueid}))
-						                || (defined($player->{name}) && $player->{name} ne "" && defined($status_players{$player->{name}}))
-						                || (!$player->{is_bot} && defined($player->{address}) && $player->{address} ne "" && defined($status_players{$player->{address}}))
-						                || (!$player->{is_bot} && !is_source2($g_servers{$server}) && defined($userid) && $userid ne "" && defined($status_players{$userid}));
-						    if ($p_exists) {
-							# Don't remove player who exists in server 'status'
-							&printNotice("Not auto-disconnecting " . $player->getInfoString() . " (verified active on $server)");
-							$player->updateTimestamp();
-						    } else {
-							# Remove player who does not exist in server 'status'
-							&printEvent(400, "Auto-disconnecting " . $player->getInfoString() ." for idling (" . ($ev_daemontime - $player->{timestamp}) . " sec) on server (".$server.")");
-							removePlayer($server, $userid, $uniqueid);
-							}
-						}
-					}
+				    }
 				}
 			}
 			$g_servers{$server}->{next_timeout}=$ev_daemontime+30+rand(30);

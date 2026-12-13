@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -98,9 +99,9 @@ For support and installation notes visit http://www.hlxcommunity.com
                     $type = $row['Type'];
                     echo "ALTER TABLE `$table` CHANGE `$field` `$field` $type CHARACTER SET $character_set COLLATE $convert_to $nullable $default;<br />";
                 }
-            if ($rs) { $db->free_result($rs); }
+            $db->free_result($rs);
             }
-            if ($rs_tables) { $db->free_result($rs_tables); }
+            $db->free_result($rs_tables);
         } else {
             echo "Converting database, table, and row collations to {$character_set}:<ul>\n";
             @set_time_limit(0);
@@ -150,9 +151,9 @@ For support and installation notes visit http://www.hlxcommunity.com
                     $db->query("ALTER TABLE `$table` CHANGE `$field` `$field` $type CHARACTER SET $character_set COLLATE $convert_to $nullable $default;");
                     echo "OK</li>\n";
                 }
-            if ($rs) { $db->free_result($rs); }
+            $db->free_result($rs);
             }
-            if ($rs_tables) { $db->free_result($rs_tables); }
+            $db->free_result($rs_tables);
             echo "</ul>\n";
 
             echo "Done.<br /><br />";

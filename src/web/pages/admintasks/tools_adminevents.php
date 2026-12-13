@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -105,6 +106,11 @@ For support and installation notes visit http://www.hlxcommunity.com
     $db->query($sql_create_temp_table);
 
     if (!function_exists('insertEvents')) {
+        /**
+         * @param string $table
+         * @param string $select
+         * @return void
+         */
         function insertEvents ($table, $select)
         {
             global $db, $g_options;
@@ -206,8 +212,8 @@ For support and installation notes visit http://www.hlxcommunity.com
 <form method="get" action="<?php echo htmlspecialchars($g_options["scripturl"] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
 <input type="hidden" name="mode" value="admin" />
 <input type="hidden" name="task" value="<?php echo $current_task; ?>" />
-<input type="hidden" name="sort" value="<?php echo htmlspecialchars((string)($table->sort ?? ''), ENT_QUOTES, 'UTF-8'); ?>" />
-<input type="hidden" name="sortorder" value="<?php echo htmlspecialchars((string)($table->sortorder ?? ''), ENT_QUOTES, 'UTF-8'); ?>" />
+<input type="hidden" name="sort" value="<?php echo htmlspecialchars((string)$table->sort, ENT_QUOTES, 'UTF-8'); ?>" />
+<input type="hidden" name="sortorder" value="<?php echo htmlspecialchars((string)$table->sortorder, ENT_QUOTES, 'UTF-8'); ?>" />
 
 <b style="padding-left:35px;">&#8226;</b> Show only events of type: <?php
     $resultTypes = $db->query("

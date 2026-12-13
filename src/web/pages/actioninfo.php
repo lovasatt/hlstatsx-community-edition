@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -47,8 +48,8 @@ For support and installation notes visit http://www.hlxcommunity.com
     // Addon created by Rufus (rufus@nonstuff.de)
 
     // PHP 8 Fix: Null coalescing and casting
-    $action_in = isset($_GET['action']) ? $_GET['action'] : '';
-    $action = valid_request((string)$action_in, false);
+    $action_in = (isset($_GET['action']) && is_string($_GET['action'])) ? $_GET['action'] : '';
+    $action = valid_request($action_in, false);
 
     if (!$action) {
         error('No action ID specified.');
@@ -83,13 +84,14 @@ For support and installation notes visit http://www.hlxcommunity.com
         $act_name = $actiondata['description'];
     }
 
+    $gamename = ucfirst($game);
     $res_game = $db->query("SELECT name FROM hlstats_Games WHERE code='{$game_escaped}'");
     if ($db->num_rows($res_game) != 1) {
         error('Invalid or no game specified.');
     } else {
         // PHP 8 Fix: Replace list()
         $row = $db->fetch_row($res_game);
-        $gamename = ($row) ? (string)$row[0] : '';
+        $gamename = ($row && (string)$row[0] !== '') ? (string)$row[0] : ucfirst($game);
         $db->free_result($res_game);
     }
 

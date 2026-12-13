@@ -36,12 +36,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
 
     // Player History -> Sessions & Skill change
-  $player = isset($_GET['player']) ? (int)$_GET['player'] : 0;
+  $player = (isset($_GET['player']) && is_scalar($_GET['player'])) ? (int)$_GET['player'] : 0;
 
   if ($player <= 0) {
       error("No player ID specified.");
@@ -77,7 +78,6 @@ For support and installation notes visit http://www.hlxcommunity.com
     $game = (string)($playerdata['game'] ?? '');
     $game_esc = $db->escape($game);
     $game_url = urlencode($game);
-    $scripturl = htmlspecialchars((string)($g_options['scripturl'] ?? ''), ENT_QUOTES, 'UTF-8');
     $deletedays = (int)($g_options['DeleteDays'] ?? 28);
 
     $db->query("

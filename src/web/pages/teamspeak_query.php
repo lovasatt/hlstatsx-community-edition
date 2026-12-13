@@ -9,6 +9,10 @@ if (!defined('IN_HLSTATS')) {
     die('Do not access this file directly.');
 }
 
+/**
+ * @param mixed $img
+ * @return string
+ */
 function setUserStatus($img)
 {
     global $g_options;
@@ -253,6 +257,10 @@ function setUserStatus($img)
     return $img;
 }
 
+/**
+ * @param mixed $str
+ * @return string
+ */
 function setCPriv($str)
 {
     $str = (string)$str;
@@ -389,12 +397,20 @@ function setCPriv($str)
     return $str;
 }
 
+/**
+ * @param mixed $str
+ * @return string
+ */
 function removeChar($str)
 {
     $str = str_replace('"', '', (string)$str);
     return $str;
 }
 
+/**
+ * @param mixed $time
+ * @return string
+ */
 function time_convert($time)
 {
     $time = (int)$time;
@@ -409,6 +425,10 @@ function time_convert($time)
     return $time_str;
 }
 
+/**
+ * @param mixed $codec
+ * @return string
+ */
 function getCodec($codec)
 {
     $codec = (string)$codec;
@@ -473,6 +493,10 @@ function getCodec($codec)
     return $codec;
 }
 
+/**
+ * @param mixed $str
+ * @return string
+ */
 function setPPriv($str)
 {
     $str = (string)$str;
@@ -493,6 +517,10 @@ function setPPriv($str)
     return $str;
 }
 
+/**
+ * @param mixed $str
+ * @return string
+ */
 function setPPrivText($str)
 {
     $str = (string)$str;
@@ -513,6 +541,10 @@ function setPPrivText($str)
     return $str;
 }
 
+/**
+ * @param mixed $str
+ * @return string
+ */
 function setCPrivText($str)
 {
     $str = (string)$str;
@@ -649,6 +681,11 @@ function setCPrivText($str)
     return $str;
 }
 
+/**
+ * @param mixed $str
+ * @param mixed $strChar
+ * @return int
+ */
 function indexOf($str, $strChar)
 {
     $str = (string)$str;
@@ -657,22 +694,33 @@ function indexOf($str, $strChar)
     return ($pos !== false) ? ($pos + strlen($strChar)) : -1;
 }
 
+/**
+ * @param mixed $cid
+ * @param string $ip
+ * @param int|string $port
+ * @param int|string $tPort
+ * @return string
+ */
 function getChannelName($cid,$ip,$port,$tPort)
 {
     $name = 'Unknown';
     $cArray = getChannels($ip,$port,$tPort);
 
-    if (is_array($cArray)) {
-        for($i=0;$i<count($cArray);$i++)
-        {
-            $innerArray=$cArray[$i];
-            if(isset($innerArray[0]) && $innerArray[0]==$cid && isset($innerArray[5]))
-                $name = removeChar($innerArray[5]);
-        }
+    for($i=0;$i<count($cArray);$i++)
+    {
+        $innerArray=$cArray[$i];
+        if(isset($innerArray[0]) && $innerArray[0]==$cid && isset($innerArray[5]))
+            $name = removeChar($innerArray[5]);
     }
     return $name;
 }
 
+/**
+ * @param string $ip
+ * @param int|string $port
+ * @param int|string $tPort
+ * @return array<int, array<int, string>>
+ */
 function getChannels($ip,$port,$tPort)
 {
     $cArray     = array();
@@ -682,7 +730,7 @@ function getChannels($ip,$port,$tPort)
     $k          = 0;
 
     $errno = 0; $errstr = '';
-    $fp = @fsockopen($ip, $tPort, $errno, $errstr, 30);
+    $fp = @fsockopen($ip, (int)$tPort, $errno, $errstr, 30);
 
     if($fp) {
         fputs($fp, "cl ".$port."\n");
@@ -714,6 +762,12 @@ function getChannels($ip,$port,$tPort)
     return $cArray;
 }
 
+/**
+ * @param string $ip
+ * @param int|string $port
+ * @param int|string $tPort
+ * @return array<int, array<int, string>>
+ */
 function getTSChannelUsers($ip,$port,$tPort)
 {
     $uArray     = array();
@@ -723,7 +777,7 @@ function getTSChannelUsers($ip,$port,$tPort)
     $k          = 0;
 
     $errno = 0; $errstr = '';
-    $fp = @fsockopen($ip, $tPort, $errno, $errstr, 30);
+    $fp = @fsockopen($ip, (int)$tPort, $errno, $errstr, 30);
 
     if($fp) {
         fputs($fp, "pl ".$port."\n");
@@ -752,6 +806,11 @@ function getTSChannelUsers($ip,$port,$tPort)
     return $uArray;
 }
 
+/**
+ * @param array<int, mixed> $usedArray
+ * @param mixed $cid
+ * @return bool
+ */
 function usedID($usedArray,$cid)
 {
     $ok = true;
@@ -764,13 +823,19 @@ function usedID($usedArray,$cid)
     return $ok;
 }
 
+/**
+ * @param string $ip
+ * @param int|string $tPort
+ * @param int|string $port
+ * @return string
+ */
 function defaultInfo($ip,$tPort,$port)
 {
     $out = '';
     $html = '';
 
     $errno = 0; $errstr = '';
-    $fp = @fsockopen($ip, $tPort, $errno, $errstr, 30);
+    $fp = @fsockopen($ip, (int)$tPort, $errno, $errstr, 30);
 
     if($fp) {
         fputs($fp, "sel ".$port."\n");
@@ -807,6 +872,13 @@ function defaultInfo($ip,$tPort,$port)
     return $html;
 }
 
+/**
+ * @param string $ip
+ * @param int|string $tPort
+ * @param int|string $port
+ * @param mixed $cID
+ * @return string
+ */
 function channelInfo($ip,$tPort,$port,$cID)
 {
     $cArray     = getChannels($ip,$port,$tPort);
@@ -854,11 +926,17 @@ function channelInfo($ip,$tPort,$port,$cID)
     return $html;
 }
 
+/**
+ * @param string $ip
+ * @param int|string $tPort
+ * @param int|string $port
+ * @return string
+ */
 function getTSVersion($ip,$tPort,$port)
 {
     $out = "";
     $errno = 0; $errstr = '';
-    $fp = @fsockopen($ip, $tPort, $errno, $errstr, 30);
+    $fp = @fsockopen($ip, (int)$tPort, $errno, $errstr, 30);
 
     if($fp) {
         fputs($fp, "sel ".$port."\n");
@@ -874,11 +952,15 @@ function getTSVersion($ip,$tPort,$port)
         $data   = explode(" ", $out);
 
         fclose($fp);
-        return isset($data[0]) ? (string)$data[0] : '';
+        return (string)$data[0];
     }
     return '';
 }
 
+/**
+ * @param mixed $text
+ * @return string
+ */
 function convertCharset($text)
 {
     $text = (string)$text;

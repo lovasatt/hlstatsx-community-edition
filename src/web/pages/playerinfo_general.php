@@ -36,10 +36,16 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/**
+ * @var DB_mysql $db
+ * @var array<string, mixed> $g_options
+ * @var array<string, mixed> $playerdata
+ */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
-    $player = (int)$player;
+    global $db, $game, $g_options, $player, $playerdata;
+    $player = (int)($player ?? 0);
     $game = isset($game) ? (string)$game : '';
     $game_esc = $db->escape($game);
     $realgame = getRealGame($game);
@@ -198,7 +204,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                                         ");
                                     } elseif ($http_code === 200 && is_string($xml) && $xml !== '') {
                                         // XXE Protection: disable external entities and inline DTD expansions
-                                        $xmlDoc = (stripos($xml, '<!DOCTYPE') === false)
+                                        $xmlDoc = (stripos($xml, '<!DOCTYPE') === false && stripos($xml, '<!ENTITY') === false)
                                             ? @simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)
                                             : false;
                                         if ($xmlDoc) {
@@ -352,10 +358,10 @@ For support and installation notes visit http://www.hlxcommunity.com
                         <?php
                             if ($playerdata['mmrank'])
                             {
-                                echo '<img src="hlstatsimg/mmranks/' . (int)$playerdata['mmrank'] . '.png" alt="rank" style="height:20px;width:50px;" />';
+                                echo '<img src="' . htmlspecialchars((string)IMAGE_PATH, ENT_QUOTES, 'UTF-8') . '/mmranks/' . (int)$playerdata['mmrank'] . '.png" alt="rank" style="height:20px;width:50px;" />';
                             }
                             else
-                                echo '<img src="hlstatsimg/mmranks/0.png" alt="rank" style="height:20px;width:50px;" />';
+                                echo '<img src="' . htmlspecialchars((string)IMAGE_PATH, ENT_QUOTES, 'UTF-8') . '/mmranks/0.png" alt="rank" style="height:20px;width:50px;" />';
                         ?>
                     </td>
                 </tr>

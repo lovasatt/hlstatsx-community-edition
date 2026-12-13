@@ -12,21 +12,41 @@ if (!defined('IN_HLSTATS')) {
 #[\AllowDynamicProperties]
 class CSteamGroupStatus
 {
+    /** @var string */
     public $m_name = '';
+    /** @var string */
     public $m_group_id64 = '';
+    /** @var string */
     public $m_group_url = '';
+    /** @var string */
     public $m_headline = '';
+    /** @var string */
     public $m_summary = '';
+    /** @var string */
     public $m_avatar_icon = '';
+    /** @var string */
     public $m_avatar_medium = '';
+    /** @var string */
     public $m_avatar_full = '';
+    /** @var int */
     public $m_members_count = 0;
+    /** @var int */
     public $m_members_in_game = 0;
+    /** @var int */
     public $m_members_online = 0;
+    /** @var int */
     public $m_members_chatting = 0;
+    /** @var list<array<string, string>> */
     public $m_announcements = [];
+    /** @var string */
     public $m_error = '';
 
+    /**
+     * @param string $file
+     * @param mixed $content
+     * @param int $flags
+     * @return bool
+     */
     private function writeCache($file, $content, $flags = 0)
     {
         if (!is_string($content) || $content === '') {
@@ -39,6 +59,10 @@ class CSteamGroupStatus
         return @rename($tmp, $file);
     }
 
+    /**
+     * @param string $url
+     * @return string|false
+     */
     private function fetchUrl($url)
     {
         if (!function_exists('curl_init')) {
@@ -74,6 +98,11 @@ class CSteamGroupStatus
         return false;
     }
 
+    /**
+     * @param mixed $html
+     * @param int $max_len
+     * @return string
+     */
     private function sanitizeExcerpt($html, $max_len = 160)
     {
         // Remove BBCode style tags
@@ -90,6 +119,10 @@ class CSteamGroupStatus
         return $clean;
     }
 
+    /**
+     * @param mixed $group_identifier
+     * @return bool
+     */
     public function Request($group_identifier)
     {
         $ident = trim((string)$group_identifier);
@@ -189,7 +222,7 @@ class CSteamGroupStatus
         $rss_raw = $this->fetchUrl($base_url . "/rss/");
 
         $announcements = [];
-        if ($rss_raw) {
+        if ($rss_raw && stripos($rss_raw, '<!DOCTYPE') === false) {
             libxml_use_internal_errors(true);
             $rss = simplexml_load_string($rss_raw, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET | LIBXML_NOERROR);
             libxml_clear_errors();
@@ -231,6 +264,10 @@ class CSteamGroupStatus
         return true;
     }
 
+    /**
+     * @param array<string, mixed> $d
+     * @return void
+     */
     private function applyData(array $d)
     {
         $this->m_name             = $d['name'] ?? '';

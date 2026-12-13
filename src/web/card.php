@@ -357,6 +357,9 @@ function hlxav_steam_community_id(string $uid): string
     return '';
 }
 
+/**
+ * @param array<string, mixed> $g_options
+ */
 function hlxav_ensure_steamcache(DB_mysql $db, array &$g_options): void
 {
     if (!empty($g_options['steamcache_installed'])) {
@@ -385,6 +388,7 @@ function hlxav_ensure_steamcache(DB_mysql $db, array &$g_options): void
 }
 
 /**
+ * @param array<string, mixed> $g_options
  * @return array{0: string, 1: string}
  */
 function hlxav_steam_profile(DB_mysql $db, string $coid, array &$g_options, string $ua, int $now): array

@@ -18,7 +18,7 @@ HLstatsX is an enhanced version of HLstats made by Simon Garner
 HLstats - Real-time player and clan rankings and statistics for Half-Life
 http://sourceforge.net/projects/hlstats/
 Copyright (C) 2001  Simon Garner
-            
+
 This program is free software; you can redistribute it and/or
 modify it under the terms of the GNU General Public License
 as published by the Free Software Foundation; either version 2
@@ -36,22 +36,27 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
-	die('Do not access this file directly.');
+        die('Do not access this file directly.');
     }
+
+    global $db, $game, $g_options;
+    $game = isset($game) ? (string)$game : '';
+    $gamename = ucfirst($game);
 
     // Action Details
 
     // Addon created by Rufus (rufus@nonstuff.de)
-    
+
     // PHP 8 Fix: Null coalescing and treat action code as string (false parameter)
     $action_in = $_GET['action'] ?? '';
     $action = valid_request((string)$action_in, false);
-    
+
     if (!$action) {
         error('No action code specified.');
     }
-    
+
     // Security: Escape variables
     $action_esc = $db->escape($action);
     $game_esc = $db->escape($game);

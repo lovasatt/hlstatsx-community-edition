@@ -3032,18 +3032,20 @@ sub doEvent_ChangeMap
 
 sub doEvent_Rcon
 {
-	my ($type, $command, $password, $ipAddr) = @_;
-	
-	if ($g_rcon_record)
-	{
-		&recordEvent(
-			"Rcon", 0,
-			$type,
-			$ipAddr,
-			$password,
-			$command
-		);
-	}
+    my ($type, $command, $password, $ipAddr) = @_;
+
+        if ($g_rcon_record)
+        {
+            my $save_pass = ($type eq "BAD") ? "" : $password;
+
+            &recordEvent(
+                "Rcon", 0,
+                $type,
+                $ipAddr,
+                $save_pass,
+                $command
+            );
+        }
 	else
 	{
 		$desc = "(IGNORED) ";

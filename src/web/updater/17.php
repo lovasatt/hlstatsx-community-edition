@@ -1,4 +1,5 @@
 <?php
+/** @var DB_mysql $db */
 
 	if ( !defined('IN_UPDATER') )
 	{

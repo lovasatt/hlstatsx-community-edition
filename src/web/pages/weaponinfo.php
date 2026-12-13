@@ -18,7 +18,7 @@ HLstatsX is an enhanced version of HLstats made by Simon Garner
 HLstats - Real-time player and clan rankings and statistics for Half-Life
 http://sourceforge.net/projects/hlstats/
 Copyright (C) 2001  Simon Garner
-            
+
 This program is free software; you can redistribute it and/or
 modify it under the terms of the GNU General Public License
 as published by the Free Software Foundation; either version 2
@@ -36,12 +36,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
     // Weapon Details
 
-    $weapon_in = isset($_GET['weapon']) ? (string)$_GET['weapon'] : '';
+    $weapon_in = (isset($_GET['weapon']) && is_string($_GET['weapon'])) ? $_GET['weapon'] : '';
     $weapon = valid_request($weapon_in, false);
 
     if (!$weapon) {

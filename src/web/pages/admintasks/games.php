@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -47,6 +48,10 @@ For support and installation notes visit http://www.hlxcommunity.com
         die ("Access denied!");
     }
 
+    /**
+     * @param mixed $game
+     * @return void
+     */
     function delete_game($game)
     {
         global $db;
@@ -170,6 +175,11 @@ For support and installation notes visit http://www.hlxcommunity.com
         echo "Done.<br /><br />";
     }
 
+    /**
+     * @param string $table
+     * @param mixed $game_esc
+     * @return string
+     */
     function removeGameSettings($table, $game_esc) {
         global $db;
         $res = $db->query("SELECT COUNT(game) AS cnt FROM $table WHERE game='$game_esc'");

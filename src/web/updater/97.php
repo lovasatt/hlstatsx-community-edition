@@ -1,4 +1,5 @@
 <?php
+/** @var DB_mysql $db */
 if ( !defined('IN_UPDATER') )
 {
     die('Do not access this file directly.');
@@ -313,6 +314,12 @@ echo "Synchronized CS2 and CS:GO weapon awards (M4A1-S, USP-S, Revolver, MP5-SD,
 
 // 3.8 Align integer column types, display widths and apply Y2038 timestamp protection (UNSIGNED INT)
 if (!function_exists('ensureColumnUnsigned')) {
+    /**
+     * @param string $table
+     * @param string $column
+     * @param string $columnDefinition
+     * @return void
+     */
     function ensureColumnUnsigned($table, $column, $columnDefinition) {
         global $db;
         $res = $db->query("SHOW COLUMNS FROM `$table` LIKE '$column'");
@@ -378,6 +385,12 @@ flush();
 
 // 4. Performance Indexes Optimization & 28-day Cleanup Support
 if (!function_exists('addIndexIfNotExists')) {
+    /**
+     * @param string $table
+     * @param string $indexName
+     * @param string $columnsSql
+     * @return void
+     */
     function addIndexIfNotExists($table, $indexName, $columnsSql) {
         global $db;
         $check = $db->query("SHOW INDEX FROM `$table` WHERE `Key_name` = '$indexName'");
@@ -393,6 +406,11 @@ if (!function_exists('addIndexIfNotExists')) {
 }
 
 if (!function_exists('dropIndexIfExists')) {
+    /**
+     * @param string $table
+     * @param string $indexName
+     * @return void
+     */
     function dropIndexIfExists($table, $indexName) {
         global $db;
         $check = $db->query("SHOW INDEX FROM `$table` WHERE `Key_name` = '$indexName'");

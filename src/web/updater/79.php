@@ -1,4 +1,5 @@
 <?php
+/** @var DB_mysql $db */
     // Dummy upgrade file. Changes in ./sql/migrations/*.sql should have been added here
     if ( !defined('IN_UPDATER') )
     {

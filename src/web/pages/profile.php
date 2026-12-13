@@ -1,4 +1,5 @@
 <?php
+/** @var DB_mysql $db */
 
 if (!defined('IN_HLSTATS')) {
     die('Do not access this file directly.');
@@ -24,7 +25,7 @@ if (isset($_POST['reset']) && (string)$_POST['reset'] === '1') {
 }
 
 if (!function_exists('renderProfileTable')) {
-    function renderProfileTable($db, string $tableName, string $orderBy, string $title): void
+    function renderProfileTable(DB_mysql $db, string $tableName, string $orderBy, string $title): void
     {
         $allowedTables = ['hlstats_sql_web_profile', 'hlstats_sql_daemon_profile'];
         $allowedOrders = ['run_count', 'run_time', 'avg_rt'];

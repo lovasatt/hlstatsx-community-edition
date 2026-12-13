@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -100,7 +101,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     // this code here assumes that styles end with .css (the selector box for users and for admin does NOT check), someone may want to change this -octo
     // Determine if we have custom nav images available
-    $style_base = $selectedStyle !== '' ? $selectedStyle : (string)($g_options['style'] ?? 'hlstats.css');
+    $style_base = $selectedStyle;
     $style = (string)preg_replace('/\.css$/', '', $style_base);
     $iconpath = IMAGE_PATH . "/icons";
     if (file_exists($iconpath . "/" . $style) && is_dir($iconpath . "/" . $style)) {

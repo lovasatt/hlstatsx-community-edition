@@ -18,7 +18,7 @@ HLstatsX is an enhanced version of HLstats made by Simon Garner
 HLstats - Real-time player and clan rankings and statistics for Half-Life
 http://sourceforge.net/projects/hlstats/
 Copyright (C) 2001  Simon Garner
-            
+
 This program is free software; you can redistribute it and/or
 modify it under the terms of the GNU General Public License
 as published by the Free Software Foundation; either version 2
@@ -69,8 +69,8 @@ function valid_game($str)
 
 /**
  * getOptions()
- * 
- * @return Array All the options from the options/perlconfig table
+ *
+ * @return array<string, mixed> All the options from the options/perlconfig table
  */
 function getOptions()
 {
@@ -170,10 +170,10 @@ function timestamp_to_str($seconds)
  * error()
  * Formats and outputs the given error message. Optionally terminates script
  * processing.
- * 
+ *
  * @param mixed $message
  * @param bool $exit
- * @return void
+ * @return ($exit is true ? never : void)
  */
 function error($message, $exit = true)
 {
@@ -285,6 +285,7 @@ function pageFooter()
  * @param string $var_sort
  * @param string $var_sortorder
  * @param string $sorthash
+ * @param bool|int $ajax
  * @return string Returns the code for a sort arrow <IMG> tag.
  */
 function getSortArrow($sort, $sortorder, $name, $longname, $var_sort = 'sort', $var_sortorder =
@@ -523,6 +524,10 @@ function getImage($filename)
     return $result;
 }
 
+/**
+ * @param mixed $text
+ * @return mixed
+ */
 function mystripslashes($text)
 {
     // Deprecated, throws an warning in php 7.4 and above
@@ -530,6 +535,10 @@ function mystripslashes($text)
     return $text;
 }
 
+/**
+ * @param mixed $game
+ * @return string
+ */
 function getRealGame($game)
 {
     global $db;
@@ -542,16 +551,28 @@ function getRealGame($game)
     return $realgame;
 }
 
+/**
+ * @param mixed $title
+ * @return void
+ */
 function printSectionTitle($title)
 {
     echo '<span class="fHeading">&nbsp;<img src="'.IMAGE_PATH."/downarrow.gif\" alt=\"\" />&nbsp;$title</span><br /><br />\n";
 }
 
+/**
+ * @param mixed $style
+ * @return string
+ */
 function getStyleText($style)
 {
     return "\t<link rel=\"stylesheet\" type=\"text/css\" href=\"./css/$style.css\" />\n";
 }
 
+/**
+ * @param mixed $js
+ * @return string
+ */
 function getJSText($js)
 {
     return "\t<script type=\"text/javascript\" src=\"".INCLUDE_PATH."/js/$js.js\"></script> \n";
@@ -646,6 +667,8 @@ function get_player_rank(array $playerdata): int
  * 
  * @author      Tim Johannessen <root@it.dk>
  * @version    1.0.1
+ * @param mixed $hexVal
+ * @return array{red: int, green: int, blue: int}
  */
 function hex2rgb($hexVal = '')
 {
@@ -658,8 +681,8 @@ function hex2rgb($hexVal = '')
     {
         return array('red' => 0, 'green' => 0, 'blue' => 0);
     }
-    $arrTmp = array_map('hexdec', str_split($hexVal, 2));
-    return array('red' => $arrTmp[0] ?? 0, 'green' => $arrTmp[1] ?? 0, 'blue' => $arrTmp[2] ?? 0);
+    $arrTmp = array_map(static fn($h): int => (int)hexdec($h), str_split($hexVal, 2));
+    return array('red' => $arrTmp[0], 'green' => $arrTmp[1], 'blue' => $arrTmp[2]);
 }
 
 if (!function_exists('hlx_color')) {

@@ -1,4 +1,5 @@
 <?php
+/** @var DB_mysql $db */
 	if ( !defined('IN_UPDATER') )
 	{
 		die('Do not access this file directly.');
@@ -9,7 +10,7 @@
 
 	// Tracker #1466 - Add index to PlayerPlayerActions table
 	$result = $db->query("SHOW INDEX FROM hlstats_Events_PlayerPlayerActions WHERE Key_name = 'victimId'", 0, 1);
-	$result = $db->calc_rows($result);
+	$result = $db->calc_rows();
 	if ($result < 1)
 	{
 	print "Adding additional database indexes.<br />";
@@ -42,6 +43,7 @@
 	// Award Name sets the name of the award -- if left blank no award will be added
 	// Award verb sets the "action" described on the award
 	// Award Type sets the type of award -- see the Award section below
+	/** @var array<int, array<string, mixed>> $actions */
 	$actions = array(
 		array(
 			"description" => "Player Penetration",
@@ -64,6 +66,7 @@
 	// O = Player Action
 	// P = PlayerPlayer Action
 	// V = Victim action
+	/** @var array<int, array<string, mixed>> $awards */
 	$awards = array(
 		array(
 			"code" => "builtobject_obj_teleporter",
@@ -92,6 +95,7 @@
 	// Verb is the "action" described on the award
 	// Modifier is used to adjust points given for a kill with the weapon
 	// Award name sets the name of the award
+	/** @var array<int, array<string, mixed>> $weapons */
 	$weapons = array(
 		array(
 			"weapon_code" => "cow_mangler",
@@ -177,6 +181,7 @@
 	{
 		// Get list of all Team Fortress 2 servers
 		$tfservers = array();
+		$serverstring = '';
 		$result = $db->query("SELECT serverId FROM hlstats_Servers WHERE game = '$game'");
 		while ($rowdata = $db->fetch_row($result))
 		{
@@ -206,7 +211,7 @@
 		
 		// Insert actions
 		print "Adding new actions for game $game.<br />";
-		if (isset($actions) && count($actions) > 0)
+		if (count($actions) > 0)
 		{
 			$action_query = "INSERT IGNORE INTO `hlstats_Actions` (`game`, `code`, `reward_player`, `reward_team`, `team`, `description`, `for_PlayerActions`, `for_PlayerPlayerActions`, `for_TeamActions`, `for_WorldActions`) VALUES ";
 			$award_query = "INSERT IGNORE INTO `hlstats_Awards` (`awardType`, `game`, `code`, `name`, `verb`) VALUES ";
@@ -279,7 +284,7 @@
 
 		// Insert awards
 		print "Adding new awards for game $game.<br />";
-		if (isset($awards) && count($awards) > 0)
+		if (count($awards) > 0)
 		{
 			$award_query = "INSERT IGNORE INTO `hlstats_Awards` (`awardType`, `game`, `code`, `name`, `verb`) VALUES ";
 			$ribbon_query = "INSERT IGNORE INTO `hlstats_Ribbons` (`awardCode`, `awardCount`, `special`, `game`, `image`, `ribbonName`) VALUES ";
@@ -332,7 +337,7 @@
 
 		// Insert weapons
 		print "Adding new weapons for game $game.<br />";
-		if (isset($weapons) && count($weapons) > 0)
+		if (count($weapons) > 0)
 		{
 			$award_query = "INSERT IGNORE INTO `hlstats_Awards` (`awardType`, `game`, `code`, `name`, `verb`) VALUES ";
 			$ribbon_query = "INSERT IGNORE INTO `hlstats_Ribbons` (`awardCode`, `awardCount`, `special`, `game`, `image`, `ribbonName`) VALUES ";

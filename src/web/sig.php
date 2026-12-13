@@ -38,6 +38,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 Originally idea for sig.php by Tankster
 */
 
+/** @var DB_mysql $db */
 define('IN_HLSTATS', true);
 
 ini_set('display_errors', 0);
@@ -107,6 +108,18 @@ $g_options = getOptions();
 
 @error_reporting(E_ALL ^ E_NOTICE ^ E_DEPRECATED);
 
+/**
+ * @param \GdImage $dst_im
+ * @param \GdImage $src_im
+ * @param int $dst_x
+ * @param int $dst_y
+ * @param int $src_x
+ * @param int $src_y
+ * @param int<1, max> $src_w
+ * @param int<1, max> $src_h
+ * @param int $pct
+ * @return void
+ */
 function imagecopymerge_alpha($dst_im, $src_im, $dst_x, $dst_y, $src_x, $src_y, $src_w, $src_h, $pct){
     $opacity=$pct;
     // getting the watermark width
@@ -129,6 +142,10 @@ function imagecopymerge_alpha($dst_im, $src_im, $dst_x, $dst_y, $src_x, $src_y, 
 }
 
 if (!function_exists('f_num')) {
+    /**
+     * @param mixed $number
+     * @return string
+     */
     function f_num($number) {
         $number = (int)$number;
         if (($number >= 10) && ($number < 20))
@@ -449,15 +466,15 @@ if ($player_id > 0) {
 
     $white			= hlx_color($image, 255, 255, 255); 
     $bgray			= hlx_color($image, 192, 192, 192); 
-    $yellow		= hlx_color($image, 255, 255,   0); 
+    $yellow			= hlx_color($image, 255, 255,   0); 
     $black			= hlx_color($image,   0,   0,   0); 
     $red			= hlx_color($image, 255,   0,   0); 
     $green			= hlx_color($image,   0, 155,   0); 
     $blue			= hlx_color($image,   0,   0, 255); 
-    $grey_shade		= hlx_color($image, 204, 204, 204); 
-    $font_color		= hlx_color($image, $color['red'], $color['green'], $color['blue']);
-    $caption_color	= hlx_color($image, $caption_color['red'], $caption_color['green'], $caption_color['blue']);
-    $link_color		= hlx_color($image, $link_color['red'], $link_color['green'], $link_color['blue']);
+    $grey_shade			= hlx_color($image, 204, 204, 204); 
+    $font_color			= hlx_color($image, $color['red'], $color['green'], $color['blue']);
+    $caption_color		= hlx_color($image, $caption_color['red'], $caption_color['green'], $caption_color['blue']);
+    $link_color			= hlx_color($image, $link_color['red'], $link_color['green'], $link_color['blue']);
     //$font_colorb		= hlx_color($image, $colorb['red'], $colorb['green'], $colorb['blue']);
     //$caption_colorb	= hlx_color($image, $caption_colorb['red'], $caption_colorb['green'], $caption_colorb['blue']);
     //$link_colorb		= hlx_color($image, $link_colorb['red'], $link_colorb['green'], $link_colorb['blue']);
@@ -469,9 +486,6 @@ if ($player_id > 0) {
             $background_img = null;
         }
     }
-
-    if ($background == 0)
-	imagerectangle($image, 0, 0, 400, 75, $bgray);
 
     $start_header_name = 9;
     $player_flag = $playerdata['flag'] ?? '';
@@ -550,7 +564,7 @@ if ($player_id > 0) {
     imagestring($image, 2, $start_pos_x, 22, $skill_change.') points', $font_color);
     imagestring($image, 2,  15, 34, 'Frags: '.$playerdata['kills'].' kills : '.$playerdata['deaths'].' deaths ('.$playerdata['kpd'].'), '.$playerdata['headshots'].' headshots ('.$playerdata['hpk'].'%)', $font_color);
     imagestring($image, 2,  15, 45, 'Activity: '.$playerdata['lastevent'].' ('.$playerdata['activity'].'%), Time: '.$con_time.' hours', $font_color);
-    $site_url = $g_options['siteurl'] ?? $g_options['scripturl'] ?? '';
+    $site_url = $g_options['siteurl'] ?? $g_options['scripturl'];
     imagestring($image, 2, 15, 56, 'Statistics: ', $font_color);
     imagestring($image, 2, 85, 56, $site_url, $link_color);
 

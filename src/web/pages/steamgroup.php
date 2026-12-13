@@ -5,6 +5,7 @@
    Author:  lovasatt (2026)
 */
 
+/** @var DB_mysql $db */
 if (!defined('IN_HLSTATS')) {
     die('Do not access this file directly.');
 }
@@ -57,6 +58,10 @@ if ($g_res) {
 
 // Function to render local HLstatsX game icon badge helper
 if (!function_exists('renderSteamGameBadgeImg')) {
+    /**
+     * @param mixed $code
+     * @return string
+     */
     function renderSteamGameBadgeImg($code) {
         if (function_exists('getImage')) {
             $img_info = getImage("/games/{$code}/game");
@@ -71,6 +76,11 @@ if (!function_exists('renderSteamGameBadgeImg')) {
 
 // 100% Precision Game Badge Resolver (TeamSpeak principle: Start, End, or Delimited tags)
 if (!function_exists('getSteamNewsBadgeHtml')) {
+    /**
+     * @param mixed $title
+     * @param array<string, string> $hlx_games
+     * @return string
+     */
     function getSteamNewsBadgeHtml($title, $hlx_games) {
         $t = trim((string)$title);
         if ($t === '') return '';
@@ -118,6 +128,10 @@ if (!function_exists('getSteamNewsBadgeHtml')) {
 
 // Humanized relative time formatting ("2 hours ago", "Yesterday", etc.)
 if (!function_exists('format_steam_time_ago')) {
+    /**
+     * @param mixed $time_str
+     * @return string
+     */
     function format_steam_time_ago($time_str) {
         $ts = strtotime((string)$time_str);
         if (!$ts || $ts <= 0) return 'Recent';
@@ -133,7 +147,8 @@ if (!function_exists('format_steam_time_ago')) {
 }
 
 // --- VISUAL TEST MODE (Set to true to preview design with comprehensive mock data) ---
-$test_mode = false;
+// To preview mock data and badges, add define('HLX_TEST_MODE', true); in config.php
+$test_mode = defined('HLX_TEST_MODE') && HLX_TEST_MODE;
 
 if ($test_mode) {
     $request_success = true;
@@ -304,7 +319,7 @@ if ($in_game_pct >= 8.0) {
     <?php printSectionTitle('Steam Community Group Information'); ?>
     <div class="subblock">
         <table class="data-table" style="width:100%;">
-            <?php $info_idx = 0; ?>
+            <?php /** @var int $info_idx */ $info_idx = 0; ?>
             <tr class="<?php echo ($info_idx++ % 2 == 0) ? 'bg1' : 'bg2'; ?>">
                 <td style="width:22%; font-weight:bold;">Community:</td>
                 <td>

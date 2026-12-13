@@ -1,4 +1,5 @@
 <?php
+/** @var DB_mysql $db */
 
 	if ( !defined('IN_UPDATER') )
 	{
@@ -12,7 +13,7 @@
 		
 		
 	$l4dgames = array();
-	$result = "SELECT code FROM hlstats_Games WHERE realgame = 'l4d'";
+	$result = $db->query("SELECT code FROM hlstats_Games WHERE realgame = 'l4d'");
 	while ($rowdata = $db->fetch_row($result))
 	{ 
 		array_push($l4dgames, $db->escape($rowdata[0]));

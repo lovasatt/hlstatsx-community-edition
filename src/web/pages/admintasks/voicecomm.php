@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -52,6 +53,11 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     // Fetch Discord server name via widget API if name is left blank
     if (!function_exists('hlx_fetch_discord_name')) {
+        /**
+         * @param mixed $guild_id
+         * @param mixed $invite
+         * @return string
+         */
         function hlx_fetch_discord_name($guild_id, $invite = '') {
             $guild_id = trim((string)$guild_id);
             if ($guild_id === '') {
@@ -76,6 +82,10 @@ For support and installation notes visit http://www.hlxcommunity.com
     if (!defined('MISTSERVER')) define('MISTSERVER', 4);
 
     if (!function_exists('hlx_fetch_steam_name')) {
+        /**
+         * @param mixed $group_ident
+         * @return string
+         */
         function hlx_fetch_steam_name($group_ident) {
             $group_ident = trim((string)$group_ident);
             if ($group_ident === '') return 'Steam Group';

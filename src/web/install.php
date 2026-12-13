@@ -188,8 +188,8 @@ function fetch_github_install_sql(): array {
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_MAXREDIRS      => 3,
-            CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
-            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_PROTOCOLS_STR  => 'https',
+            CURLOPT_REDIR_PROTOCOLS_STR => 'https',
             CURLOPT_MAXFILESIZE    => 20971520,
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT        => 45,
@@ -576,7 +576,7 @@ function execute_sql_import(mysqli $conn, string $sql_content): string {
         }
     } while ($conn->more_results() && $conn->next_result());
 
-    if ($conn->errno !== 0) {
+    if (mysqli_errno($conn) !== 0) {
         return $conn->error . HLX_IMPORT_LEFTOVER_HINT;
     }
 
@@ -818,10 +818,11 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (preg_match('/^[A-Za-z0-9_\-]+$/', $db_name) !== 1) {
         $error = 'Database Name may only contain letters, numbers, underscores, and hyphens.';
     } else {
-        if ($db_port !== 3306 && filter_var($db_host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
-            $addr_str = "[{$db_host}]:{$db_port}";
+        $clean_host = (preg_match('/^\[([^\]]+)\]$/', $db_host, $hm) === 1) ? $hm[1] : $db_host;
+        if ($db_port !== 3306 && filter_var($clean_host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+            $addr_str = "[{$clean_host}]:{$db_port}";
         } else {
-            $addr_str = ($db_port !== 3306 && !str_contains($db_host, ':')) ? "{$db_host}:{$db_port}" : $db_host;
+            $addr_str = ($db_port !== 3306 && !str_contains($clean_host, ':')) ? "{$clean_host}:{$db_port}" : $clean_host;
         }
         $parsed = parse_db_addr($addr_str);
 
@@ -840,6 +841,8 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $created = $conn->query(
                     "CREATE DATABASE IF NOT EXISTS `{$db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
                 );
+                // select_db() can succeed after CREATE DATABASE (PHPStan treats it as pure)
+                // @phpstan-ignore booleanNot.alwaysTrue, booleanOr.alwaysTrue
                 if (!$created || !$conn->select_db($db_name)) {
                     $error = "Database '{$db_name}' does not exist and could not be created automatically ("
                         . $conn->error . "). Please create it manually and try again.";
@@ -1195,11 +1198,11 @@ if (!defined("IN_HLSTATS")) {
         die("Do not access this file directly.");
 }
 
-function defineVar(\$name, \$default) {
-        \$value = getenv(\$name) ? getenv(\$name) : \$default;
-        \$value = gettype(\$default) == 'boolean' && \$value == 'false' ? false : \$value; // Fix string 'false' becoming true for boolean when using settype
-        settype(\$value, gettype(\$default));
-        define(\$name, \$value);
+function defineVar(string \$name, mixed \$default): void {
+    \$value = getenv(\$name) ? getenv(\$name) : \$default;
+    \$value = gettype(\$default) == 'boolean' && \$value == 'false' ? false : \$value; // Fix string 'false' becoming true for boolean when using settype
+    settype(\$value, gettype(\$default));
+    define(\$name, \$value);
 }
 
 // DB_ADDR - The address of the database server, in host:port format.
@@ -2248,7 +2251,7 @@ $can_remote_fetch = extension_loaded('curl') || filter_var(ini_get('allow_url_fo
                         </tr>
                         <tr class="bg2">
                             <td><strong>Required Modules</strong></td>
-                            <td><code>DBI</code>, <code>DBD::mysql</code> (and <code>Math::Int64</code>)</td>
+                            <td><code>DBI</code> and <code>DBD::mysql</code></td>
                         </tr>
                         <tr class="bg1">
                             <td><strong>Optional GeoIP2</strong></td>
@@ -2278,7 +2281,7 @@ $can_remote_fetch = extension_loaded('curl') || filter_var(ini_get('allow_url_fo
                     <div class="inst-code-wrap" style="margin-top:4px; margin-bottom:12px;">
                         <button type="button" class="inst-btn inst-copy-btn" data-copy="hlx-perl-opt-a">Copy</button>
                         <pre id="hlx-perl-opt-a" class="inst-code-block">sudo apt update &amp;&amp; sudo apt install -y \
-  perl libdbi-perl libdbd-mysql-perl libmath-int64-perl \
+  perl libdbi-perl libdbd-mysql-perl \
   libmaxmind-db-reader-perl libgeoip2-perl</pre>
                     </div>
 

@@ -36,6 +36,8 @@
     For support and installation notes visit http://www.hlxcommunity.com
     */
 
+/** @var DB_mysql $db */
+
     define('IN_HLSTATS', true);
 
     ini_set('display_errors', 0);
@@ -66,9 +68,7 @@
         $clean_bg = trim($_GET['bgcolor']);
         if (preg_match('/^(?:[a-fA-F0-9]{3}|[a-fA-F0-9]{6})$/', $clean_bg)) {
             $parsed_bg = hex2rgb($clean_bg);
-            if (is_array($parsed_bg) && isset($parsed_bg['red'])) {
-                $bg_color = $parsed_bg;
-            }
+            $bg_color = $parsed_bg;
         }
     }
 
@@ -77,14 +77,12 @@
         $clean_color = trim($_GET['color']);
         if (preg_match('/^(?:[a-fA-F0-9]{3}|[a-fA-F0-9]{6})$/', $clean_color)) {
             $parsed_color = hex2rgb($clean_color);
-            if (is_array($parsed_color) && isset($parsed_color['red'])) {
-                $color = $parsed_color;
-            }
+            $color = $parsed_color;
         }
     }
 
     // PHP 8 Fix: Null coalescing and casting
-    $player = isset($_GET['player']) ? (int)$_GET['player'] : 0;
+    $player = (isset($_GET['player']) && is_scalar($_GET['player'])) ? (int)$_GET['player'] : 0;
     if ($player <= 0) {
 	exit();
     }
@@ -93,7 +91,7 @@
     $skill = array();
     $skill_change = array();
     $date = array();
-    $rowcnt = ($res) ? $db->num_rows($res) : 0;
+    $rowcnt = ($res) ? (int)$db->num_rows($res) : 0;
     $last_time = 0;
     
     for ($i = 1; $i <= $rowcnt; $i++)

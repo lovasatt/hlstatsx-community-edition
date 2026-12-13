@@ -128,14 +128,14 @@ if (!isset($g_options['scripturl'])) {
 ////
 
 $game = '';
-if (isset($_GET["game"])) {
-    $game = valid_game($_GET["game"]);
+if (isset($_GET['game']) && is_string($_GET['game'])) {
+    $game = valid_game($_GET['game']);
 }
 
 $realgame = ($game !== '') ? getRealGame($game) : '';
 
 // PHP 8 Fix: Null coalescing
-$mode = $_GET["mode"] ?? "";
+$mode = (isset($_GET['mode']) && is_string($_GET['mode'])) ? $_GET['mode'] : '';
 
 $valid_modes = array(
     "pro",

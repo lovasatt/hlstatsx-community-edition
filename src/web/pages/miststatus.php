@@ -13,22 +13,41 @@ if (!defined('IN_HLSTATS')) {
 #[\AllowDynamicProperties]
 class CMistStatus
 {
+    /** @var string */
     public $m_name = '';
+    /** @var string */
     public $m_stream_name = '';
+    /** @var string */
     public $m_host = '';
+    /** @var int */
     public $m_port = 8080;
+    /** @var string */
     public $m_scheme = '';
+    /** @var bool */
     public $m_is_online = false;
+    /** @var string */
     public $m_status_text = 'Offline';
+    /** @var int */
     public $m_viewers = 0;
+    /** @var int */
     public $m_width = 0;
+    /** @var int */
     public $m_height = 0;
+    /** @var int */
     public $m_fps = 0;
+    /** @var int */
     public $m_bitrate = 0;
+    /** @var string */
     public $m_video_codec = '';
+    /** @var string */
     public $m_audio_codec = '';
+    /** @var string */
     public $m_error = '';
 
+    /**
+     * @param mixed $host
+     * @return string
+     */
     public static function sanitizeHost($host)
     {
         $host = trim((string)$host);
@@ -58,16 +77,30 @@ class CMistStatus
         return preg_match('/^[A-Za-z0-9]([A-Za-z0-9.\-]*[A-Za-z0-9])?$/', $host) ? $host : '';
     }
 
+    /**
+     * @param mixed $name
+     * @return string
+     */
     public static function encodeStream($name)
     {
         return str_replace('%2B', '+', rawurlencode((string)$name));
     }
 
+    /**
+     * @param mixed $port
+     * @return bool
+     */
     public static function isTlsPort($port)
     {
         return in_array((int)$port, array(443, 8443, 2053, 2083, 2087, 2096), true);
     }
 
+    /**
+     * @param string $scheme
+     * @param string $host
+     * @param int|string $port
+     * @return string
+     */
     public static function buildBaseUrl($scheme, $host, $port)
     {
         $scheme  = ($scheme === 'https') ? 'https' : 'http';
@@ -76,6 +109,12 @@ class CMistStatus
         return $scheme . '://' . $host . $suffix;
     }
 
+    /**
+     * @param string $url
+     * @param int $errno
+     * @param int $code
+     * @return string|false
+     */
     private function fetchUrl($url, &$errno = 0, &$code = 0)
     {
         $ch = curl_init($url);
@@ -108,6 +147,12 @@ class CMistStatus
         return false;
     }
 
+    /**
+     * @param string $host
+     * @param int|string $port
+     * @param string $stream_name
+     * @return bool
+     */
     public function Request($host, $port, $stream_name)
     {
         $this->m_host        = self::sanitizeHost($host);
@@ -271,6 +316,11 @@ class CMistStatus
         return true;
     }
 
+    /**
+     * @param string $cache_file
+     * @param int $ttl
+     * @return void
+     */
     private function cacheCurrentState($cache_file, $ttl = 8)
     {
         $to_cache = [
@@ -288,7 +338,7 @@ class CMistStatus
             'ttl'          => (int)$ttl
         ];
         $encoded = json_encode($to_cache);
-        if (is_string($encoded) && $encoded !== '') {
+        if (is_string($encoded)) {
             $tmp = $cache_file . '.' . getmypid() . '.tmp';
             if (@file_put_contents($tmp, $encoded, LOCK_EX) !== false) {
                 @rename($tmp, $cache_file);
@@ -296,6 +346,10 @@ class CMistStatus
         }
     }
 
+    /**
+     * @param array<string, mixed> $d
+     * @return void
+     */
     private function applyData(array $d)
     {
         $this->m_is_online   = !empty($d['is_online']);

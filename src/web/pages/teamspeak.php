@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
 if (!defined('IN_HLSTATS')) {
     die('Do not access this file directly.');
 }
@@ -94,14 +95,15 @@ if (strpos($raw_pass, '|') !== false) {
 
 $settings = $teamspeakDisplay->getDefaultSettings();
 $settings['serveraddress']   = $uip;
-$settings['serverqueryport'] = $tPort > 0 ? $tPort : 10011;
-$settings['serverudpport']   = $port > 0 ? $port : 9987;
+$settings['serverqueryport'] = $tPort;
+$settings['serverudpport']   = $port;
 $settings['apikey']          = trim($ts_api_key);
 $ts_info = $teamspeakDisplay->queryTeamspeakServerEx($settings);
 $is_online = (isset($ts_info['queryerror']) && (int)$ts_info['queryerror'] === 0);
 
 // --- VISUAL TEST MODE (Set to true to preview all icons, ranks and badges) ---
-$test_mode = false;
+// To preview mock data and badges, add define('HLX_TEST_MODE', true); in config.php
+$test_mode = defined('HLX_TEST_MODE') && HLX_TEST_MODE;
 
 if ($test_mode) {
     $is_online = true;
@@ -163,6 +165,9 @@ if ($g_res) {
 }
 
 if (!function_exists('getTSGameBadgeHtml')) {
+    /**
+     * @param array<string, string> $hlx_games
+     */
     function getTSGameBadgeHtml(string $activity_name, array $hlx_games): string {
         $act = trim($activity_name);
         if ($act === '') {
@@ -238,7 +243,7 @@ if (!function_exists('format_ts_uptime')) {
     <?php printSectionTitle('TeamSpeak Server Information'); ?>
     <div class="subblock">
         <table class="data-table" style="width:100%;">
-            <?php $info_idx = 0; ?>
+            <?php /** @var int $info_idx */ $info_idx = 0; ?>
             <tr class="<?php echo ($info_idx++ % 2 == 0) ? 'bg1' : 'bg2'; ?>">
                 <td style="width:20%; font-weight:bold;">Community:</td>
                 <td><?php echo $safe_name; ?> <?php if (!empty($live_ts_name) && strcasecmp($safe_name, $live_ts_name) !== 0): ?>&mdash; <em><?php echo htmlspecialchars($live_ts_name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></em><?php endif; ?></td>

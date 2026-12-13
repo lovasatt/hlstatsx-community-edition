@@ -6,6 +6,7 @@
    Author:  lovasatt (2026)
 */
 
+/** @var DB_mysql $db */
 if (!defined('IN_HLSTATS')) {
     die('Do not access this file directly.');
 }
@@ -106,6 +107,7 @@ $popup_h   = (int)max(300, min(1000, round($popup_w / $ratio)));
 
 $safe_embed = htmlspecialchars($player_embed_url, ENT_QUOTES, 'UTF-8');
 $safe_m3u8  = htmlspecialchars($direct_m3u8_url, ENT_QUOTES, 'UTF-8');
+/** @var int $row_idx */
 $row_idx    = 0;
 ?>
 

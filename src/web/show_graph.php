@@ -35,6 +35,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 For support and installation notes visit http://www.hlxcommunity.com
 */
+
+/** @var DB_mysql $db */
     ini_set('display_errors', 0);
     error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING & ~E_DEPRECATED);
 
@@ -186,10 +188,12 @@ For support and installation notes visit http://www.hlxcommunity.com
         $server_load_type = 1;
     }
 
+    $image_update_interval = defined('IMAGE_UPDATE_INTERVAL') ? (int) IMAGE_UPDATE_INTERVAL : 300;
+
     switch ($server_load_type) {
 	case 1:
 	    $avg_step = 1;
-	    $update_interval = IMAGE_UPDATE_INTERVAL;
+	    $update_interval = $image_update_interval;
 	    break;
 	case 2:
 	    $avg_step = 7;
@@ -205,7 +209,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 	    break;
 	default:
 	    $avg_step = 1;
-	    $update_interval = IMAGE_UPDATE_INTERVAL;
+	    $update_interval = $image_update_interval;
 	    break;
     }
 
@@ -271,6 +275,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 
 
     // load bgimage if exists...
+    /** @var bool $drawbg */
     $drawbg = true;
 
     $normal_color = hlx_color($image, 0xEF, 0xEF, 0xEF);

@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -68,7 +69,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     $server_id = isset($_GET['server_id']) ? (int)$_GET['server_id'] : 0;
 
     if ($server_id <= 0) {
-        error("Invalid server ID provided.", 0);
+        error("Invalid server ID provided.", false);
         pageFooter();
         die();
     }
@@ -119,9 +120,7 @@ For support and installation notes visit http://www.hlxcommunity.com
         }
         error("No server found with ID '$server_id'.");
     }
-    if ($result) {
-        $db->free_result($result);
-    }
+    $db->free_result($result);
 
     $graphbg_load  = htmlspecialchars((string)($g_options['graphbg_load'] ?? '282828'), ENT_QUOTES, 'UTF-8');
     $graphtxt_load = htmlspecialchars((string)($g_options['graphtxt_load'] ?? 'FFFFFF'), ENT_QUOTES, 'UTF-8');

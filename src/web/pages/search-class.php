@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -44,12 +45,22 @@ For support and installation notes visit http://www.hlxcommunity.com
     #[\AllowDynamicProperties]
     class Search
     {
+        /** @var string */
         public $query;
+        /** @var string */
         public $type;
+        /** @var string */
         public $game;
+        /** @var string */
         public $uniqueid_string = 'Unique ID';
+        /** @var string */
         public $uniqueid_string_plural = 'Unique IDs';
 
+        /**
+         * @param mixed $query
+         * @param mixed $type
+         * @param mixed $game
+         */
         function __construct($query, $type, $game)
         {
             global $g_options;
@@ -66,6 +77,11 @@ For support and installation notes visit http://www.hlxcommunity.com
             }
         }
 
+        /**
+         * @param array<mixed> $getvars
+         * @param array<string, string>|int $searchtypes
+         * @return void
+         */
         function drawForm ($getvars = array(), $searchtypes = -1)
         {
             global $g_options, $db;
@@ -152,6 +168,11 @@ For support and installation notes visit http://www.hlxcommunity.com
 
 <?php
         }
+        /**
+         * @param string|int $link_player
+         * @param string|int $link_clan
+         * @return void
+         */
         function drawResults ($link_player=-1, $link_clan=-1)
         {
             global $g_options, $db;
@@ -189,7 +210,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                         (
                             'name',
                             'Player',
-                            'width=65&flag=1&link=' . urlencode($link_player)
+                            'width=65&flag=1&link=' . urlencode((string)$link_player)
                         ),
                         new TableColumn
                         (
@@ -288,7 +309,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                         (
                             'lastName',
                             'Player',
-                            'width=50&flag=1&link=' . urlencode($link_player)
+                            'width=50&flag=1&link=' . urlencode((string)$link_player)
                         ),
                         new TableColumn
                         (
@@ -399,7 +420,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                         (
                             'name',
                             'Player',
-                            'width=65&flag=1&link=' . urlencode($link_player)
+                            'width=65&flag=1&link=' . urlencode((string)$link_player)
                         ),
                         new TableColumn
                         (
@@ -516,7 +537,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                         (
                             'name',
                             'Name',
-                            'width=50&icon=clan&link=' . urlencode($link_clan)
+                            'width=50&icon=clan&link=' . urlencode((string)$link_clan)
                         ),
                         new TableColumn
                         (

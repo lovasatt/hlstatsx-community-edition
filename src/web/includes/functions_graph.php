@@ -36,6 +36,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+    /**
+     * @param mixed $image
+     * @param mixed $x1
+     * @param mixed $y1
+     * @param mixed $x2
+     * @param mixed $y2
+     * @param mixed $style
+     * @return void
+     */
     function image_dashed_line($image, $x1, $y1, $x2, $y2, $style)
     {
         // PHP 8 Fix: Ensure style array is not empty to avoid division by zero
@@ -76,6 +85,19 @@ For support and installation notes visit http://www.hlxcommunity.com
     $first_entry = 0;
 //TSGK
 
+    /**
+     * @param mixed $image
+     * @param mixed $bounds
+     * @param mixed $data_array
+     * @param mixed $max_index
+     * @param mixed $name
+     * @param mixed $dot
+     * @param mixed $make_grid
+     * @param mixed $write_timestamp
+     * @param mixed $write_legend
+     * @param mixed $color
+     * @return void
+     */
     function drawItems($image, $bounds, $data_array, $max_index, $name, $dot, $make_grid, $write_timestamp, $write_legend, $color)
     {
 	global $max_pos_y;

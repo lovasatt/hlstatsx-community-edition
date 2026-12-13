@@ -72,8 +72,9 @@ class Heatmap {
             $where = "WHERE (e.eventTime > '$t' OR (e.eventTime = '$t' AND e.killtype > '$kind') "
                    . "OR (e.eventTime = '$t' AND e.killtype = '$kind' AND e.id > $id))";
         }
+        $limit = defined('KILL_LIMIT') ? max(1, (int)KILL_LIMIT) : 10000;
         return "SELECT e.id, e.killtype, e.eventTime, e.pos_x, e.pos_y, e.pos_z FROM ($frags UNION ALL $teamkills) e "
-             . "$where ORDER BY e.eventTime ASC, e.killtype ASC, e.id ASC LIMIT " . max(1, (int)KILL_LIMIT);
+             . "$where ORDER BY e.eventTime ASC, e.killtype ASC, e.id ASC LIMIT " . $limit;
     }
 
     private static function countEvents(string $code, string $map, string $start, string $end): int|false {
@@ -173,7 +174,7 @@ class Heatmap {
             strtoupper($mapTitle) . ' - HLX:CE HEATMAP - TOTAL KILLS: ' . $count,
             date('m/d/y', $startTime !== false ? $startTime : time()) . ' - ' . date('m/d/y', $endTime !== false ? $endTime : time()),
             'Generated: ' . date('Y-m-d H:i:s'),
-            HUD_URL
+            defined('HUD_URL') ? (string)HUD_URL : 'http://www.hlxcommunity.com'
         ];
 
         // Calculate dynamic HUD banner height based on rendering engine
@@ -204,7 +205,8 @@ class Heatmap {
         if (!isset($maps[$code][$map]) || !self::validName($code) || !self::validName($map)
             || !self::validName($mode)) { show::Event('ERROR', "Invalid map: $code/$map", 1); return self::STATUS_ERROR; }
         $cfg = $maps[$code][$map];
-        if ((int)KILL_LIMIT < 1) { show::Event('ERROR', 'KILL_LIMIT must be positive', 1); return self::STATUS_ERROR; }
+        $kill_limit = defined('KILL_LIMIT') ? (int)KILL_LIMIT : 10000;
+        if ($kill_limit < 1) { show::Event('ERROR', 'KILL_LIMIT must be positive', 1); return self::STATUS_ERROR; }
         if (!self::validName((string)$cfg['game']) || !in_array($cfg['brush'], ['small','large'], true)
             || (float)$cfg['scale'] <= 0) { show::Event('ERROR', 'Invalid map configuration', 1); return self::STATUS_ERROR; }
 
@@ -442,7 +444,7 @@ class Heatmap {
                     }
                 }
                 $res->free();
-            } while ($count >= max(1, (int)KILL_LIMIT));
+            } while ($count >= $kill_limit);
 
             $brush = null;
 
@@ -632,6 +634,7 @@ class DB {
 
 class show {
     public static function Event(string $type, string $text, int $level): void {
-        if ($level <= (int)DEBUG) echo date('Y-m-d H:i:s') . "\t$type: $text\n";
+        $debug = defined('DEBUG') ? (int)DEBUG : 1;
+        if ($level <= $debug) echo date('Y-m-d H:i:s') . "\t$type: $text\n";
     }
 }

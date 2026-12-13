@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
 if (!defined('IN_HLSTATS')) {
     die('Do not access this file directly.');
 }
@@ -89,7 +90,8 @@ $stat->RequestCached(90);
 $is_online = (empty($stat->m_error) && !empty($stat->m_name));
 
 // --- VISUAL TEST MODE (Set to true to preview design without a running Ventrilo server) ---
-$test_mode = false;
+// To preview mock data and badges, add define('HLX_TEST_MODE', true); in config.php
+$test_mode = defined('HLX_TEST_MODE') && HLX_TEST_MODE;
 
 if ($test_mode) {
     $is_online = true;
@@ -104,24 +106,24 @@ if ($test_mode) {
     $stat->m_channelcount     = 4;
     $stat->m_clientcount      = 12;
 
-    $c1 = new CVentriloChannel; $c1->m_cid = 1; $c1->m_pid = 0; $c1->m_prot = '0'; $c1->m_name = 'Lobby / Welcome Room'; $c1->m_comm = 'Public chat lounge';
-    $c2 = new CVentriloChannel; $c2->m_cid = 2; $c2->m_pid = 0; $c2->m_prot = '0'; $c2->m_name = 'Counter-Strike 2 Ranked'; $c2->m_comm = 'Competitive 5v5 team channel';
-    $c3 = new CVentriloChannel; $c3->m_cid = 3; $c3->m_pid = 0; $c3->m_prot = '0'; $c3->m_name = 'Team Fortress 2 Casual'; $c3->m_comm = 'Payload and defense games';
-    $c4 = new CVentriloChannel; $c4->m_cid = 4; $c4->m_pid = 0; $c4->m_prot = '1'; $c4->m_name = 'Staff / Private Meeting'; $c4->m_comm = 'Password protected channel';
+    $c1 = new CVentriloChannel; $c1->m_cid = '1'; $c1->m_pid = '0'; $c1->m_prot = '0'; $c1->m_name = 'Lobby / Welcome Room'; $c1->m_comm = 'Public chat lounge';
+    $c2 = new CVentriloChannel; $c2->m_cid = '2'; $c2->m_pid = '0'; $c2->m_prot = '0'; $c2->m_name = 'Counter-Strike 2 Ranked'; $c2->m_comm = 'Competitive 5v5 team channel';
+    $c3 = new CVentriloChannel; $c3->m_cid = '3'; $c3->m_pid = '0'; $c3->m_prot = '0'; $c3->m_name = 'Team Fortress 2 Casual'; $c3->m_comm = 'Payload and defense games';
+    $c4 = new CVentriloChannel; $c4->m_cid = '4'; $c4->m_pid = '0'; $c4->m_prot = '1'; $c4->m_name = 'Staff / Private Meeting'; $c4->m_comm = 'Password protected channel';
     $stat->m_channellist = [$c1, $c2, $c3, $c4];
 
-    $u1  = new CVentriloClient; $u1->m_uid  = 1;  $u1->m_cid  = 1; $u1->m_name  = '[TEST]AdminTom [CS2]'; $u1->m_admin = '1'; $u1->m_phan = '0'; $u1->m_ping = 15; $u1->m_sec = 7200;  $u1->m_comm = 'Server Admin';
-    $u2  = new CVentriloClient; $u2->m_uid  = 2;  $u2->m_cid  = 2; $u2->m_name  = 'ProGamer_CS2'; $u2->m_admin = '0'; $u2->m_phan = '0'; $u2->m_ping = 22; $u2->m_sec = 3600;  $u2->m_comm = 'Entry Fragger';
-    $u3  = new CVentriloClient; $u3->m_uid  = 3;  $u3->m_cid  = 2; $u3->m_name  = 'AwpSniper | CSS'; $u3->m_admin = '0'; $u3->m_phan = '0'; $u3->m_ping = 35; $u3->m_sec = 1800;  $u3->m_comm = 'AWP Main';
-    $u4  = new CVentriloClient; $u4->m_uid  = 4;  $u4->m_cid  = 3; $u4->m_name  = 'HeavyGuy (TF2)'; $u4->m_admin = '0'; $u4->m_phan = '0'; $u4->m_ping = 40; $u4->m_sec = 5400;  $u4->m_comm = '';
-    $u5  = new CVentriloClient; $u5->m_uid  = 5;  $u5->m_cid  = 4; $u5->m_name  = 'SilentWatcher'; $u5->m_admin = '0'; $u5->m_phan = '1'; $u5->m_ping = 18; $u5->m_sec = 10800; $u5->m_comm = 'Listening only';
-    $u6  = new CVentriloClient; $u6->m_uid  = 6;  $u6->m_cid  = 1; $u6->m_name  = 'Medic_TF2'; $u6->m_admin = '0'; $u6->m_phan = '0'; $u6->m_ping = 28; $u6->m_sec = 900;   $u6->m_comm = '';
-    $u7  = new CVentriloClient; $u7->m_uid  = 7;  $u7->m_cid  = 2; $u7->m_name  = 'ClutchKing [CS2]'; $u7->m_admin = '0'; $u7->m_phan = '0'; $u7->m_ping = 12; $u7->m_sec = 4200;  $u7->m_comm = 'IGL';
-    $u8  = new CVentriloClient; $u8->m_uid  = 8;  $u8->m_cid  = 2; $u8->m_name  = '[TEST]SupportGuy_CS2'; $u8->m_admin = '0'; $u8->m_phan = '0'; $u8->m_ping = 25; $u8->m_sec = 1200;  $u8->m_comm = '';
-    $u9  = new CVentriloClient; $u9->m_uid  = 9;  $u9->m_cid  = 3; $u9->m_name  = 'SpyMaster (TF2)'; $u9->m_admin = '0'; $u9->m_phan = '0'; $u9->m_ping = 31; $u9->m_sec = 2700;  $u9->m_comm = '';
-    $u10 = new CVentriloClient; $u10->m_uid = 10; $u10->m_cid = 1; $u10->m_name = 'CasualGuest'; $u10->m_admin = '0'; $u10->m_phan = '0'; $u10->m_ping = 55; $u10->m_sec = 600;   $u10->m_comm = '';
-    $u11 = new CVentriloClient; $u11->m_uid = 11; $u11->m_cid = 1; $u11->m_name = 'OldSchool - CSS'; $u11->m_admin = '0'; $u11->m_phan = '0'; $u11->m_ping = 19; $u11->m_sec = 3100;  $u11->m_comm = '';
-    $u12 = new CVentriloClient; $u12->m_uid = 12; $u12->m_cid = 4; $u12->m_name = 'CoAdmin [CS2]'; $u12->m_admin = '1'; $u12->m_phan = '0'; $u12->m_ping = 14; $u12->m_sec = 8400;  $u12->m_comm = 'Staff Member';
+    $u1  = new CVentriloClient; $u1->m_uid  = '1';  $u1->m_cid  = '1'; $u1->m_name  = '[TEST]AdminTom [CS2]'; $u1->m_admin = '1'; $u1->m_phan = '0'; $u1->m_ping = '15'; $u1->m_sec = '7200';  $u1->m_comm = 'Server Admin';
+    $u2  = new CVentriloClient; $u2->m_uid  = '2';  $u2->m_cid  = '2'; $u2->m_name  = 'ProGamer_CS2'; $u2->m_admin = '0'; $u2->m_phan = '0'; $u2->m_ping = '22'; $u2->m_sec = '3600';  $u2->m_comm = 'Entry Fragger';
+    $u3  = new CVentriloClient; $u3->m_uid  = '3';  $u3->m_cid  = '2'; $u3->m_name  = 'AwpSniper | CSS'; $u3->m_admin = '0'; $u3->m_phan = '0'; $u3->m_ping = '35'; $u3->m_sec = '1800';  $u3->m_comm = 'AWP Main';
+    $u4  = new CVentriloClient; $u4->m_uid  = '4';  $u4->m_cid  = '3'; $u4->m_name  = 'HeavyGuy (TF2)'; $u4->m_admin = '0'; $u4->m_phan = '0'; $u4->m_ping = '40'; $u4->m_sec = '5400';  $u4->m_comm = '';
+    $u5  = new CVentriloClient; $u5->m_uid  = '5';  $u5->m_cid  = '4'; $u5->m_name  = 'SilentWatcher'; $u5->m_admin = '0'; $u5->m_phan = '1'; $u5->m_ping = '18'; $u5->m_sec = '10800'; $u5->m_comm = 'Listening only';
+    $u6  = new CVentriloClient; $u6->m_uid  = '6';  $u6->m_cid  = '1'; $u6->m_name  = 'Medic_TF2'; $u6->m_admin = '0'; $u6->m_phan = '0'; $u6->m_ping = '28'; $u6->m_sec = '900';   $u6->m_comm = '';
+    $u7  = new CVentriloClient; $u7->m_uid  = '7';  $u7->m_cid  = '2'; $u7->m_name  = 'ClutchKing [CS2]'; $u7->m_admin = '0'; $u7->m_phan = '0'; $u7->m_ping = '12'; $u7->m_sec = '4200';  $u7->m_comm = 'IGL';
+    $u8  = new CVentriloClient; $u8->m_uid  = '8';  $u8->m_cid  = '2'; $u8->m_name  = '[TEST]SupportGuy_CS2'; $u8->m_admin = '0'; $u8->m_phan = '0'; $u8->m_ping = '25'; $u8->m_sec = '1200';  $u8->m_comm = '';
+    $u9  = new CVentriloClient; $u9->m_uid  = '9';  $u9->m_cid  = '3'; $u9->m_name  = 'SpyMaster (TF2)'; $u9->m_admin = '0'; $u9->m_phan = '0'; $u9->m_ping = '31'; $u9->m_sec = '2700';  $u9->m_comm = '';
+    $u10 = new CVentriloClient; $u10->m_uid = '10'; $u10->m_cid = '1'; $u10->m_name = 'CasualGuest'; $u10->m_admin = '0'; $u10->m_phan = '0'; $u10->m_ping = '55'; $u10->m_sec = '600';   $u10->m_comm = '';
+    $u11 = new CVentriloClient; $u11->m_uid = '11'; $u11->m_cid = '1'; $u11->m_name = 'OldSchool - CSS'; $u11->m_admin = '0'; $u11->m_phan = '0'; $u11->m_ping = '19'; $u11->m_sec = '3100';  $u11->m_comm = '';
+    $u12 = new CVentriloClient; $u12->m_uid = '12'; $u12->m_cid = '4'; $u12->m_name = 'CoAdmin [CS2]'; $u12->m_admin = '1'; $u12->m_phan = '0'; $u12->m_ping = '14'; $u12->m_sec = '8400';  $u12->m_comm = 'Staff Member';
     $stat->m_clientlist = [$u1, $u2, $u3, $u4, $u5, $u6, $u7, $u8, $u9, $u10, $u11, $u12];
 }
 // --- VISUAL TEST MODE END ---
@@ -145,6 +147,9 @@ if ($g_res) {
 }
 
 if (!function_exists('getVeGameBadgeHtml')) {
+    /**
+     * @param array<string, string> $hlx_games
+     */
     function getVeGameBadgeHtml(string $activity_name, array $hlx_games): string {
         $act = trim($activity_name);
         if ($act === '') {
@@ -212,8 +217,8 @@ if (!function_exists('format_ve_uptime')) {
     }
 }
 
-$channels = $stat->m_channellist ?? [];
-$clients  = $stat->m_clientlist ?? [];
+$channels = $stat->m_channellist;
+$clients  = $stat->m_clientlist;
 ?>
 
 <!-- Section: Server Information -->
@@ -221,7 +226,7 @@ $clients  = $stat->m_clientlist ?? [];
     <?php printSectionTitle('Ventrilo Server Information'); ?>
     <div class="subblock">
         <table class="data-table" style="width:100%;">
-            <?php $info_idx = 0; ?>
+            <?php /** @var int $info_idx */ $info_idx = 0; ?>
             <tr class="<?php echo ($info_idx++ % 2 == 0) ? 'bg1' : 'bg2'; ?>">
                 <td style="width:20%; font-weight:bold;">Community:</td>
                 <td><?php echo $safe_name; ?> <?php if (!empty($stat->m_name) && strcasecmp($safe_name, $stat->m_name) !== 0): ?>&mdash; <em><?php echo htmlspecialchars($stat->m_name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></em><?php endif; ?></td>

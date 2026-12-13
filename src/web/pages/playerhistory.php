@@ -36,13 +36,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
+/** @var array<string, mixed> $g_options */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
 
     // Player History
     // PHP 8 Fix: Ensure integer and safe retrieval
-    $player_id_in = isset($_GET['player']) ? $_GET['player'] : 0;
+    $player_id_in = (isset($_GET['player']) && is_scalar($_GET['player'])) ? $_GET['player'] : 0;
     $player = valid_request((int)$player_id_in, true);
 
     if (!$player) {
@@ -189,6 +191,11 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     // Prevent redeclaration error on multiple includes
     if (!function_exists('insertEvents')) {
+        /**
+         * @param string $table
+         * @param string $select
+         * @return void
+         */
         function insertEvents ($table, $select)
         {
             global $db;

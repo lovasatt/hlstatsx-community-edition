@@ -136,7 +136,7 @@ if (isset($_POST['confirm']))
                 // A: server_*.png
                 if ($parts[0] == 'server' && isset($parts[4])) {
                     $g_code = (string)$parts[4];
-                    $s_type = $parts[3] ?? '0';
+                    $s_type = $parts[3];
                     $s_id   = isset($parts[5]) ? str_replace('.png', '', $parts[5]) : '';
 
                     if (!isset($active_games[$g_code])) {
@@ -202,7 +202,7 @@ if (isset($_POST['confirm']))
 
     foreach ($voice_patterns as $pattern => $min_age) {
         $v_files = @glob($pattern);
-        if (!empty($v_files) && is_array($v_files)) {
+        if (!empty($v_files)) {
             foreach ($v_files as $v_file) {
                 if (!is_file($v_file)) {
                     continue;
@@ -284,9 +284,7 @@ if (isset($_POST['confirm']))
                                 if (!is_string($sSuf) || !preg_match('/\A_[A-Za-z0-9_-]+\z/D', $sSuf)) {
                                     continue;
                                 }
-                                if ($sSuf !== '') {
-                                    $allowed_file_prefixes[$active_map . $sSuf . '-kill'] = $active_map;
-                                }
+                                $allowed_file_prefixes[$active_map . $sSuf . '-kill'] = $active_map;
                             }
                         }
                     }

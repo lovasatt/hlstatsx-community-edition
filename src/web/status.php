@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
 define('IN_HLSTATS', true);
 
 foreach ($_SERVER as $key => $entry) {
@@ -107,6 +108,11 @@ require(INCLUDE_PATH . "/functions.php");
 /// Maps team codes to database win columns (1: map_ct_wins, 2: map_ts_wins) and fixes legacy CS/DoD score inversions.
 ///
 
+/**
+ * @param mixed $team_code
+ * @param mixed $team_idx
+ * @return int
+ */
 function getTeamBucket($team_code, $team_idx) {
     $ucode = strtoupper((string)$team_code);
     if (in_array($ucode, array('CT', 'COUNTER-TERRORISTS', 'COUNTER-TERRORIST', 'ALLIES', 'SURVIVORS', 'SURVIVOR', 'U.S. MARINES', 'MARINES'))) {
@@ -542,55 +548,32 @@ if ($server_data && isset($server_data['addr']) && $server_data['addr'] != '')  
 
             $team_name_str = isset($thisteam['name']) ? (string)$thisteam['name'] : '';
             $team_code_str = isset($thisteam['team']) ? (string)$thisteam['team'] : '';
+            /** @var string $team_display_name */
             $team_display_name = $team_name_str ? htmlspecialchars($team_name_str) : ($team_code_str ? htmlspecialchars(ucfirst(strtolower($team_code_str))) : 'Unassigned');
 
             while (isset($playerdata[$curteam][$j]))
             {
                 $thisplayer = $playerdata[$curteam][$j];
-            echo '<tr style="'.$teamcolor.'">';
-            echo '<td align="left" width="85%" style="'.$teamcolor.';padding-left:3px;" class="'.$fsize.'">';
-                if (isset($thisplayer))
-                {
-                    // Multi-byte safe string truncation
-                    if (mb_strlen((string)$thisplayer['name'], 'UTF-8') > 50)
-                    {
-                        $thisplayer['name'] = mb_substr((string)$thisplayer['name'], 0, 50, 'UTF-8');
-                    }
-                    echo '<a target="_blank" style="color:'.$thisteam['playerlist_color'].';" href="'.htmlspecialchars((string)$g_options['scriptbase']).'/hlstats.php?mode=playerinfo&amp;player='.$thisplayer['player_id'].'" title="Player Details">';
-                    if ($show_flags == 1)
-                    {
-                        $country_name = !empty($thisplayer['cli_country']) ? strtolower((string)$thisplayer['cli_country']) : 'unknown';
-                        $flag_code = !empty($thisplayer['cli_flag']) ? $thisplayer['cli_flag'] : 'ZZ';
-                        echo '<img src="'.getFlag($flag_code).'" alt="'.ucfirst($country_name).'" title="'.ucfirst($country_name).'">&nbsp;';
-                    }
-                    echo '<span style="vertical-align:middle;">'.hlx_h((string)$thisplayer['name']).'</span></a>';
+                $p_name = (string)($thisplayer['name'] ?? '');
+                if (mb_strlen($p_name, 'UTF-8') > 50) {
+                    $p_name = mb_substr($p_name, 0, 50, 'UTF-8');
                 }
-                else
-                {
-                    echo '&nbsp;';
+
+                echo '<tr style="' . $teamcolor . '">';
+                echo '<td align="left" width="85%" style="' . $teamcolor . ';padding-left:3px;" class="' . $fsize . '">';
+                echo '<a target="_blank" style="color:' . $thisteam['playerlist_color'] . ';" href="' . htmlspecialchars((string)$g_options['scriptbase']) . '/hlstats.php?mode=playerinfo&amp;player=' . (int)$thisplayer['player_id'] . '" title="Player Details">';
+                if ($show_flags == 1) {
+                    $country_name = !empty($thisplayer['cli_country']) ? strtolower((string)$thisplayer['cli_country']) : 'unknown';
+                    $flag_code = !empty($thisplayer['cli_flag']) ? $thisplayer['cli_flag'] : 'ZZ';
+                    echo '<img src="' . getFlag($flag_code) . '" alt="' . ucfirst($country_name) . '" title="' . ucfirst($country_name) . '">&nbsp;';
                 }
-            echo '</td>';
-            echo '<td align="right" width="15%" style="'.$teamcolor.';padding-right:3px" class="'.$fsize.'">';
-                if (isset($thisplayer))
-                {
-                    echo $thisplayer['kills'];
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-            echo '&nbsp;:&nbsp;';
-                if (isset($thisplayer))
-                {
-                    echo $thisplayer['deaths'];
-                }
-                else
-                {
-                    echo '&nbsp;';
-                }
-            echo '</td>';
-            echo '</tr>';
-            $j++;
+                echo '<span style="vertical-align:middle;">' . hlx_h($p_name) . '</span></a>';
+                echo '</td>';
+                echo '<td align="right" width="15%" style="' . $teamcolor . ';padding-right:3px" class="' . $fsize . '">';
+                echo (int)$thisplayer['kills'] . '&nbsp;:&nbsp;' . (int)$thisplayer['deaths'];
+                echo '</td>';
+                echo '</tr>';
+                $j++;
             }
 
         if ($show_teams == 1)

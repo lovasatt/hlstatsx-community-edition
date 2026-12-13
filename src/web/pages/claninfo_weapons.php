@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -691,7 +692,7 @@ if ($result) {
             /* ]]> */
         </script>
 <?php
-        $numtargetitems = ($result) ? $db->num_rows($result) : 0;
+        $numtargetitems = $db->num_rows($result);
         $tblWeaponstats2->draw($result, $numtargetitems, 100);
         $db->free_result($result);
 ?>
@@ -792,7 +793,7 @@ if ($result) {
             true
         );
 
-        $numtargetitems = ($result) ? (int)$db->num_rows($result) : 0;
+        $numtargetitems = (int)$db->num_rows($result);
         $tblWeaponstats2->draw($result, $numtargetitems, 95);
         $db->free_result($result);
     }

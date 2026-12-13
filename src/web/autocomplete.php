@@ -1,4 +1,5 @@
 <?php
+/** @var DB_mysql $db */
 define('IN_HLSTATS', true);
 
 // Load required files
@@ -20,11 +21,14 @@ header('X-Content-Type-Options: nosniff');
 ini_set('display_errors', '0');
 
 // Cookies must not be used as input, so read GET/POST explicitly
-$game_input = $_POST['game'] ?? $_GET['game'] ?? '';
-$search_input = $_POST['value'] ?? $_GET['value'] ?? $_POST['q'] ?? $_GET['q'] ?? '';
+$raw_game   = $_POST['game'] ?? $_GET['game'] ?? '';
+$raw_search = $_POST['value'] ?? $_GET['value'] ?? $_POST['q'] ?? $_GET['q'] ?? '';
 
-$game = valid_game($game_input);
-$search = is_array($search_input) ? '' : trim((string)$search_input);
+$game_input   = is_scalar($raw_game) ? (string)$raw_game : '';
+$search_input = is_scalar($raw_search) ? (string)$raw_search : '';
+
+$game   = valid_game($game_input);
+$search = trim($search_input);
 
 // Escape LIKE wildcards first, then the SQL string escape doubles the backslashes correctly
 $game_escaped = $db->escape($game);

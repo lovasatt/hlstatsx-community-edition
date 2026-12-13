@@ -1,0 +1,33 @@
+parameters:
+    level: 8
+
+    bootstrapFiles:
+        - phpstan-bootstrap.php
+
+    paths:
+        - src/web
+
+    excludePaths:
+        - '*/.git/*'
+        - '*/vendor/*'
+        - '*/node_modules/*'
+        - '*/cache/*'
+        - '*/hlstatsimg/*'
+        - '*/includes/pChart/*'
+
+    scanFiles:
+        - src/web/includes/pChart/pChart.class
+        - src/web/includes/pChart/pData.class
+        - src/web/includes/pChart/pCache.class
+
+    dynamicConstantNames:
+        - DB_ADDR
+        - DB_USER
+        - DB_PASS
+        - DB_NAME
+        - DB_PCONNECT
+        - INCLUDE_PATH
+        - PAGE_PATH
+        - IMAGE_PATH
+        - PAGE
+        - SID

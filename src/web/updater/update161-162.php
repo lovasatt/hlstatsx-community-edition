@@ -1,4 +1,5 @@
 <?php
+/** @var DB_mysql $db */
 	
 	if ( !defined('IN_UPDATER') )
 	{
@@ -344,7 +345,7 @@
 	");
 	
 	$tf2games = array();
-	$result = "SELECT code FROM hlstats_Games WHERE realgame = 'tf'";
+	$result = $db->query("SELECT code FROM hlstats_Games WHERE realgame = 'tf'");
 	while ($rowdata = $db->fetch_row($result))
 	{ 
 		array_push($tf2games, $db->escape($rowdata[0]));
@@ -373,7 +374,7 @@
 	
 			
 	$zpsgames = array();
-	$result = "SELECT code FROM hlstats_Games WHERE realgame = 'zps'";
+	$result = $db->query("SELECT code FROM hlstats_Games WHERE realgame = 'zps'");
 	while ($rowdata = $db->fetch_row($result))
 	{ 
 		array_push($zpsgames, $db->escape($rowdata[0]));
@@ -407,7 +408,7 @@
 	}
 
 	$ntsgames = array();
-	$result = "SELECT code FROM hlstats_Games WHERE realgame = 'nts'";
+	$result = $db->query("SELECT code FROM hlstats_Games WHERE realgame = 'nts'");
 	while ($rowdata = $db->fetch_row($result))
 	{ 
 		array_push($ntsgames, $db->escape($rowdata[0]));

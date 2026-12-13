@@ -18,7 +18,7 @@ HLstatsX is an enhanced version of HLstats made by Simon Garner
 HLstats - Real-time player and clan rankings and statistics for Half-Life
 http://sourceforge.net/projects/hlstats/
 Copyright (C) 2001  Simon Garner
-            
+
 This program is free software; you can redistribute it and/or
 modify it under the terms of the GNU General Public License
 as published by the Free Software Foundation; either version 2
@@ -67,7 +67,7 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     if ($sr_query !== '') {
         $clean_query = trim($sr_query, "%_* ");
-        if (mb_strlen($clean_query) < 2) {
+        if (mb_strlen($clean_query, 'UTF-8') < 2) {
             echo '<div class="subblock" style="text-align:center; padding:15px; color:#e74c3c; font-weight:bold;">Search query must contain at least 2 valid characters.</div>';
         } else {
             $search->drawResults();

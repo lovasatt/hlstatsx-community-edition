@@ -61,7 +61,7 @@ For support and installation notes visit http://www.hlxcommunity.com
         $host_name = explode(':', $host)[0];
 
         $parsed = parse_url($lastpage);
-        if ($parsed === false || !is_array($parsed)) {
+        if ($parsed === false) {
             $lastpage = '';
         } else {
             $ref_host = explode(':', (string)($parsed['host'] ?? ''))[0];

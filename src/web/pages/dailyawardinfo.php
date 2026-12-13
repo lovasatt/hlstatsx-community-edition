@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -45,7 +46,7 @@ For support and installation notes visit http://www.hlxcommunity.com
     // Daily Award Statistics
 
     // PHP 8 Fix: Null coalescing and type casting
-    $award_in = isset($_GET['award']) ? (int)$_GET['award'] : 0;
+    $award_in = (isset($_GET['award']) && is_scalar($_GET['award'])) ? (int)$_GET['award'] : 0;
     $award = valid_request($award_in, true);
 
     if (!$award || $award <= 0) {

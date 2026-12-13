@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 For support and installation notes visit http://www.hlxcommunity.com
 */
 
+/** @var DB_mysql $db */
     if (!defined('IN_HLSTATS')) {
         die('Do not access this file directly.');
     }
@@ -87,7 +88,7 @@ For support and installation notes visit http://www.hlxcommunity.com
             $player = (int)($row[0] ?? 0);
             $db->free_result();
         }
-    } elseif (!$player && !$uniqueid) {
+    } elseif (!$player) {
         error('No player ID specified.');
     }
 
