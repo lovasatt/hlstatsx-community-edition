@@ -1,7 +1,7 @@
 # HLstatsX : Community Edition
 
 ![PHP Version](https://img.shields.io/badge/PHP-8.4-777bb4.svg?style=flat-square&logo=php)
-[![PHPStan Level 8](https://img.shields.io/github/actions/workflow/status/lovasatt/hlstatsx-community-edition/phpstan.yml?branch=master&style=flat-square&label=PHPStan%20Level%208)]
+![PHPStan Level 8](https://img.shields.io/github/actions/workflow/status/lovasatt/hlstatsx-community-edition/phpstan.yml?branch=master&style=flat-square&label=PHPStan%20Level%208)
 ![Docker Build](https://github.com/lovasatt/hlstatsx-community-edition/actions/workflows/ci.yml/badge.svg)
 [![github-release](https://img.shields.io/github/v/release/lovasatt/hlstatsx-community-edition?style=flat-square)](https://github.com/lovasatt/hlstatsx-community-edition/releases/)
 ![Game](https://img.shields.io/badge/Games-CS2%20Support-orange.svg?style=flat-square)

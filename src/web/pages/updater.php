@@ -50,7 +50,7 @@
     else if ($versioncomp === 0)
     {
         // at 1.6.1, up to 1.6.2
-        include("./updater/update161-162.php");
+        include(__DIR__ . "/../updater/update161-162.php");
     }
     else
     {
@@ -60,13 +60,13 @@
         echo "Currently on database version " . $db_version . "<br />\n";
         $i = $db_version + 1;
 
-        while (file_exists("./updater/{$i}.php"))
+        while (file_exists(__DIR__ . "/../updater/{$i}.php"))
         {
             echo "<br /><em>Running database update {$i}...</em><br />\n";
             if (function_exists('flush')) {
                 @flush();
             }
-            include("./updater/{$i}.php");
+            include(__DIR__ . "/../updater/{$i}.php");
 
             echo "<em>Database update for DB Version {$i} complete.</em><br />\n";
             if (function_exists('flush')) {
