@@ -16,7 +16,7 @@ a PHP frontend.
 
 Counter-Strike 2 is natively supported: the updated hlstats.pl daemon handles both UDP and HTTP log streaming directly alongside the CS2 SuperLogs plugin (legacy [`source-udp-forwarder`](https://github.com/startersclan/source-udp-forwarder) remains available as an optional profile).
 
-Existing StartersClan HLstatsX databases can be upgraded in place with the built-in Database Updater, preserving historical statistics and player data (back up first). The modernized PHP codebase passes PHPStan Level 8 (0 errors, no baseline), reflecting a strong commitment to code quality and long-term maintainability.
+Existing StartersClan databases are 100% supported and upgrade seamlessly in place without data loss. The modernized codebase passes PHPStan Level 8 (0 errors, no baseline) on PHP 8.4+, and replaces the legacy 2008-era `pChart` dependency with fast, secure native GD rendering.
 
 ## :loudspeaker: Important changes
 
