@@ -43,6 +43,9 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     global $db, $g_options;
 
+    // Team and squad chat are only visible to logged-in admins
+    $chat_is_admin = !empty($_SESSION['loggedin']) && (int)($_SESSION['acclevel'] ?? 0) >= 80;
+
     // Player Chat History
 
     // PHP 8 Fix: Null coalescing and type casting
@@ -136,7 +139,7 @@ For support and installation notes visit http://www.hlxcommunity.com
             new TableColumn(
                 'message',
                 'Message',
-                'width=44&sort=no&append=.&embedlink=yes'
+                'width=44&sort=no&append=.&embedlink=yes&type=chatmessage'
             ),
             new TableColumn(
                 'serverName',
@@ -162,6 +165,10 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     $whereclause = "hlstats_Events_Chat.playerId = $player ";
 
+    if (!$chat_is_admin) {
+        $whereclause .= "AND hlstats_Events_Chat.message_mode IN (0, 1) ";
+    }
+
     // PHP 8 Fix: Null coalescing
     $filter = (isset($_REQUEST['filter']) && !is_array($_REQUEST['filter'])) ? trim((string)$_REQUEST['filter']) : "";
 
@@ -177,7 +184,8 @@ For support and installation notes visit http://www.hlxcommunity.com
     ("
         SELECT
             hlstats_Events_Chat.eventTime,
-            IF(hlstats_Events_Chat.message_mode=2, CONCAT('(Team) ', hlstats_Events_Chat.message), IF(hlstats_Events_Chat.message_mode=3, CONCAT('(Squad) ', hlstats_Events_Chat.message), hlstats_Events_Chat.message)) AS message,
+            hlstats_Events_Chat.message,
+            hlstats_Events_Chat.message_mode,
             hlstats_Servers.name AS serverName,
             hlstats_Events_Chat.map
         FROM
@@ -229,6 +237,11 @@ For support and installation notes visit http://www.hlxcommunity.com
                 <strong>&#8226;</strong>
                 Filter: <input type="text" name="filter" value="<?php echo hlx_h($filter); ?>" />
                 <input type="submit" value="View" class="smallsubmit" />
+                <?php if ($chat_is_admin): ?>
+                    <span class="fSmall" style="margin-left:12px;">
+                        🔒 <em>Admin view: TEAM and SQUAD chat lines are hidden from public visitors</em>
+                    </span>
+                <?php endif; ?>
             </form>
             </span>
         </div>

@@ -1,5 +1,10 @@
 #!/usr/bin/env php
 <?php
+if (php_sapi_name() !== 'cli') {
+    http_response_code(403);
+    exit("This script can only be run from the command line.\n");
+}
+
 error_reporting(E_ALL);
 
 if (!is_file(__DIR__ . '/config.inc.php')) {

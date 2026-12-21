@@ -1,6 +1,7 @@
 <?php
 /** HLstatsX:CE heatmap generator - deterministic full-window rebuild with multi-level Z dispatching (PHP 8+) */
 class Env {
+    /** @var array<string, mixed> */
     private static array $data = [];
     public static function set(string $key, mixed $value): void { self::$data[$key] = $value; }
     public static function get(string $key): mixed { return self::$data[$key] ?? null; }
@@ -19,7 +20,7 @@ class Heatmap {
         global $argv;
         DB::connect();
         self::mapinfo();
-        self::parseArguments($argv ?? []);
+        self::parseArguments($argv);
     }
 
     public static function mapinfo(): void {
@@ -29,7 +30,7 @@ class Heatmap {
         $result = DB::doQuery($sql);
         if ($result === false) { throw new RuntimeException('Cannot load heatmap configuration'); }
         $maps = [];
-        while ($row = $result->fetch_assoc()) { $maps[$row['code']][$row['map']] = $row; }
+        while ($row = $result->fetch_assoc()) { $maps[(string)$row['code']][(string)$row['map']] = $row; }
         $result->free();
         Env::set('mapinfo', $maps);
     }
@@ -38,6 +39,7 @@ class Heatmap {
         return (bool)preg_match('/\A[a-zA-Z0-9_\-]+\z/D', $name);
     }
 
+    /** @return array{0: string, 1: string} */
     private static function queryParts(string $code, string $map, string $start, string $end): array {
         $m = DB::escape($map);
         $g = DB::escape($code);
@@ -60,6 +62,7 @@ class Heatmap {
         return [$frags, $teamkills];
     }
 
+    /** @param array{time: string, type: string, id: int}|null $cursor */
     public static function buildQuery(string $code, string $map, string $start, string $end,
                                       ?array $cursor = null): string {
         $effectiveStart = ($cursor !== null) ? $cursor['time'] : $start;
@@ -103,7 +106,7 @@ class Heatmap {
             $a = ($c >> 24) & 127;
             $newA = $min !== 127 ? 127 + 127*$pct*($a-127)/(127-$min) : $a+127*$pct;
             $color = imagecolorallocatealpha($brush, ($c>>16)&255, ($c>>8)&255, $c&255,
-                                             max(0, min(127, (int)$newA)));
+                                             max(0, min(127, (int)$newA))) ?: 0;
             imagesetpixel($brush, $x, $y, $color);
         }
         imagealphablending($brush, true);
@@ -123,7 +126,7 @@ class Heatmap {
                 $g=(int)round((255-$red)/127*255); $b=0;
             }
             $color = imagecolorallocatealpha($img, max(0,min(255,$r)), max(0,min(255,$g)),
-                                            max(0,min(255,$b)), max(0,min(127,127-(int)($red/2))));
+                                            max(0,min(255,$b)), max(0,min(127,127-(int)($red/2)))) ?: 0;
             imagesetpixel($img, $x, $y, $color);
         }
     }
@@ -165,6 +168,7 @@ class Heatmap {
         return null;
     }
 
+    /** @param array<string, mixed> $cfg */
     private static function drawHud(\GdImage $img, string $mapTitle, array $cfg, int $count, string $start, string $end): void {
         $font = self::resolveFont();
         $fontSize = max(1, (int)$cfg['font']);
@@ -182,10 +186,10 @@ class Heatmap {
         $h = min(imagesy($img), $lineHeight * (count($text) + 1) + 8);
 
         imagealphablending($img, true);
-        $bannerBg = imagecolorallocatealpha($img, 0, 0, 0, 50);
+        $bannerBg = imagecolorallocatealpha($img, 0, 0, 0, 50) ?: 0;
         imagefilledrectangle($img, 0, 0, imagesx($img) - 1, $h, $bannerBg);
 
-        $white = imagecolorallocate($img, 255, 255, 255);
+        $white = imagecolorallocate($img, 255, 255, 255) ?: 0;
 
         if ($font !== null && function_exists('imagettftext')) {
             // TrueType rendering using bundled or equivalent system sans-serif font
@@ -233,7 +237,8 @@ class Heatmap {
                                 . "DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS end_time");
             if ($bounds === false) throw new RuntimeException('Cannot determine database time window');
             $window = $bounds->fetch_assoc(); $bounds->free();
-            $start = $window['start_time']; $end = $window['end_time'];
+            if (!is_array($window)) throw new RuntimeException('Cannot determine database time window');
+            $start = (string)$window['start_time']; $end = (string)$window['end_time'];
 
             // Query total events once for the whole map
             $total = self::countEvents($code, $map, $start, $end);
@@ -339,7 +344,7 @@ class Heatmap {
                 if (!($overlay instanceof \GdImage)) {
                     throw new RuntimeException('Cannot allocate overlay GD canvas for: ' . $source);
                 }
-                $black = imagecolorallocate($overlay, 0, 0, 0);
+                $black = imagecolorallocate($overlay, 0, 0, 0) ?: 0;
                 imagefill($overlay, 0, 0, $black);
                 imagecolortransparent($overlay, $black);
                 imagealphablending($overlay, true);
@@ -353,7 +358,7 @@ class Heatmap {
                 ];
             }
 
-            if (empty($layers) || !isset($layers['default'])) {
+            if (!isset($layers['default'])) {
                 throw new RuntimeException('No valid radar layers available for rendering');
             }
 
@@ -378,7 +383,7 @@ class Heatmap {
                 $count = $res->num_rows;
 
                 while ($row = $res->fetch_assoc()) {
-                    $next = ['time' => $row['eventTime'], 'type' => $row['killtype'], 'id' => (int)$row['id']];
+                    $next = ['time' => (string)$row['eventTime'], 'type' => (string)$row['killtype'], 'id' => (int)$row['id']];
                     if ($cursor !== null && ($next['time'] < $cursor['time'] ||
                         ($next['time'] === $cursor['time'] && strcmp($next['type'], $cursor['type']) < 0) ||
                         ($next['time'] === $cursor['time'] && $next['type'] === $cursor['type'] && $next['id'] <= $cursor['id']))) {
@@ -576,6 +581,10 @@ class Heatmap {
         }
     }
 
+    /**
+     * @param array<int, string> $argv
+     * @return array<string, string>
+     */
     private static function arguments(array $argv): array {
         $args = [];
         foreach ($argv as $arg) {
@@ -586,6 +595,7 @@ class Heatmap {
         return $args;
     }
 
+    /** @param array<int, string> $argv */
     public static function parseArguments(array $argv): void {
         $maps = Env::get('mapinfo') ?? [];
         $args = self::arguments($argv);
@@ -600,7 +610,10 @@ class Heatmap {
             $res = DB::doQuery('SELECT code FROM `' . DB::table('Games') . "` WHERE hidden='0'");
             if ($res === false) throw new RuntimeException('Cannot load visible games');
             $visible = [];
-            while ($row = $res->fetch_assoc()) if (isset($maps[$row['code']])) $visible[$row['code']] = $maps[$row['code']];
+            while ($row = $res->fetch_assoc()) {
+                $vcode = (string)$row['code'];
+                if (isset($maps[$vcode])) $visible[$vcode] = $maps[$vcode];
+            }
             $res->free(); $maps = $visible;
         }
         Env::set('mapinfo', $maps);
@@ -623,13 +636,11 @@ class DB {
         self::$connect = $db;
     }
     public static function escape(string $str): string { return self::$connect->real_escape_string($str); }
-    public static function doQuery(string $sql): mysqli_result|bool {
+    public static function doQuery(string $sql): mysqli_result|false {
         $res = self::$connect->query($sql);
         if ($res === false) show::Event('SQL ERROR', self::$connect->error, 1);
-        return $res;
+        return $res instanceof mysqli_result ? $res : false;
     }
-    public static function getAssoc(mixed $result): array|null|false { return $result instanceof mysqli_result ? $result->fetch_assoc() : false; }
-    public static function numRows(mixed $result): int { return $result instanceof mysqli_result ? $result->num_rows : 0; }
 }
 
 class show {

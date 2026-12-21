@@ -41,12 +41,35 @@ Originally idea for sig.php by Tankster
 /** @var DB_mysql $db */
 define('IN_HLSTATS', true);
 
-ini_set('display_errors', 0);
+@ini_set('display_errors', '0');
 error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING & ~E_DEPRECATED);
+@set_time_limit(15);
 
-if (ob_get_level() == 0) {
+if (ob_get_level() === 0) {
     ob_start();
 }
+
+$hlxsig_method = (isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']))
+    ? strtoupper($_SERVER['REQUEST_METHOD']) : 'GET';
+if ($hlxsig_method !== 'GET' && $hlxsig_method !== 'HEAD') {
+    http_response_code(405);
+    header('Allow: GET, HEAD');
+    exit;
+}
+
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'");
+    header('Referrer-Policy: no-referrer');
+    header('Cross-Origin-Resource-Policy: cross-origin');
+    header('Access-Control-Allow-Origin: *');
+    header('Vary: Accept-Encoding');
+    header('X-Robots-Tag: noindex');
+}
+
+$hlxsig_raw_ims = (isset($_SERVER['HTTP_IF_MODIFIED_SINCE']) && is_string($_SERVER['HTTP_IF_MODIFIED_SINCE']))
+    ? substr($_SERVER['HTTP_IF_MODIFIED_SINCE'], 0, 64) : '';
 
 foreach ($_SERVER as $key => $entry) {
     // PHP 8 Fix: Ensure entry is string
@@ -60,6 +83,9 @@ foreach ($_SERVER as $key => $entry) {
             if ($last_segment !== false) {
                 if (($last_segment !== '/hlstats.php') &&
                     ($last_segment !== '/show_graph.php') &&
+                    ($last_segment !== '/trend_graph.php') &&
+                    ($last_segment !== '/card.php') &&
+                    (!preg_match('/^\/card-[0-9]+\.png$/i', $last_segment)) &&
                     ($last_segment !== '/sig.php') &&
                     ($last_segment !== '/sig2.php') &&
                     (!preg_match('/^\/sig-[0-9]+(-[a-z0-9]+)?\.png$/i', $last_segment)) &&
@@ -94,6 +120,99 @@ require ('config.php');
 require (INCLUDE_PATH . '/class_db.php');
 require (INCLUDE_PATH . '/functions.php');
 
+function hlxsig_clean_buffers(): void
+{
+    while (ob_get_level() > 0) {
+        @ob_end_clean();
+    }
+}
+
+function hlxsig_fail(int $code): never
+{
+    hlxsig_clean_buffers();
+    http_response_code($code);
+    if ($code === 503) {
+        header('Retry-After: 2');
+    }
+    exit;
+}
+
+function hlxsig_send_png(string $file, int $max_age, string $raw_ims): void
+{
+    $mtime = (int)@filemtime($file);
+    $size  = (int)@filesize($file);
+    if ($mtime <= 0 || $size <= 0) {
+        return;
+    }
+    $etag = '"' . dechex($mtime) . '-' . dechex($size) . '"';
+    $inm  = isset($_SERVER['HTTP_IF_NONE_MATCH']) ? trim((string)$_SERVER['HTTP_IF_NONE_MATCH']) : '';
+    $ims  = ($raw_ims !== '') ? (int)@strtotime($raw_ims) : 0;
+
+    hlxsig_clean_buffers();
+    header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
+    header('ETag: ' . $etag);
+    header('Cache-Control: public, max-age=' . max(1, $max_age));
+
+    if (($inm !== '' && strpos($inm, $etag) !== false) || ($ims > 0 && $ims >= $mtime)) {
+        http_response_code(304);
+        exit;
+    }
+    header('Content-Type: image/png');
+    header('Content-Length: ' . $size);
+    readfile($file);
+    exit;
+}
+
+function hlxsig_serve_cached(string $file, int $ttl, string $raw_ims, bool $allow_stale): void
+{
+    if (!is_file($file)) {
+        return;
+    }
+    $age = time() - (int)@filemtime($file);
+    if ($age < $ttl) {
+        hlxsig_send_png($file, $ttl - $age, $raw_ims);
+    } elseif ($allow_stale) {
+        hlxsig_send_png($file, 30, $raw_ims);
+    }
+}
+
+function hlxsig_atomic_write(string $file, string $data): bool
+{
+    $tmp = $file . '.' . bin2hex(random_bytes(6)) . '.tmp';
+    if (@file_put_contents($tmp, $data, LOCK_EX) === false) {
+        @unlink($tmp);
+        return false;
+    }
+    @chmod($tmp, 0644);
+    if (!@rename($tmp, $file)) {
+        @unlink($tmp);
+        return false;
+    }
+    return true;
+}
+
+function hlxsig_gc(string $cache_dir): void
+{
+    if (function_exists('fastcgi_finish_request')) {
+        @fastcgi_finish_request();
+    }
+    $now = time();
+    $files = array();
+    foreach (array('sig_*.png', 'sig_*.lock', 'sig_*.tmp') as $pattern) {
+        $g = @glob($cache_dir . '/' . $pattern);
+        if (is_array($g)) {
+            $files = array_merge($files, array_slice($g, 0, 2000));
+        }
+    }
+    foreach ($files as $f) {
+        $mt = (int)@filemtime($f);
+        $cutoff = (substr($f, -4) === '.tmp') ? 3600 : 604800;
+        if ($mt > 0 && ($now - $mt) > $cutoff) {
+            @unlink($f);
+        }
+    }
+}
+
 $db_classname = 'DB_' . DB_TYPE;
 if (class_exists($db_classname))
 {
@@ -101,12 +220,10 @@ if (class_exists($db_classname))
 }
 else
 {
-    error('Database class does not exist.  Please check your config.php file for DB_TYPE');
+    hlxsig_fail(500);
 }
 
 $g_options = getOptions();
-
-@error_reporting(E_ALL ^ E_NOTICE ^ E_DEPRECATED);
 
 /**
  * @param \GdImage $dst_im
@@ -122,13 +239,11 @@ $g_options = getOptions();
  */
 function imagecopymerge_alpha($dst_im, $src_im, $dst_x, $dst_y, $src_x, $src_y, $src_w, $src_h, $pct){
     $opacity=$pct;
-    // getting the watermark width
-    $w = imagesx($src_im);
-    // getting the watermark height
-    $h = imagesy($src_im);
-
     // creating a cut resource
     $cut = imagecreatetruecolor($src_w, $src_h);
+    if (!($cut instanceof \GdImage)) {
+        return;
+    }
     // copying that section of the background to the cut
     imagecopy($cut, $dst_im, 0, 0, $dst_x, $dst_y, $src_w, $src_h);
     // inverting the opacity
@@ -242,16 +357,18 @@ if (!function_exists('f_num')) {
     }
 
     if ($player_id <= 0) {
-        if (ob_get_length()) { ob_clean(); }
-        header("HTTP/1.0 404 Not Found");
-        exit();
+        hlxsig_fail(404);
     }
 
     $cache_dir = IMAGE_PATH . '/progress';
     if (!is_dir($cache_dir)) {
         @mkdir($cache_dir, 0755, true);
     }
+    $cache_ok = is_dir($cache_dir) && is_writable($cache_dir);
 
+    if ($cache_ok && mt_rand(1, 100) === 1) {
+        register_shutdown_function('hlxsig_gc', $cache_dir);
+    }
 
 // Cache key based on all display parameters to avoid collisions
     $c_get  = (isset($_GET['color']) && is_string($_GET['color'])) ? $_GET['color'] : '';
@@ -260,39 +377,48 @@ if (!function_exists('f_num')) {
     $cache_hash = md5($player_id . '_' . $background . '_' . $show_flags . '_' . $c_get . '_' . $cc_get . '_' . $lc_get);
     $cache_file = $cache_dir . '/sig_' . $player_id . '_' . $cache_hash . '.png';
 
-//    $cache_file = $cache_dir . '/sig_' . $player_id . '_' . $background . '.png';
+    if ($use_cache && $cache_ok) {
+        hlxsig_serve_cached($cache_file, (int)$update_interval, $hlxsig_raw_ims, false);
+    }
 
-    if ($use_cache && file_exists($cache_file)) {
-        $file_timestamp = @filemtime($cache_file);
-        if ($file_timestamp && ($file_timestamp + $update_interval > time())) {
-            if (isset($_SERVER['HTTP_IF_MODIFIED_SINCE'])) {
-              $browser_timestamp = strtotime((string)$_SERVER['HTTP_IF_MODIFIED_SINCE']);
-              if ($browser_timestamp && ($browser_timestamp + $update_interval > time())) {
-                  http_response_code(304);
-                  exit;
-              }
-          }
+    $resExists = $db->query("SELECT 1 FROM hlstats_Players WHERE playerId = " . (int)$player_id . " LIMIT 1");
+    $player_exists = ($resExists && $db->num_rows($resExists) === 1);
+    if ($resExists) {
+        $db->free_result($resExists);
+    }
+    if (!$player_exists) {
+        hlxsig_fail(404);
+    }
 
-          if (ob_get_length()) {
-              ob_clean();
-          }
-          $mod_date = date('D, d M Y H:i:s \G\M\T', $file_timestamp);
-          header('Content-Type: image/png');
-          header('X-Content-Type-Options: nosniff');
-          header('Access-Control-Allow-Origin: *');
-          header('Last-Modified: ' . $mod_date);
-          header('Cache-Control: public, max-age=' . $update_interval);
-
-          readfile($cache_file);
-          exit();
+    $lock = null;
+    $have_lock = false;
+    if ($use_cache && $cache_ok) {
+        $lock = @fopen($cache_file . '.lock', 'c');
+        if ($lock) {
+            $have_lock = @flock($lock, LOCK_EX | LOCK_NB);
+            if (!$have_lock) {
+                hlxsig_serve_cached($cache_file, (int)$update_interval, $hlxsig_raw_ims, true);
+                for ($w_i = 0; $w_i < 30 && !$have_lock; $w_i++) {
+                    usleep(100000);
+                    hlxsig_serve_cached($cache_file, (int)$update_interval, $hlxsig_raw_ims, false);
+                    $have_lock = @flock($lock, LOCK_EX | LOCK_NB);
+                }
+                if (!$have_lock) {
+                    hlxsig_fail(503);
+                }
+            }
+            if (is_file($cache_file) && (time() - (int)@filemtime($cache_file)) < (int)$update_interval) {
+                @flock($lock, LOCK_UN);
+                @fclose($lock);
+                $lock = null;
+                hlxsig_send_png($cache_file, (int)$update_interval - (time() - (int)@filemtime($cache_file)), $hlxsig_raw_ims);
+            }
         }
     }
 
     ////
     //// Main
     ////
-
-if ($player_id > 0) {
     $player_id_esc = $db->escape($player_id);
     $db->query("
 	SELECT
@@ -320,13 +446,16 @@ if ($player_id > 0) {
 	WHERE 
 	    playerId='$player_id_esc'
     ");
-    if ($db->num_rows() != 1)
-        error("No such player '$player_id'.");
+    if ($db->num_rows() != 1) {
+        if ($lock) { @flock($lock, LOCK_UN); @fclose($lock); }
+        hlxsig_fail(404);
+    }
 
     $playerdata = $db->fetch_array();
     $db->free_result();
     if (!is_array($playerdata)) {
-        error("No such player '$player_id'.");
+        if ($lock) { @flock($lock, LOCK_UN); @fclose($lock); }
+        hlxsig_fail(404);
     }
 
     $pl_name = (string)($playerdata['lastName'] ?? 'Unknown');
@@ -459,7 +588,11 @@ if ($player_id > 0) {
         }
     }
 
-    $image			= imagecreatetruecolor(400, 75);
+    $image                      = imagecreatetruecolor(400, 75);
+    if (!($image instanceof \GdImage)) {
+        if ($lock) { @flock($lock, LOCK_UN); @fclose($lock); }
+        hlxsig_fail(500);
+    }
 
         imagealphablending($image, false);
         imagesavealpha($image, true);
@@ -576,24 +709,38 @@ if ($player_id > 0) {
         }
     }
 
-    $mod_date = date('D, d M Y H:i:s \G\M\T', time());
-
-    if ($use_cache) {
-        @imagepng($image, $cache_file);
-    }
-
-    if (ob_get_length()) {
-        ob_clean();
-    }
-
-    header('Content-Type: image/png');
-    header('X-Content-Type-Options: nosniff');
-    header('Access-Control-Allow-Origin: *');
-    header('Last-Modified: ' . $mod_date);
-    header('Cache-Control: public, max-age=' . $update_interval);
-
-    imagepng($image);
+    ob_start();
+    imagepng($image, null, 6);
+    $png = ob_get_clean();
     $image = null;
-    exit();
-}
-?>
+
+    if (!is_string($png) || $png === '') {
+        if ($lock) {
+            @flock($lock, LOCK_UN);
+            @fclose($lock);
+        }
+        hlxsig_fail(500);
+    }
+
+    if ($use_cache && $cache_ok) {
+        hlxsig_atomic_write($cache_file, $png);
+    }
+    if ($lock) {
+        @flock($lock, LOCK_UN);
+        @fclose($lock);
+    }
+
+    $now = time();
+    $etag = '"' . dechex($now) . '-' . dechex(strlen($png)) . '"';
+    hlxsig_clean_buffers();
+    header('Content-Type: image/png');
+    header('Content-Length: ' . strlen($png));
+    header('ETag: ' . $etag);
+    header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $now) . ' GMT');
+    if ($use_cache) {
+        header('Cache-Control: public, max-age=' . (int)$update_interval);
+    } else {
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    }
+    echo $png;
+    exit;

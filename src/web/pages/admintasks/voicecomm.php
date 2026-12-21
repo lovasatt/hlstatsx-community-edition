@@ -407,12 +407,43 @@ if (!empty($_POST)) {
                 }
                 $_POST[$id . '_UDPPort'] = (string)$udp;
             } else {
+                // TeamSpeak / Ventrilo: same address cleanup as for new rows (strip ts3server://, http://, ://)
+                $addr_val = (string)preg_replace('~^([a-z0-9_]+://|://)~i', '', $addr_val);
+                $addr_val = rtrim($addr_val, '/');
+
+                // Split hostname and port if entered as host:port (e.g. voice.com:9987)
+                if (strpos($addr_val, ':') !== false && !filter_var($addr_val, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+                    $parts = explode(':', $addr_val, 2);
+                    $addr_val = $parts[0];
+                    if (empty($_POST[$id . '_UDPPort']) && is_numeric($parts[1])) {
+                        $_POST[$id . '_UDPPort'] = (string)(int)$parts[1];
+                    }
+                }
+                $_POST[$id . '_addr'] = $addr_val;
+
+                if ($addr_val === '') {
+                    message('warning', "Error on row #{$id}: IP / Hostname is required.");
+                    $custom_error = true;
+                    break;
+                }
+
                 $raw_udp   = trim((string)($_POST[$id . '_UDPPort'] ?? ''));
                 $raw_query = trim((string)($_POST[$id . '_queryPort'] ?? ''));
 
-                // Normalize default ports if left empty by user on existing row
-                if ($raw_udp === '')   $raw_udp   = ($stype_int === 0) ? '9987' : '3784';
-                if ($raw_query === '') $raw_query = ($stype_int === 0) ? '10011' : '3784';
+                // Empty or legacy 0 values fall back to the default ports
+                if ($raw_udp === ''   || $raw_udp === '0')   $raw_udp   = ($stype_int === 0) ? '9987' : '3784';
+                if ($raw_query === '' || $raw_query === '0') $raw_query = ($stype_int === 0) ? '10011' : '3784';
+
+                if (!preg_match('/^[0-9]+$/', $raw_udp) || (int)$raw_udp < 1 || (int)$raw_udp > 65535) {
+                    message('warning', "Error on row #{$id}: UDP Port must be between 1 and 65535.");
+                    $custom_error = true;
+                    break;
+                }
+                if (!preg_match('/^[0-9]+$/', $raw_query) || (int)$raw_query < 1 || (int)$raw_query > 65535) {
+                    message('warning', "Error on row #{$id}: Query Port must be between 1 and 65535.");
+                    $custom_error = true;
+                    break;
+                }
 
                 $udp   = (int)$raw_udp;
                 $query = (int)$raw_query;

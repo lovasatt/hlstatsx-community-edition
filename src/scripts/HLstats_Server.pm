@@ -1546,10 +1546,13 @@ sub updatePlayerCount
         if ($self->{play_game} == L4D()) {
                 my $num = 0;
                 while (my($pl, $player) = each(%{$self->{srv_players}})) {
-                        if ($player->{trackable} == 1) {
-                                $trackable++;
+                        if ($player) {
+                                $player->updateTrackable();
+                                if ($player->{trackable} == 1) {
+                                        $trackable++;
+                                }
                         }
-                        if ($player->{userid} > 0) {
+                        if ($player && $player->{userid} > 0) {
                                 $num++;
                         }
                 }
@@ -1558,8 +1561,11 @@ sub updatePlayerCount
         } else {
                 $self->{numplayers} = scalar keys %{$self->{srv_players}};
                 while (my($pl, $player) = each(%{$self->{srv_players}})) {
-                        if ($player->{trackable} == 1) {
-                                $trackable++;
+                        if ($player) {
+                                $player->updateTrackable();
+                                if ($player->{trackable} == 1) {
+                                        $trackable++;
+                                }
                         }
                 }
                 $self->{num_trackable_players} = $trackable;

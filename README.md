@@ -1,6 +1,7 @@
 # HLstatsX : Community Edition
 
 ![PHP Version](https://img.shields.io/badge/PHP-8.4-777bb4.svg?style=flat-square&logo=php)
+[![PHPStan Level 8](https://img.shields.io/github/actions/workflow/status/lovasatt/hlstatsx-community-edition/phpstan.yml?branch=master&style=flat-square&label=PHPStan%20Level%208)]
 ![Docker Build](https://github.com/lovasatt/hlstatsx-community-edition/actions/workflows/ci.yml/badge.svg)
 [![github-release](https://img.shields.io/github/v/release/lovasatt/hlstatsx-community-edition?style=flat-square)](https://github.com/lovasatt/hlstatsx-community-edition/releases/)
 ![Game](https://img.shields.io/badge/Games-CS2%20Support-orange.svg?style=flat-square)
@@ -14,6 +15,8 @@ game server. The data is stored in a MySQL Database and has
 a PHP frontend.
 
 Counter-Strike 2 is natively supported: the updated hlstats.pl daemon handles both UDP and HTTP log streaming directly alongside the CS2 SuperLogs plugin (legacy [`source-udp-forwarder`](https://github.com/startersclan/source-udp-forwarder) remains available as an optional profile).
+
+Existing StartersClan HLstatsX databases can be upgraded in place with the built-in Database Updater, preserving historical statistics and player data (back up first). The modernized PHP codebase passes PHPStan Level 8 (0 errors, no baseline), reflecting a strong commitment to code quality and long-term maintainability.
 
 ## :loudspeaker: Important changes
 

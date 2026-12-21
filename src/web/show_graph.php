@@ -37,12 +37,35 @@ For support and installation notes visit http://www.hlxcommunity.com
 */
 
 /** @var DB_mysql $db */
-    ini_set('display_errors', 0);
+    @ini_set('display_errors', '0');
     error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING & ~E_DEPRECATED);
+    @set_time_limit(15);
 
-    if (ob_get_level() == 0) {
+    if (ob_get_level() === 0) {
         ob_start();
     }
+
+    $hlxsg_method = (isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']))
+        ? strtoupper($_SERVER['REQUEST_METHOD']) : 'GET';
+    if ($hlxsg_method !== 'GET' && $hlxsg_method !== 'HEAD') {
+        http_response_code(405);
+        header('Allow: GET, HEAD');
+        exit;
+    }
+
+    if (!headers_sent()) {
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: DENY');
+        header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'");
+        header('Referrer-Policy: no-referrer');
+        header('Cross-Origin-Resource-Policy: cross-origin');
+        header('Access-Control-Allow-Origin: *');
+        header('Vary: Accept-Encoding');
+        header('X-Robots-Tag: noindex');
+    }
+
+    $hlxsg_raw_ims = (isset($_SERVER['HTTP_IF_MODIFIED_SINCE']) && is_string($_SERVER['HTTP_IF_MODIFIED_SINCE']))
+        ? substr($_SERVER['HTTP_IF_MODIFIED_SINCE'], 0, 64) : '';
     foreach ($_SERVER as $key => $entry) {
       // Process strings and preserve URL encoding
       if ($key !== 'HTTP_COOKIE' && $key !== 'HTTP_IF_MODIFIED_SINCE' && is_string($entry)) {
@@ -56,6 +79,7 @@ For support and installation notes visit http://www.hlxcommunity.com
               if ($last_segment !== false) {
                   if (($last_segment !== '/hlstats.php') &&
                       ($last_segment !== '/show_graph.php') &&
+                      ($last_segment !== '/trend_graph.php') &&
                       ($last_segment !== '/card.php') &&
                       (!preg_match('/^\/card-[0-9]+\.png$/i', $last_segment)) &&
                       ($last_segment !== '/sig.php') &&
@@ -96,11 +120,104 @@ For support and installation notes visit http://www.hlxcommunity.com
     require (INCLUDE_PATH . '/functions.php');
     require (INCLUDE_PATH . '/functions_graph.php');
 
+    function hlxsg_clean_buffers(): void
+    {
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+    }
+
+    function hlxsg_fail(int $code): never
+    {
+        hlxsg_clean_buffers();
+        http_response_code($code);
+        if ($code === 503) {
+            header('Retry-After: 2');
+        }
+        exit;
+    }
+
+    function hlxsg_send_png(string $file, int $max_age, string $raw_ims): void
+    {
+        $mtime = (int)@filemtime($file);
+        $size  = (int)@filesize($file);
+        if ($mtime <= 0 || $size <= 0) {
+            return;
+        }
+        $etag = '"' . dechex($mtime) . '-' . dechex($size) . '"';
+        $inm  = isset($_SERVER['HTTP_IF_NONE_MATCH']) ? trim((string)$_SERVER['HTTP_IF_NONE_MATCH']) : '';
+        $ims  = ($raw_ims !== '') ? (int)@strtotime($raw_ims) : 0;
+
+        hlxsg_clean_buffers();
+        header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
+        header('ETag: ' . $etag);
+        header('Cache-Control: public, max-age=' . max(1, $max_age));
+
+        if (($inm !== '' && strpos($inm, $etag) !== false) || ($ims > 0 && $ims >= $mtime)) {
+            http_response_code(304);
+            exit;
+        }
+        header('Content-Type: image/png');
+        header('Content-Length: ' . $size);
+        readfile($file);
+        exit;
+    }
+
+    function hlxsg_serve_cached(string $file, int $ttl, string $raw_ims, bool $allow_stale): void
+    {
+        if (!is_file($file)) {
+            return;
+        }
+        $age = time() - (int)@filemtime($file);
+        if ($age < $ttl) {
+            hlxsg_send_png($file, $ttl - $age, $raw_ims);
+        } elseif ($allow_stale) {
+            hlxsg_send_png($file, 30, $raw_ims);
+        }
+    }
+
+    function hlxsg_atomic_write(string $file, string $data): bool
+    {
+        $tmp = $file . '.' . bin2hex(random_bytes(6)) . '.tmp';
+        if (@file_put_contents($tmp, $data, LOCK_EX) === false) {
+            @unlink($tmp);
+            return false;
+        }
+        @chmod($tmp, 0644);
+        if (!@rename($tmp, $file)) {
+            @unlink($tmp);
+            return false;
+        }
+        return true;
+    }
+
+    function hlxsg_gc(string $cache_dir): void
+    {
+        if (function_exists('fastcgi_finish_request')) {
+            @fastcgi_finish_request();
+        }
+        $now = time();
+        $files = array();
+        foreach (array('server_*.png', 'server_*.lock', 'server_*.tmp') as $pattern) {
+            $g = @glob($cache_dir . '/' . $pattern);
+            if (is_array($g)) {
+                $files = array_merge($files, array_slice($g, 0, 2000));
+            }
+        }
+        foreach ($files as $f) {
+            $mt = (int)@filemtime($f);
+            $cutoff = (substr($f, -4) === '.tmp') ? 3600 : 604800;
+            if ($mt > 0 && ($now - $mt) > $cutoff) {
+                @unlink($f);
+            }
+        }
+    }
+
     $db_classname = 'DB_' . DB_TYPE;
     if (class_exists($db_classname)) {
-	$db = new $db_classname(DB_ADDR, DB_USER, DB_PASS, DB_NAME, DB_PCONNECT);
+        $db = new $db_classname(DB_ADDR, DB_USER, DB_PASS, DB_NAME, DB_PCONNECT);
     } else {
-	error('Database class does not exist.  Please check your config.php file for DB_TYPE');
+        hlxsg_fail(500);
     }
 
     $g_options = getOptions();
@@ -213,36 +330,29 @@ For support and installation notes visit http://www.hlxcommunity.com
 	    break;
     }
 
-    if ($bar_type != 2)
-    {
-        $cache_image = IMAGE_PATH . '/progress/server_' . $width . '_' . $height . '_' . $bar_type . '_' . $clean_game_file . '_' . $server_id . '_' . $bg_id . '_' . $server_load_type . '.png';
-        if (file_exists($cache_image))
-        {
-            $file_timestamp = @filemtime($cache_image);
-            if ($file_timestamp && ($file_timestamp + $update_interval > time()))
-            {
-                if (isset($_SERVER['HTTP_IF_MODIFIED_SINCE']))
-              {
-                  $browser_timestamp = strtotime((string)$_SERVER['HTTP_IF_MODIFIED_SINCE']);
-                  if ($browser_timestamp && ($browser_timestamp + $update_interval > time()))
-                  {
-                      http_response_code(304);
-                      exit;
-                  }
-              }
-              if (ob_get_length()) {
-                  ob_clean();
-              }
-              $mod_date = date('D, d M Y H:i:s \G\M\T', $file_timestamp);
-              header('Content-Type: image/png');
-              header('X-Content-Type-Options: nosniff');
-              header('Access-Control-Allow-Origin: *');
-              header('Last-Modified: ' . $mod_date);
-              header('Cache-Control: public, max-age=' . $update_interval);
-              readfile($cache_image);
-              exit;
-            }
-        }
+$cache_dir = IMAGE_PATH . '/progress';
+    if (!is_dir($cache_dir)) {
+        @mkdir($cache_dir, 0755, true);
+    }
+    $opt_bg_load  = (!empty($g_options['graphbg_load']) && is_string($g_options['graphbg_load'])) ? $g_options['graphbg_load'] : '282828';
+    $opt_txt_load = (!empty($g_options['graphtxt_load']) && is_string($g_options['graphtxt_load'])) ? $g_options['graphtxt_load'] : 'FFFFFF';
+    $std_sets = array(
+        array(hex2rgb($opt_bg_load), hex2rgb($opt_txt_load)),
+        array(array('red' => 171, 'green' => 204, 'blue' => 214), array('red' => 255, 'green' => 255, 'blue' => 255)),
+    );
+    $std_sizes = array('500x125', '870x200');
+    $cache_ok  = is_dir($cache_dir) && is_writable($cache_dir)
+        && in_array(array($bg_color, $color), $std_sets, true)
+        && in_array($width . 'x' . $height, $std_sizes, true);
+
+    if ($cache_ok && mt_rand(1, 100) === 1) {
+        register_shutdown_function('hlxsg_gc', $cache_dir);
+    }
+
+    $cache_image = $cache_dir . '/server_' . $width . '_' . $height . '_' . $bar_type . '_' . $clean_game_file . '_' . $server_id . '_' . $bg_id . '_' . $server_load_type . '.png';
+
+    if ($bar_type != 2 && $cache_ok) {
+        hlxsg_serve_cached($cache_image, $update_interval, $hlxsg_raw_ims, false);
     }
 
     // Unknown servers / games must never be rendered or create cache files
@@ -255,19 +365,52 @@ For support and installation notes visit http://www.hlxcommunity.com
         $chk = $db->query("SELECT 1 FROM hlstats_Games WHERE code='{$game_escaped}' LIMIT 1");
         $exists_ok = ($chk && $db->num_rows($chk) > 0);
         if ($chk) { $db->free_result($chk); }
+    } elseif ($bar_type == 2) {
+        $chk = $db->query("SELECT 1 FROM hlstats_Players WHERE playerId=" . (int)$player . " LIMIT 1");
+        $exists_ok = ($chk && $db->num_rows($chk) > 0);
+        if ($chk) { $db->free_result($chk); }
     }
     if (!$exists_ok) {
-        if (ob_get_length()) {
-            ob_clean();
+        hlxsg_fail(404);
+    }
+
+    $lock = null;
+    $have_lock = false;
+    if ($bar_type != 2 && $cache_ok) {
+        $lock = @fopen($cache_image . '.lock', 'c');
+        if ($lock) {
+            $have_lock = @flock($lock, LOCK_EX | LOCK_NB);
+            if (!$have_lock) {
+                hlxsg_serve_cached($cache_image, $update_interval, $hlxsg_raw_ims, true);
+                for ($w_i = 0; $w_i < 30 && !$have_lock; $w_i++) {
+                    usleep(100000);
+                    hlxsg_serve_cached($cache_image, $update_interval, $hlxsg_raw_ims, false);
+                    $have_lock = @flock($lock, LOCK_EX | LOCK_NB);
+                }
+                if (!$have_lock) {
+                    hlxsg_fail(503);
+                }
+            }
+            if (is_file($cache_image) && (time() - (int)@filemtime($cache_image)) < $update_interval) {
+                @flock($lock, LOCK_UN);
+                @fclose($lock);
+                $lock = null;
+                hlxsg_send_png($cache_image, $update_interval - (time() - (int)@filemtime($cache_image)), $hlxsg_raw_ims);
+            }
         }
-        http_response_code(404);
-        exit;
     }
 
     $legend_x = 0;
     $max_pos_y = array();
 
     $image = imagecreatetruecolor($width, $height);
+    if (!($image instanceof \GdImage)) {
+        if ($lock) {
+            @flock($lock, LOCK_UN);
+            @fclose($lock);
+        }
+        hlxsg_fail(500);
+    }
     imagealphablending($image, false);
 
     if (function_exists('imageantialias'))
@@ -541,26 +684,38 @@ For support and installation notes visit http://www.hlxcommunity.com
 	imagestring($image, 1, $width - $indent_x[1] - $str_width, $indent_y[0] - 11, $str, $font_color);
     }
 
-    if (ob_get_length()) {
-      ob_clean();
-  }
+    ob_start();
+    imagepng($image, null, 6);
+    $png = ob_get_clean();
+    $image = null;
 
-  header('Content-Type: image/png');
-  header('X-Content-Type-Options: nosniff');
-  header('Access-Control-Allow-Origin: *');
+    if (!is_string($png) || $png === '') {
+        if ($lock) {
+            @flock($lock, LOCK_UN);
+            @fclose($lock);
+        }
+        hlxsg_fail(500);
+    }
 
-  if ($bar_type != 2)
-  {
-      @imagepng($image, IMAGE_PATH . '/progress/server_' . $width . '_' . $height . '_' . $bar_type . '_' . $clean_game_file . '_' . $server_id . '_' . $bg_id . '_' . $server_load_type . '.png');
-      $mod_date = date('D, d M Y H:i:s \G\M\T', time());
-      header('Last-Modified: ' . $mod_date);
-      header('Cache-Control: public, max-age=' . $update_interval);
-      imagepng($image);
-      $image = null;
-  }
-  else
-  {
-      imagepng($image);
-      $image = null;
-  }
-  exit();
+    if ($bar_type != 2 && $cache_ok) {
+        hlxsg_atomic_write($cache_image, $png);
+    }
+    if ($lock) {
+        @flock($lock, LOCK_UN);
+        @fclose($lock);
+    }
+
+    $now = time();
+    $etag = '"' . dechex($now) . '-' . dechex(strlen($png)) . '"';
+    hlxsg_clean_buffers();
+    header('Content-Type: image/png');
+    header('Content-Length: ' . strlen($png));
+    header('ETag: ' . $etag);
+    header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $now) . ' GMT');
+    if ($bar_type != 2) {
+        header('Cache-Control: public, max-age=' . $update_interval);
+    } else {
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    }
+    echo $png;
+    exit;

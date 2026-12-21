@@ -348,9 +348,20 @@ class Table
 		    {
 			$col->flag = 'player';
 			$cellbody .= '<img src="' . IMAGE_PATH . "/$col->flag.gif\" class=\"tableicon\" alt=\"player\" />";
-		    }                
-		}  
-		
+		    }
+		}
+		if ($col->type === 'chatmessage') {
+		    // Admin-only chat tag, derived from the message_mode column (never from the message text)
+		    $chat_mode = (int)($rowdata['message_mode'] ?? 1);
+		    if ($chat_mode === 2 || $chat_mode === 3) {
+		        $chat_tag_name  = ($chat_mode === 2) ? 'TEAM' : 'SQUAD';
+		        $chat_tag_color = ($chat_mode === 2) ? '#2980b9' : '#8e44ad';
+		        $cellbody .= '<span title="' . (($chat_mode === 2) ? 'Team' : 'Squad') . ' chat (visible to admins only)" '
+		            . 'style="display:inline-block;padding:0 5px;border-radius:3px;font-size:9px;font-weight:bold;'
+		            . 'letter-spacing:.5px;line-height:15px;vertical-align:1px;color:#fff;background:' . $chat_tag_color . ';">'
+		            . $chat_tag_name . '</span> ';
+		    }
+		}
 		switch ($col->type) {
 		    case 'elorank':
                         if (empty($colval)) {

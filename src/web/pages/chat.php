@@ -43,6 +43,17 @@ For support and installation notes visit http://www.hlxcommunity.com
 
     global $db, $game, $g_options;
 
+    // Team and squad chat are only visible to logged-in admins
+    $chat_is_admin = !empty($_SESSION['loggedin']) && (int)($_SESSION['acclevel'] ?? 0) >= 80;
+
+    // Global chat is opt-in: regular visitors cannot view it if nav_globalchat is disabled
+    if (empty($g_options['nav_globalchat']) && !$chat_is_admin) {
+        error('Global chat is disabled.');
+    }
+
+    $chat_mode_sql = $chat_is_admin ? '' : 'AND hlstats_Events_Chat.message_mode IN (0, 1)';
+
+
 // Global Server Chat History
     $showserver = 0;
     if (isset($_GET['server_id'])) {
@@ -161,6 +172,11 @@ For support and installation notes visit http://www.hlxcommunity.com
                 ?>
                 Filter: <input type="text" name="filter" value="<?php echo hlx_h($filter); ?>" />
                 <input type="submit" value="View" class="smallsubmit" />
+                <?php if ($chat_is_admin): ?>
+                    <span class="fSmall" style="margin-left:12px;">
+                        🔒 <em>Admin view: TEAM and SQUAD chat lines are hidden from public visitors</em>
+                    </span>
+                <?php endif; ?>
             </form>
             </span>
         </div>
@@ -188,7 +204,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                         (
                             'message',
                             'Message',
-                            'width=34&sort=no&embedlink=yes'
+                            'width=34&sort=no&embedlink=yes&type=chatmessage'
                         ),
                         new TableColumn
                         (
@@ -234,7 +250,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                         (
                             'message',
                             'Message',
-                            'width=44&sort=no&embedlink=yes'
+                            'width=44&sort=no&embedlink=yes&type=chatmessage'
                         ),
                         new TableColumn
                         (
@@ -268,7 +284,8 @@ For support and installation notes visit http://www.hlxcommunity.com
                 SELECT SQL_NO_CACHE
                     hlstats_Events_Chat.eventTime,
                     unhex(replace(hex(hlstats_Players.lastName), 'E280AE', '')) as lastName,
-                    IF(hlstats_Events_Chat.message_mode=2, CONCAT('(Team) ', hlstats_Events_Chat.message), IF(hlstats_Events_Chat.message_mode=3, CONCAT('(Squad) ', hlstats_Events_Chat.message), hlstats_Events_Chat.message)) AS message,
+                    hlstats_Events_Chat.message,
+                    hlstats_Events_Chat.message_mode,
                     hlstats_Servers.name AS serverName,
                     hlstats_Events_Chat.playerId,
                     hlstats_Players.flag,
@@ -284,7 +301,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                 ON
                     hlstats_Servers.serverId = hlstats_Events_Chat.serverId
                 WHERE
-                    $whereclause $whereclause2
+                    $whereclause $whereclause2 $chat_mode_sql
                 ORDER BY
                     hlstats_Events_Chat.id $table->sortorder
                 LIMIT
@@ -307,7 +324,7 @@ For support and installation notes visit http://www.hlxcommunity.com
                 ON
                     hlstats_Servers.serverId = hlstats_Events_Chat.serverId
                 WHERE
-                    $whereclause $whereclause2
+                    $whereclause $whereclause2 $chat_mode_sql
             ");
             if ($db->num_rows($res_count) < 1) {
                 $numitems = 0;

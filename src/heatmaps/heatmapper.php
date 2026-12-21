@@ -6,6 +6,10 @@
  * Detects single and multi-level map radars, converts textures to standardized 1024x1024 JPEGs,
  * exports dynamic sidecar sections JSON files, and updates hlstats_Heatmap_Config.
  */
+if (php_sapi_name() !== 'cli') {
+    http_response_code(403);
+    exit("This script can only be run from the command line.\n");
+}
 
 if (!is_file(__DIR__ . '/config.inc.php')) {
     die("[FATAL ERROR] config.inc.php not found. Copy config.inc.example.php to config.inc.php and edit it.\n");
@@ -64,10 +68,11 @@ if (empty($txt_files)) {
 /**
  * Token-based Valve KeyValues (VDF) recursive parser
  * Handles nested blocks, single-line C++ comments, unquoted strings, and arbitrary whitespace.
+ * @return array<string, mixed>
  */
 function parseKeyValues(string $text): array {
     // Strip single-line comments
-    $text = preg_replace('!//.*?$!m', '', $text);
+    $text = preg_replace('!//.*?$!m', '', $text) ?? '';
 
     // Match quoted tokens, structural braces, or unquoted barewords
     $pattern = '/"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"|([{}]|[^\s"{}]+)/';
@@ -121,7 +126,7 @@ function convertRadarToJpeg(string $source_png, string $dest_jpg): bool {
         $png = null;
         return false;
     }
-    $bg_color  = imagecolorallocate($final_img, 0, 0, 0);
+    $bg_color  = imagecolorallocate($final_img, 0, 0, 0) ?: 0;
     imagefill($final_img, 0, 0, $bg_color);
     imagecopyresampled($final_img, $png, 0, 0, 0, 0, 1024, 1024, imagesx($png), imagesy($png));
     $png = null;
@@ -479,9 +484,8 @@ if (!empty($processed_data)) {
         $db->close();
     }
 
-    // Save SQL backup file atomically
-    $file_written = false;
-    if (!empty($sql_values)) {
+        // Save SQL backup file atomically
+        $file_written = false;
         $sql_content  = "-- HLstatsX:CE Heatmap Updates\n";
         $sql_content .= "INSERT INTO `{$prefix}_Heatmap_Config` (`map`, `game`, `xoffset`, `yoffset`, `flipx`, `flipy`, `rotate`, `days`, `brush`, `scale`, `font`, `thumbw`, `thumbh`, `cropx1`, `cropy1`, `cropx2`, `cropy2`) VALUES\n";
         $sql_content .= implode(",\n", $sql_values) . "\n";
@@ -498,7 +502,6 @@ if (!empty($processed_data)) {
             $file_written = @rename($temp_sql, $sql_file);
         }
         if (is_file($temp_sql)) @unlink($temp_sql);
-    }
 
     // Calculate total aggregated warning count
     $total_warnings = count($syntax_errors) + count($missing_images) + count($layer_warnings);

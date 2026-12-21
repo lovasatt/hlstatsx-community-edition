@@ -149,39 +149,6 @@ if (!$hlx_configured) {
     <?php
     exit;
 }
-$historical_cache = 0;
-if (defined('HISTORICAL_CACHE'))
-{
-    $historical_cache = constant('HISTORICAL_CACHE');
-}
-
-// Only serve cache on GET requests to prevent caching form submissions
-if ($historical_cache == 1 && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
-    && !empty($_GET['game']) && (($_GET['mode'] ?? '') !== 'admin'))
-{
-    // Use sorted GET parameters instead of $_REQUEST to prevent cookie pollution
-    $cache_params = $_GET;
-    ksort($cache_params);
-    $rawmd5 = md5(http_build_query($cache_params));
-    $dir1 = substr($rawmd5, 0, 1);
-    $dir2 = substr($rawmd5, 1, 1);
-    $cachetarget = sprintf("cache/%s/%s/%s", $dir1, $dir2, $rawmd5);
-
-    if (!is_dir("cache/$dir1")) @mkdir("cache/$dir1", 0755, true);
-    if (!is_dir("cache/$dir1/$dir2")) @mkdir("cache/$dir1/$dir2", 0755, true);
-
-    $cache_ttl = 300;
-
-    if (is_file($cachetarget) && (time() - (int)@filemtime($cachetarget)) < $cache_ttl)
-    {
-        header('Content-Type: text/html; charset=utf-8');
-        header('X-Content-Type-Options: nosniff');
-        header('Referrer-Policy: strict-origin-when-cross-origin');
-        header('X-Frame-Options: SAMEORIGIN');
-        readfile($cachetarget);
-        exit;
-    }
-}
 
 $forwarded_proto = isset($_SERVER['HTTP_X_FORWARDED_PROTO'])
     ? strtolower(trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_PROTO'])[0]))

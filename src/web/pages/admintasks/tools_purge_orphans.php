@@ -139,7 +139,7 @@ if (isset($_POST['confirm']))
                     $s_type = $parts[3];
                     $s_id   = isset($parts[5]) ? str_replace('.png', '', $parts[5]) : '';
 
-                    if (!isset($active_games[$g_code])) {
+                    if ($g_code !== 'x' && !isset($active_games[$g_code])) {
                         $should_delete = true;
                     } elseif ($s_type == '0' && $s_id !== '' && !isset($active_servers[$s_id])) {
                         $should_delete = true;

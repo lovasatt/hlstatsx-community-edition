@@ -20,3 +20,13 @@ define('DB_USER', '');
 define('DB_PASS', '');
 define('DB_NAME', '');
 define('DB_PCONNECT', 0);
+
+// Heatmap tooling (src/heatmaps) runtime constants, normally set by defineVar() in config.inc.php
+define('TZ', 'UTC');
+define('DB_HOST', 'localhost');
+define('DB_PREFIX', 'hlstats');
+define('HLXCE_WEB', '/var/www');
+define('HEATMAP_GAME', 'cs2');
+define('HEATMAP_SRC_DIR', './src');
+define('HEATMAP_IMPORT_DIR', './import');
+

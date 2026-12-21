@@ -1,12 +1,12 @@
 <?php
-function iniSet($name, $default) {
+function iniSet(string $name, mixed $default): void {
     // PHP 8 Fix: Check strictly for false to allow '0' values
     $env = getenv($name);
     $value = ($env !== false) ? $env : $default;
     ini_set($name, (string)$value);
 }
 
-function defineVar($name, $default) {
+function defineVar(string $name, mixed $default): void {
     // PHP 8 Fix: Check strictly for false to allow '0' values from env
     $env = getenv($name);
     $value = ($env !== false) ? $env : $default;
@@ -25,7 +25,7 @@ error_reporting(E_ALL);
 iniSet("memory_limit", "512M");
 iniSet("max_execution_time", "0");
 
-defineVar('TZ',	'Europe/Budapest');
+defineVar('TZ',		'Europe/Budapest');
 defineVar('DB_HOST',	'localhost');
 defineVar('DB_USER',	'');
 defineVar('DB_PASS',	'');
