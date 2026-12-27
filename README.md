@@ -1,10 +1,10 @@
 # HLstatsX : Community Edition
 
-![PHP Version](https://img.shields.io/badge/PHP-8.4-777bb4.svg?style=flat-square&logo=php)
-![PHPStan Level 8](https://img.shields.io/github/actions/workflow/status/lovasatt/hlstatsx-community-edition/phpstan.yml?branch=master&style=flat-square&label=PHPStan%20Level%208)
-![Docker Build](https://github.com/lovasatt/hlstatsx-community-edition/actions/workflows/ci.yml/badge.svg)
-[![github-release](https://img.shields.io/github/v/release/lovasatt/hlstatsx-community-edition?style=flat-square)](https://github.com/lovasatt/hlstatsx-community-edition/releases/)
-![Game](https://img.shields.io/badge/Games-CS2%20Support-orange.svg?style=flat-square)
+![PHP Version](https://badgen.net/badge/PHP/8.4/777bb4)
+[![PHPStan Level 8](https://github.com/lovasatt/hlstatsx-community-edition/actions/workflows/phpstan.yml/badge.svg?branch=master)](https://github.com/lovasatt/hlstatsx-community-edition/actions/workflows/phpstan.yml)
+[![Docker Build](https://github.com/lovasatt/hlstatsx-community-edition/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/lovasatt/hlstatsx-community-edition/actions/workflows/ci.yml)
+[![Release](https://badgen.net/github/release/lovasatt/hlstatsx-community-edition)](https://github.com/lovasatt/hlstatsx-community-edition/releases/)
+![Game](https://badgen.net/badge/Games/CS2%20Support/orange)
 ![GitHub repo size](https://img.shields.io/github/repo-size/lovasatt/hlstatsx-community-edition?style=flat-square&label=Web%20Size&color=blue)
 
 HLstatsX Community Edition is an open-source project licensed
