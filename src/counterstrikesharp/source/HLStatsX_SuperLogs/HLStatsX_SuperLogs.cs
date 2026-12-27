@@ -40,7 +40,7 @@ public class HLStatsXConfig : BasePluginConfig
 public class HLStatsX_SuperLogs : BasePlugin, IPluginConfig<HLStatsXConfig>
 {
     public override string ModuleName => "HLStatsX:CE SuperLogs CS2";
-    public override string ModuleVersion => "2.7";
+    public override string ModuleVersion => "2.8";
     public override string ModuleAuthor => "lovasatt";
 
     public HLStatsXConfig Config { get; set; } = new HLStatsXConfig();
@@ -235,6 +235,7 @@ public class HLStatsX_SuperLogs : BasePlugin, IPluginConfig<HLStatsXConfig>
     {
         if (_isWarmup || @event.Userid == null || !@event.Userid.IsValid) return HookResult.Continue;
         string weapon = GetVerifiedWeaponName(@event.Userid, @event.Item);
+        if (IsNonWeaponItem(weapon)) return HookResult.Continue;
         _lastActiveWeapon[@event.Userid.Slot] = weapon;
         return HookResult.Continue;
     }
@@ -244,6 +245,7 @@ public class HLStatsX_SuperLogs : BasePlugin, IPluginConfig<HLStatsXConfig>
         if (_isWarmup || @event.Userid == null || !@event.Userid.IsValid) return HookResult.Continue;
 
         string weapon = GetVerifiedWeaponName(@event.Userid, @event.Weapon);
+        if (IsNonWeaponItem(weapon)) return HookResult.Continue;
         _lastActiveWeapon[@event.Userid.Slot] = weapon;
         if (!IsIgnoredForShots(weapon))
         {
@@ -479,7 +481,8 @@ public class HLStatsX_SuperLogs : BasePlugin, IPluginConfig<HLStatsXConfig>
                 string designerName = activeWeapon.DesignerName ?? "";
                 if (!string.IsNullOrEmpty(designerName))
                 {
-                    return GetVerifiedWeaponName(player, designerName);
+                    string activeName = GetVerifiedWeaponName(player, designerName);
+                    return IsNonWeaponItem(activeName) ? "unknown" : activeName;
                 }
             }
         }
@@ -511,7 +514,9 @@ public class HLStatsX_SuperLogs : BasePlugin, IPluginConfig<HLStatsXConfig>
     }
 
     private bool IsIgnoredForShots(string w) => 
-        w == "flashbang" || w == "decoy" || w == "smokegrenade" || w == "c4" || w == "inferno" || w == "firebomb";
+        w == "flashbang" || w == "decoy" || w == "smokegrenade" || w == "c4" || w == "inferno" || w == "firebomb" || IsNonWeaponItem(w);
+
+    private bool IsNonWeaponItem(string w) => w == "healthshot" || w == "tagrenade";
 
     private class WeaponStats
     {
